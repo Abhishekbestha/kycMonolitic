@@ -1,0 +1,373 @@
+$(document).ready(function () {
+    dynamicSigningSectionHt();
+    $(window).resize(function () {
+        dynamicSigningSectionHt();
+    });
+});
+
+function dynamicSigningSectionHt() {
+    let windowHt = $(window).height();
+    let HeaderHt = $(".header-section").innerHeight();
+    let StepsHt = $(".steps-main").innerHeight();
+    let FooterHt = $(".footer-section").innerHeight();
+    $(".signing-section").css("min-height", windowHt - (HeaderHt + StepsHt + FooterHt + 2));
+}
+
+//Loading Hide
+$.loadingBlockHide = function () {
+    $('div#loading_block').remove();
+};
+
+function getPageName(url) {
+    let index = url.lastIndexOf("/") + 1;
+    let filenameWithExtension = url.substr(index);
+    let filename = filenameWithExtension.split(".")[0];
+    return filename;
+}
+
+$.loadingBlockShow = function (opts) {
+    let defaults = {
+        imgPath: '../Images/loading.gif',
+        imgStyle: {
+            width: 'auto',
+            textAlign: 'center',
+            marginTop: '20%'
+        },
+        text: opts == "" ? 'Loading...' : opts,
+        style: {
+            position: 'fixed',
+            width: '100%',
+            height: '100%',
+            color: 'rgba(255,255,255)',
+            background: 'rgba(0, 0, 0, .8)',
+            left: 0,
+            top: 0,
+            zIndex: 10000
+        }
+    };
+    $.extend(defaults, opts);
+    $.loadingBlockHide();
+    let loadingBlock = $('<div>', {
+        id: 'loading_block',
+        css: defaults.style
+    });
+    let loadingImg = $('<img>', {
+        src: defaults.imgPath,
+        css: defaults.imgStyle
+    });
+    let loadingText = $('<div>', {
+        text: defaults.text,
+        css: {textAlign: 'center', marginTop: '20px'}
+    });
+    loadingBlock.append(loadingImg).append(loadingText);
+    $('body').append(loadingBlock);
+};
+
+$.loadingBlockHide = function () {
+    $('div#loading_block').remove();
+};
+
+$.loadSpinner = function () {
+    return '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+}
+
+$('.remove-preview').click(function () {
+    const target = $(this).data('target');
+    if (target === 'identity') {
+        identityFileDetails.style.display = 'none';
+        identityFileName.textContent = 'Your file will appear here';
+        identityUpload.value = '';
+    } else if (target === 'address') {
+        addressFileDetails.style.display = 'none';
+        addressFileName.textContent = 'Your file will appear here';
+        addressUpload.value = '';
+    }
+});
+
+function handleFileSelect(event, fileDetailsElement, fileNameElement) {
+    const file = event.target.files[0];
+    if (file) {
+        fileNameElement.textContent = file.name;
+        fileDetailsElement.style.display = 'block';
+    }
+}
+
+function isValidExtensions(file, allowedExtensions) {
+    let fileExtension = file.name.split('.').pop().toLowerCase();
+    if ($.inArray(fileExtension, allowedExtensions) === -1) {
+        return false;
+    } else {
+        return true;
+    }
+}
+
+function isValidSize(file, maxSize) {
+    if (file.size > maxSize) {
+        return false;
+    }
+    return true;
+}
+
+function allowNumericInput(selector) {
+    $(selector).keypress(function (e) {
+        let key = e.which || e.keyCode;
+        if (!(key >= 48 && key <= 57) && key !== 8 && key !== 46) {
+            e.preventDefault();
+        }
+    });
+}
+
+function getQueryParam(param) {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(param);
+}
+
+function showMsg(errorCTRL, focusCTRL, message) {
+    errorCTRL.text(message).removeClass("display-none").show();
+    if (focusCTRL.length) {
+        focusCTRL.focus();
+    }
+    setTimeout(function () {
+        errorCTRL.fadeOut();
+    }, 5000);
+    return false;
+}
+
+function getDoc(imagePath, id) {
+    return $.ajax({
+        url: 'web/documentDownload',
+        method: 'POST',
+        headers: {"Authorization": $('#txn').val()},
+        data: {txn: $('#txn').val(), x: imagePath},
+        xhr: function () {
+            const xhr = new XMLHttpRequest();
+            xhr.responseType = 'blob';
+            return xhr;
+        },
+        success: function (blob) {
+            const imageObjectUrl = URL.createObjectURL(blob);
+            id.attr('src', imageObjectUrl);
+        },
+        error: function () {
+            console.error('Failed to load image');
+            id.attr('alt', 'Image not found or failed to load');
+        }
+    });
+}
+
+function getlogos() {
+    $.ajax({
+        url: 'web/getLogos',
+        type: "Post",
+        data: {txn: $('#txn').val()},
+        headers: {"Authorization": $('#txn').val()},
+        success: function (result) {
+            // result = JSON.parse(result);
+            if (result.status) {
+                $('#leftlogo').attr('src', 'images/logotemplates/' + result?.details?.additionalDetails?.leftLogoTemplateID + '.svg');
+                $('#rightlogo').attr('src', 'images/logotemplates/' + result?.details?.additionalDetails?.rightLogoTemplateID + '.svg');
+            } else {
+                toastrmessg("error", result.message || "Failed to load logos");
+            }
+        },
+        error: function (error) {
+            toastrmessg("error", error.message || "An error occurred while fetching logos");
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    if (window.name) {
+        try {
+            // Validate JSON first
+            let data;
+            try {
+                data = JSON.parse(window.name);
+            } catch (err) {
+                console.error("window.name is not valid JSON:", window.name);
+                window.location.href = 'contact-admin-page';
+                return;
+            }
+
+            // Validate required keys
+            if (data && data.txn) {
+                const txnInput = document.getElementById("txn");
+                if (txnInput) {
+                    txnInput.value = data.txn;
+                }
+            }
+
+        } catch (e) {
+            console.error("Unexpected error", e);
+            window.location.href = 'contact-admin-page';
+        }
+    }
+
+});
+
+function postForm(url, data) {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = url;
+
+    // Add data as hidden inputs
+    for (const key in data) {
+        if (data.hasOwnProperty(key)) {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = key;
+            input.value = data[key];
+            form.appendChild(input);
+        }
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function getValueOrDash(value) {
+    return value && value.trim() ? value : '-';
+}
+
+// Password Show or Hide Toggle
+
+function setupPasswordToggle(inputId, toggleId) {
+    let input = $('#' + inputId);
+    let toggleIcon = $('#' + toggleId);
+
+    // Show/hide eye icon when typing
+    input.on('input', function () {
+        if (input.val().length > 0) {
+            toggleIcon.show();
+        } else {
+            toggleIcon.hide();
+            input.attr('type', 'password');
+            toggleIcon.removeClass('fa-eye-slash').addClass('fa-eye');
+        }
+    });
+
+    // Show eye icon when focusing (if there's content)
+    input.on('focus', function () {
+        if (input.val().length > 0) {
+            toggleIcon.show();
+        }
+    });
+
+    // Hide eye icon when losing focus
+    input.on('blur', function () {
+        toggleIcon.hide();
+        input.attr('type', 'password');
+        toggleIcon.removeClass('fa-eye-slash').addClass('fa-eye');
+    });
+
+    // Prevent losing focus when clicking eye icon
+    toggleIcon.on('mousedown', function (e) {
+        e.preventDefault();
+    });
+
+    // Toggle password visibility when clicking eye icon
+    toggleIcon.on('click', function () {
+        // Save current cursor position
+        let cursorPosition = input[0].selectionStart;
+
+        if (input.attr('type') === 'password') {
+            input.attr('type', 'text');
+            toggleIcon.removeClass('fa-eye').addClass('fa-eye-slash');
+        } else {
+            input.attr('type', 'password');
+            toggleIcon.removeClass('fa-eye-slash').addClass('fa-eye');
+        }
+
+        // Restore focus and cursor position
+        setTimeout(function () {
+            input.focus();
+            input[0].setSelectionRange(cursorPosition, cursorPosition);
+        }, 0);
+    });
+}
+
+function editEmail() {
+    $('#editEmailIcon').removeClass("d-none");
+    const editIcon = document.getElementById('editEmailIcon');
+
+    editIcon.addEventListener('click', function () {
+        // Find the current <p> or <input> dynamically every time
+        const container = this.closest('.col-6.col-lg-7');
+        const p = container.querySelector('#applicant_email');
+        const input = container.querySelector('#emailInput');
+
+        if (this.classList.contains('fa-edit')) {
+            // Switch to input mode
+            const currentText = p.textContent.trim();
+            const newInput = document.createElement('input');
+            newInput.type = 'text';
+            newInput.value = currentText;
+            newInput.className = 'form-control form-control-sm fs-8 p-2';
+            newInput.id = 'emailInput';
+            p.replaceWith(newInput);
+
+            this.classList.remove('fa-edit', 'text-primary');
+            this.classList.add('fa-save', 'text-success');
+
+        } else if (this.classList.contains('fa-save')) {
+            // Switch back to paragraph mode
+            const updatedText = input.value.trim() || 'N/A';
+            const newP = document.createElement('p');
+            newP.id = 'applicant_email';
+            newP.className = 'text-muted mb-0';
+            newP.textContent = updatedText;
+            input.replaceWith(newP);
+
+            // ✅ Hide the icon after saving
+            this.classList.add('d-none');
+
+            // ✅ Optional: Call AJAX updateEmail() here
+            updateEmail(updatedText);
+        }
+    });
+}
+
+
+function preCheckEmailVerify(txnref) {
+    $.ajax({
+        url: "web/checkEmail",
+        type: "POST",
+        headers: {"Authorization": $('#txn').val()},
+        contentType: "application/json",
+        data: JSON.stringify({"txnref": txnref}),
+        dataType: "json",
+        success: function (response) {
+            if (response.status) {
+                if (!response?.details?.additionalDetails?.emailVerifyStatus) {
+                    $('#editEmailIcon').hide();
+                } else {
+                    $('#editEmailIcon').show();
+                }
+            }
+        },
+        error: function (xhr, status, error) {
+            console.error("Error:", error);
+        }
+    });
+}
+
+function updateEmail() {
+    $.ajax({
+        url: "web/updateEmail",
+        type: "POST",
+        headers: {"Authorization": $('#txn').val()},
+        contentType: "application/json",
+        data: JSON.stringify({"emailId": $('#emailInput').val()}),
+        dataType: "json",
+        success: function (response) {
+            if (response.status) {
+                toastrmessg("success", response.message);
+            } else {
+                toastrmessg("error", response.message);
+            }
+        },
+        error: function (xhr, status, error) {
+            console.error("Error:", error);
+        }
+    });
+}

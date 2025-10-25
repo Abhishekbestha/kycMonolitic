@@ -1,0 +1,221 @@
+package com.kyc.service.impl;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.kyc.model.kyc.InternalJson;
+import com.kyc.model.api.WebResponse;
+import com.kyc.service.sql.CommonSql;
+import com.kyc.service.sql.DocsSql;
+import com.kyc.utils.CommonUtils;
+import com.kyc.utils.FileHandler;
+import com.kyc.utils.enums.Status;
+import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.validators.InputValidator;
+import com.kyc.validators.ValidationResult;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class ProofOfDocsImpl {
+
+    public static ResponseEntity<?> handleProofOfIdentity(int kycId, WebResponse response, String kycGetJson, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, LoggerFactory<?> log) throws Exception {
+        String fileStorageType, identifier = "";
+        Gson gson = new Gson();
+        InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
+        if (documentType == null || documentType.trim().isEmpty()) {
+            response.setStatus(false);
+            response.setMessage("DocumentType is required.");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(gson.toJson(response));
+        }
+        boolean verifyDocIdentifier = DocsSql.checkDocIdentifier(documentType);
+        if (!verifyDocIdentifier) {
+            response.setStatus(false);
+            response.setMessage("Invalid DocumentType: " + documentType);
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        }
+        if ("passport".equals(documentType)) {
+            if (identityNumber == null || identityNumber.isEmpty() || expiryDate == null || expiryDate.isEmpty()) {
+                response.setStatus(false);
+                response.setMessage("Both Identity Number and Expiry Date are required.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            // Validate passport number using InputValidator
+            ValidationResult passportValidation = InputValidator.validatePassport(identityNumber);
+            if (!passportValidation.isValid()) {
+                response.setStatus(false);
+                response.setMessage(passportValidation.getMessage());
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            // Validate expiry date - must be at least 30 days from today
+            ValidationResult expiryValidation = InputValidator.validateExpiryDate(expiryDate, 30);
+            if (!expiryValidation.isValid()) {
+                response.setStatus(false);
+                response.setMessage(expiryValidation.getMessage());
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            identifier = "passport";
+        } else if ("VotersIdentityCard".equals(documentType)) {
+            if (identityNumber == null || identityNumber.isEmpty() || !CommonUtils.isValidVoterID(identityNumber)) {
+                response.setStatus(false);
+                response.setMessage("Invalid Voter ID Format.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            identifier = "identity_card";
+        } else if ("DrivingLicense".equals(documentType)) {
+            if (identityNumber == null || identityNumber.isEmpty() || expiryDate == null || expiryDate.isEmpty()) {
+                response.setStatus(false);
+                response.setMessage("Both Identity Number and Expiry Date are required.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            } else if (!CommonUtils.isValidDrivingLicense(identityNumber)) {
+                response.setStatus(false);
+                response.setMessage("Invalid Driving License Format.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            identifier = "driving_license";
+        } else if ("nic_proof".equals(documentType)) {
+            if (identityNumber == null || identityNumber.isEmpty()) {
+                response.setStatus(false);
+                response.setMessage("Identity Number is required.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            // Validate NIC using InputValidator
+            ValidationResult nicValidation = InputValidator.validateNIC(identityNumber);
+            if (!nicValidation.isValid()) {
+                response.setStatus(false);
+                response.setMessage(nicValidation.getMessage());
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            identifier = "nic_proof";
+        }
+        //Validation - end
+        List<Map<String, String>> parsedFileDetails = new ArrayList<>();
+        for (String detail : fileDetails) {
+            Map<String, String> detailMap = gson.fromJson(detail, new TypeToken<Map<String, String>>() {
+            }.getType());
+            parsedFileDetails.add(detailMap);
+        }
+        String frontFileUrl = "", backFileUrl = "", fileType = "", fileURL = "", frontPdfB64 = "", backPdfB64 = "";
+
+//            // Process file details to get existing URLs
+//            for (Map<String, String> detail : parsedFileDetails) {
+//                String fileType = detail.get("fileType");
+//                String fileURL = detail.get("fileURL");
+//                if (fileURL != null && !fileURL.isEmpty()) {
+//                    if ("FrontImage".equals(fileType)) {
+//                        frontFileUrl = fileURL;
+//                    } else if ("BackImage".equals(fileType)) {
+//                        backFileUrl = fileURL;
+//                    }
+//                }
+//            }
+
+        int fileIndex = 0;
+        if (files != null && !files.isEmpty()) {
+            for (Map<String, String> detail : parsedFileDetails) {
+                fileType = detail.get("fileType");
+                fileURL = detail.get("fileURL");
+                if (fileURL == null || fileURL.isEmpty()) {
+                    if (fileIndex < files.size()) {
+                        MultipartFile file = files.get(fileIndex++);
+
+                        if (file != null && file.getSize() > 0) {
+                            String originalFileName = file.getOriginalFilename();
+                            if (originalFileName == null) continue;
+
+                            String lowerCaseFileName = originalFileName.toLowerCase();
+                            if (!(lowerCaseFileName.endsWith(".png") || lowerCaseFileName.endsWith(".jpeg") || lowerCaseFileName.endsWith(".jpg"))) {
+                                response.setStatus(false);
+                                response.setMessage("Only PNG/JPEG/JPG images are allowed.");
+                                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(gson.toJson(response));
+                            }
+
+                            if (file.getSize() > 5 * 1024 * 1024) {
+                                response.setStatus(false);
+                                response.setMessage("File size should not exceed 5 MB.");
+                                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(gson.toJson(response));
+                            }
+
+                            String contentType = file.getContentType();
+                            String category;
+                            if (contentType == null) {
+                                category = "others";
+                            } else if (contentType.startsWith("image/")) {
+                                category = "images";
+                            } else if (contentType.startsWith("video/")) {
+                                category = "videos";
+                            } else if (contentType.equals("application/pdf")) {
+                                category = "pdfs";
+                            } else if (contentType.startsWith("text/") || contentType.contains("word")) {
+                                category = "docs";
+                            } else {
+                                category = "others";
+                            }
+                            if ("FrontImage".equals(fileType)) {
+                                Map<String, String> convertImgToPdf = FileHandler.getFileb64(file.getInputStream(), file.getOriginalFilename(), null, "PDF");
+                                frontPdfB64 = convertImgToPdf.getOrDefault("fileb64", "");
+                                Map<String, Object> storeFrontFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs", frontPdfB64, "application/pdf");
+                                Object statusObj = storeFrontFile.get("status");
+                                if (Status.Success.equals(statusObj)) {
+                                    frontFileUrl = String.valueOf(storeFrontFile.get("message"));
+                                    fileStorageType = String.valueOf(storeFrontFile.get("type"));
+                                } else {
+                                    String error = String.valueOf(storeFrontFile.get("error"));
+                                    log.debug(error, kycId);
+                                    response.setStatus(false);
+                                    response.setMessage("Failed to store Photo.");
+                                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                                }
+                            }
+                            if ("BackImage".equals(fileType)) {
+                                Map<String, String> convertImgToPdf = FileHandler.getFileb64(file.getInputStream(), file.getOriginalFilename(), null, "PDF");
+                                backPdfB64 = convertImgToPdf.getOrDefault("fileb64", "");
+                                Map<String, Object> storeBackFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs", backPdfB64, "application/pdf");
+                                Object statusObj = storeBackFile.get("status");
+                                if (Status.Success.equals(statusObj)) {
+                                    backFileUrl = String.valueOf(storeBackFile.get("message"));
+                                    fileStorageType = String.valueOf(storeBackFile.get("type"));
+                                } else {
+                                    String error = String.valueOf(storeBackFile.get("error"));
+                                    log.debug(error, kycId);
+                                    response.setStatus(false);
+                                    response.setMessage("Failed to store Photo.");
+                                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        String finalPdfUrl;
+        String mergePdfs = FileHandler.mergePDFsToBase64(frontPdfB64, backPdfB64);
+        Map<String, Object> storeFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs", mergePdfs, "application/pdf");
+        Object statusObj = storeFile.get("status");
+        if (Status.Success.equals(statusObj)) {
+            finalPdfUrl = String.valueOf(storeFile.get("message"));
+            fileStorageType = String.valueOf(storeFile.get("type"));
+        } else {
+            String error = String.valueOf(storeFile.get("error"));
+            log.debug(error, kycId);
+            response.setStatus(false);
+            response.setMessage("Failed to store Photo.");
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        }
+        FileHandler.addFileDetailToJson(internalJson, "pdf", identifier, CommonUtils.toTitleCase(identifier), finalPdfUrl, "", "", "", "");
+        CommonSql.setKycJson(kycId, gson.toJson(internalJson));
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
+}

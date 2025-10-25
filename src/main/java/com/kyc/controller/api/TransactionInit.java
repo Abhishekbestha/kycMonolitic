@@ -1,0 +1,141 @@
+package com.kyc.controller.api;
+
+import com.google.gson.Gson;
+import com.kyc.model.api.InitTxnResponse;
+import com.kyc.model.api.InitiateTxnReq;
+import com.kyc.model.api.Meta;
+import com.kyc.service.impl.ApiVerifyClient;
+import com.kyc.service.sql.ApiSql;
+import com.kyc.service.sql.MassProperties;
+import com.kyc.utils.CodecUtils;
+import com.kyc.utils.CommonUtils;
+import com.kyc.utils.DateTimeUtils;
+import com.kyc.utils.TokenGenerator;
+import com.kyc.utils.config.ApiErrorProperties;
+import com.kyc.utils.logs.LoggerFactory;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.text.SimpleDateFormat;
+import java.util.Base64;
+import java.util.Date;
+import java.util.Map;
+
+@RestController
+public class TransactionInit {
+
+    private static LoggerFactory<?> log = null;
+
+    @Autowired
+    public TransactionInit(LoggerFactory<?> loggerFactory) {
+        log = loggerFactory;
+    }
+
+    @PostMapping("/api/initiateTxn")
+    public static ResponseEntity<?> initiateTxn(@RequestBody String request, HttpServletRequest httpServletRequest) {
+        MassProperties massProperties = MassProperties.getConfigurations();
+        Gson gson = new Gson();
+        InitiateTxnReq requestData;
+        InitTxnResponse response = new InitTxnResponse();
+        String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
+        try {
+            if (request.isEmpty()) {
+                log.error("requestRowData is empty", "", new ApiErrorProperties("API-001"));
+                throw new ApiErrorProperties("API-001");
+            }
+            requestData = new Gson().fromJson(request, InitiateTxnReq.class);
+            if (requestData == null || requestData.getMeta() == null || requestData.getRequest() == null) {
+                log.error("requestRowData is null", "", new ApiErrorProperties("API-001"));
+                throw new ApiErrorProperties("API-001");
+            }
+            if (requestData.getRequest().getAuthentication().getClientCode() == null || requestData.getRequest().getAuthentication().getClientCode().isBlank()) {
+                throw new ApiErrorProperties("API-009");
+            }
+            if (requestData.getRequest().getAuthentication().getToken() == null || requestData.getRequest().getAuthentication().getToken().isBlank()) {
+                throw new ApiErrorProperties("API-003");
+            }
+            int workFlowId;
+            if (requestData.getRequest().getWorkflowDetails().getWorkflowid() == null || requestData.getRequest().getWorkflowDetails().getWorkflowid().isBlank()) {
+                throw new ApiErrorProperties("API-004");
+            } else {
+                workFlowId = ApiSql.fetchWorkflowID(requestData.getRequest().getWorkflowDetails().getWorkflowid());
+                if (workFlowId == 0) {
+                    throw new ApiErrorProperties("API-005");
+                }
+                if (requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("688fcb77") || requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("2fdfga1c")){
+                    String orgName = requestData.getRequest().getPersonalDetails().getOrgDetails().getName();
+                    if(orgName.isBlank()){
+                        throw new ApiErrorProperties("API-006");
+                    }
+                }
+                if (requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("51aa13d8")){
+                    String username = requestData.getRequest().getPersonalDetails().getUsername().getValue();
+                    if(username.isBlank()){
+                        throw new ApiErrorProperties("API-007");
+                    }
+                }
+            }
+
+            if(!requestData.getRequest().getPersonalDetails().getMobileNumber().isVerificationRequired()){
+                if(requestData.getRequest().getPersonalDetails().getMobileNumber().getValue().isBlank()){
+                    throw new ApiErrorProperties("API-011");
+                }
+            }
+
+            if(!requestData.getRequest().getPersonalDetails().getEmailID().isVerificationRequired()){
+                if(requestData.getRequest().getPersonalDetails().getEmailID().getValue().isBlank()){
+                    throw new ApiErrorProperties("API-010");
+                }
+            }
+
+            boolean verify = ApiVerifyClient.verify(requestData.getMeta(), "414892");
+            if (!verify) {
+                response.setStatus(false);
+                response.setErrorMessage("Verify failed.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            /* Validate token */
+            boolean token = TokenGenerator.validateJWT(requestData.getRequest().getAuthentication().getToken());
+            if (token) {
+                Map<String, Object> verifyTxn = ApiSql.transactionRecordEntry(requestData, CommonUtils.getClientIpAddr(httpServletRequest));
+                boolean transactionStatus = (boolean) verifyTxn.get("status");
+                if (transactionStatus) {
+                    int txnId = (int) verifyTxn.get("txnId");
+                    String txn = requestData.getMeta().getTxn();
+                    String timeStamp = DateTimeUtils.getCurrentDateTime();
+                    String txnref = CodecUtils.AESencrypt(txn + "|" + timeStamp, massProperties.getAES_KEY());
+
+                    ApiSql.insertTxnConfig(requestData, txnId, workFlowId, ipAddress);
+                    response.setStatus(true);
+                    assert txnref != null;
+                    response.setTxnref(Base64.getEncoder().encodeToString(txnref.getBytes()));
+                    return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                } else {
+                    String errorMessage = (String) verifyTxn.get("message");
+                    throw new ApiErrorProperties("API-022", errorMessage);
+                }
+            } else {
+                throw new ApiErrorProperties("API-008");
+            }
+        } catch (ApiErrorProperties e) {
+            response.setStatus(false);
+            response.setErrorCode(e.getErrorCode());
+            response.setErrorMessage(e.getErrorMessage());
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        } catch (Exception e) {
+            response.setStatus(false);
+            ApiErrorProperties error = new ApiErrorProperties("API-999", "Unknown error: " + e.getLocalizedMessage());
+            response.setErrorCode(error.getErrorCode());
+            response.setErrorMessage(error.getErrorMessage());
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        }
+    }
+
+}

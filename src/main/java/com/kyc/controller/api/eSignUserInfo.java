@@ -1,0 +1,167 @@
+package com.kyc.controller.api;
+
+import com.google.gson.Gson;
+import com.kyc.model.api.FetchKycDetailsReq;
+import com.kyc.model.api.FetchKycDetailsResp;
+import com.kyc.model.kyc.InternalJson;
+import com.kyc.service.impl.ApiVerifyClient;
+import com.kyc.service.sql.ApiSql;
+import com.kyc.service.sql.CommonSql;
+import com.kyc.utils.CommonUtils;
+import com.kyc.utils.TokenGenerator;
+import com.kyc.utils.config.ApiErrorProperties;
+import com.kyc.utils.logs.LoggerFactory;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@RestController
+public class eSignUserInfo {
+
+    private static LoggerFactory<?> log = null;
+
+    @Autowired
+    public eSignUserInfo(LoggerFactory<?> loggerFactory) {
+        log = loggerFactory;
+    }
+
+    @PostMapping("/api/eSignUserInfo")
+    public ResponseEntity<?> fetchKycDetails(@RequestBody String request, HttpServletRequest httpServletRequest) {
+        Gson gson = new Gson();
+        new FetchKycDetailsReq();
+        FetchKycDetailsReq requestData;
+        FetchKycDetailsResp response = new FetchKycDetailsResp();
+        String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
+        Map<String, Object> additionalDetails = new LinkedHashMap<>();
+        try {
+            if (request.isEmpty()) {
+                log.error("requestRowData is empty", "", new ApiErrorProperties("API-001"));
+                throw new ApiErrorProperties("API-001");
+            }
+            requestData = new Gson().fromJson(request, FetchKycDetailsReq.class);
+            if (requestData == null || requestData.getMeta() == null || requestData.getKycData() == null) {
+                log.error("requestRowData is null", "", new ApiErrorProperties("API-001"));
+                throw new ApiErrorProperties("API-001");
+            }
+            if (requestData.getAuthentication().getToken() == null || requestData.getAuthentication().getToken().isBlank()) {
+                throw new ApiErrorProperties("API-003");
+            }
+            if (requestData.getKycData().getUsername() == null || requestData.getKycData().getUsername().isBlank()) {
+                throw new ApiErrorProperties("API-007");
+            }
+            if (requestData.getKycData().getPin() == null || requestData.getKycData().getPin().isBlank()) {
+                throw new ApiErrorProperties("API-033");
+            }
+
+            boolean verify = ApiVerifyClient.verify(requestData.getMeta(), "414892");
+            if (!verify) {
+                response.setStatus(false);
+                response.setErrorMessage("Verify failed.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            /* Validate token */
+            boolean token = TokenGenerator.validateJWT(requestData.getAuthentication().getToken());
+            if (token) {
+                String username = requestData.getKycData().getUsername();
+                String pin = requestData.getKycData().getPin();
+                Map<String, Object> checkUserCredentials = ApiSql.validateUsernameAndPin(username, pin);
+                additionalDetails.put("applicationNo", "");
+                additionalDetails.put("kycStatus", "");
+                additionalDetails.put("kycType", "");
+                additionalDetails.put("kycRole", "");
+                additionalDetails.put("orgName", "");
+                additionalDetails.put("orgType", "");
+                additionalDetails.put("name", "");
+                additionalDetails.put("mobile", "");
+                additionalDetails.put("email", "");
+                additionalDetails.put("dateOfBirth", "");
+                additionalDetails.put("country", "");
+                additionalDetails.put("city", "");
+                additionalDetails.put("postalCode", "");
+                additionalDetails.put("province", "");
+
+                boolean userCredentialsStatus = (boolean) checkUserCredentials.getOrDefault("status", false);
+                int kycId = (int) checkUserCredentials.getOrDefault("kyc_id", 0);
+                String kycStatus = (String) checkUserCredentials.getOrDefault("statusname", "");
+                additionalDetails.put("kycStatus", kycStatus);
+
+                if (userCredentialsStatus) {
+                    Map<String, Object> checkStock = ApiSql.checkStockAvailability(kycId);
+                    boolean stockStatus = (boolean) checkStock.getOrDefault("status", false);
+                    String stockMsg = (String) checkStock.getOrDefault("msg", "");
+                    if(!stockStatus){
+                        response.setStatus(false);
+                        response.setErrorMessage(stockMsg);
+                        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                    }
+
+                    response.setTransactionNumber(requestData.getMeta().getTxn());
+                    response.setStatus(true);
+
+                    if (kycId != 0) {
+                        String kycGetJson = CommonSql.getKycJson(kycId);
+                        InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
+
+                        additionalDetails.put("applicationNo", CommonUtils.safeString(checkUserCredentials.get("application_no")));
+                        additionalDetails.put("kycStatus", CommonUtils.safeString(checkUserCredentials.get("statusname")));
+                        additionalDetails.put("kycType", CommonUtils.safeString(checkUserCredentials.get("kyc_type")));
+                        additionalDetails.put("kycRole", CommonUtils.safeString(checkUserCredentials.get("kyc_role")));
+                        additionalDetails.put("orgName", CommonUtils.safeString(checkUserCredentials.get("organization_name")));
+                        additionalDetails.put("orgType", CommonUtils.safeString(checkUserCredentials.get("org_type")));
+                        additionalDetails.put("name", CommonUtils.safeString(checkUserCredentials.get("name")));
+                        additionalDetails.put("mobile", CommonUtils.safeString(checkUserCredentials.get("mobile")));
+                        additionalDetails.put("email", CommonUtils.safeString(checkUserCredentials.get("email")));
+
+                        int userRole = (int) checkUserCredentials.getOrDefault("user_type", 0);
+                        int role = (int) checkUserCredentials.getOrDefault("role", 0);
+
+                        if (userRole == 1) {
+                            additionalDetails.put("dateOfBirth", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getDateOfBirth()));
+                            additionalDetails.put("country", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getCountry()));
+                            additionalDetails.put("city", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getCity()));
+                            additionalDetails.put("postalCode", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getPostalCode()));
+                            additionalDetails.put("province", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getProvince()));
+                        } else if (userRole == 2 && role == 2) {
+                            additionalDetails.put("dateOfBirth", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getDateOfBirth()));
+                            additionalDetails.put("country", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getCountry()));
+                            additionalDetails.put("city", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getCity()));
+                            additionalDetails.put("postalCode", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getPostalCode()));
+                            additionalDetails.put("province", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getProvince()));
+                        }
+
+                        response.setDetails(additionalDetails);
+                        response.setErrorMessage("");
+                    } else {
+                        response.setStatus(false);
+                        response.setErrorMessage("No records with given username and pin");
+                    }
+                } else {
+                    response.setStatus(false);
+                    response.setErrorMessage("Invalid username or PIN");
+                }
+            } else {
+                response.setStatus(false);
+                response.setErrorMessage("Invalid Token");
+            }
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        } catch (ApiErrorProperties e) {
+            response.setStatus(false);
+            response.setErrorMessage(e.getErrorMessage());
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorMessage("Unknown error : " + e.getLocalizedMessage());
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        }
+    }
+
+}
