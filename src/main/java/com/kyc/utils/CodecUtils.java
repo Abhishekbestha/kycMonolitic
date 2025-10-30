@@ -10,6 +10,7 @@ import org.bouncycastle.util.encoders.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -51,7 +52,7 @@ public class CodecUtils {
         return hexString.toString();
     }
 
-    public static String emDecrypt(String ecryptedString) throws Exception {
+    public static String emDecrypt(String ecryptedString) {
         try {
             byte[] message = Base64.decode(ecryptedString);
             final MessageDigest md = MessageDigest.getInstance("md5");
@@ -74,7 +75,7 @@ public class CodecUtils {
         }
     }
 
-    public static String AESencrypt(String value, String Key) throws Exception {
+    public static String AesEncryptUsingCbc(String value, String Key) {
         try {
             SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
             PBEKeySpec pbeKeySpec = new PBEKeySpec(Key.toCharArray(), new byte[]{0x49, 0x76, 0x61, 0x6e, 0x20, 0x4d, 0x65, 0x64, 0x76, 0x65, 0x64, 0x65, 0x76}, 1000, 384);
@@ -101,7 +102,7 @@ public class CodecUtils {
         }
     }
 
-    public static String AESdecrypt(String encrypted, String Key) throws Exception {
+    public static String AesDecryptUsingCbc(String encrypted, String Key) {
         try {
             SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
             PBEKeySpec pbeKeySpec = new PBEKeySpec(Key.toCharArray(), new byte[]{0x49, 0x76, 0x61, 0x6e, 0x20, 0x4d, 0x65, 0x64, 0x76, 0x65, 0x64, 0x65, 0x76}, 1000, 384);
@@ -122,6 +123,62 @@ public class CodecUtils {
             String base = new String(Base64.encode(original));
             String val = String.valueOf(original);
             return new String(original);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    public static String AesEncrypt(String value, String Key) {
+        try {
+            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
+            PBEKeySpec pbeKeySpec = new PBEKeySpec(Key.toCharArray(), new byte[]{0x49, 0x76, 0x61, 0x6e, 0x20, 0x4d, 0x65, 0x64, 0x76, 0x65, 0x64, 0x65, 0x76}, 1000, 384);
+            java.security.Key secretKey = factory.generateSecret(pbeKeySpec);
+
+            byte[] key1 = new byte[32];
+            byte[] iv = new byte[12]; // GCM recommends 12-byte IV
+
+            System.arraycopy(secretKey.getEncoded(), 0, key1, 0, 32);
+            System.arraycopy(secretKey.getEncoded(), 32, iv, 0, iv.length);
+
+            SecretKeySpec skeySpec = new SecretKeySpec(key1, "AES");
+            GCMParameterSpec gcmSpec = new GCMParameterSpec(128, iv); // correct
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, skeySpec, gcmSpec);
+
+
+            byte[] encrypted = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
+            String encrypteddata = new String(Base64.encode(encrypted));
+            return encrypteddata;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    public static String AesDecrypt(String encrypted, String Key) throws Exception {
+        try {
+            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
+            PBEKeySpec pbeKeySpec = new PBEKeySpec(Key.toCharArray(), new byte[]{0x49, 0x76, 0x61, 0x6e, 0x20, 0x4d, 0x65, 0x64, 0x76, 0x65, 0x64, 0x65, 0x76}, 1000, 384);
+
+            byte[] fullKey = factory.generateSecret(pbeKeySpec).getEncoded();
+
+            // 2. Split key and IV
+            byte[] key1 = new byte[32];
+            byte[] iv = new byte[12]; // GCM recommends 12-byte IV
+            System.arraycopy(fullKey, 0, key1, 0, 32);
+            System.arraycopy(fullKey, 32, iv, 0, iv.length);
+
+            SecretKeySpec skeySpec = new SecretKeySpec(key1, "AES");
+            GCMParameterSpec gcmSpec = new GCMParameterSpec(128, iv);
+
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, skeySpec, gcmSpec);
+
+            // Decode using BouncyCastle Base64
+            byte[] data = org.bouncycastle.util.encoders.Base64.decode(encrypted);
+            // Decrypt
+            byte[] original = cipher.doFinal(data);
+            // Convert bytes to string and return
+            return new String(original, StandardCharsets.UTF_8);
         } catch (Exception ex) {
             return null;
         }

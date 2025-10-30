@@ -40,7 +40,7 @@ public class HeaderValidationFilter extends OncePerRequestFilter {
         try {
             String transactionNumber = httpServletRequest.getHeader("Authorization");
             String encToken = transactionNumber.replaceFirst("(?i)^Bearer\\s+", "");
-            String token = CodecUtils.AESdecrypt(encToken, MassProperties.getConfigurations().getAES_KEY());
+            String token = CodecUtils.AesDecrypt(encToken, MassProperties.getConfigurations().getAES_KEY());
             assert token != null;
             JsonObject obj = JsonParser.parseString(token).getAsJsonObject();
             String txnValue = obj.has("rawTxn") && !obj.get("rawTxn").isJsonNull()

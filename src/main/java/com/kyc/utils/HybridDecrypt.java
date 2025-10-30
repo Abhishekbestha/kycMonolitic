@@ -28,7 +28,7 @@ public class HybridDecrypt {
     }
 
     // 3. AES Decrypt data
-    public static String aesDecrypt(String base64CipherText, String base64Iv, String base64AesKey) throws Exception {
+    public static String AesDecrypt(String base64CipherText, String base64Iv, String base64AesKey) throws Exception {
         byte[] aesKeyBytes = Base64.getDecoder().decode(base64AesKey); // 32 bytes
         SecretKeySpec aesKey = new SecretKeySpec(aesKeyBytes, "AES");
 

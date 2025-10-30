@@ -3,10 +3,10 @@ package com.kyc.controller.api;
 import com.google.gson.Gson;
 import com.kyc.model.api.InitTxnResponse;
 import com.kyc.model.api.InitiateTxnReq;
-import com.kyc.model.api.Meta;
 import com.kyc.service.impl.ApiVerifyClient;
 import com.kyc.service.sql.ApiSql;
 import com.kyc.service.sql.MassProperties;
+import com.kyc.service.sql.OrganizationSql;
 import com.kyc.utils.CodecUtils;
 import com.kyc.utils.CommonUtils;
 import com.kyc.utils.DateTimeUtils;
@@ -22,9 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.text.SimpleDateFormat;
 import java.util.Base64;
-import java.util.Date;
 import java.util.Map;
 
 @RestController
@@ -61,6 +59,7 @@ public class TransactionInit {
                 throw new ApiErrorProperties("API-003");
             }
             int workFlowId;
+            String orgName = requestData.getRequest().getPersonalDetails().getOrgDetails().getName();
             if (requestData.getRequest().getWorkflowDetails().getWorkflowid() == null || requestData.getRequest().getWorkflowDetails().getWorkflowid().isBlank()) {
                 throw new ApiErrorProperties("API-004");
             } else {
@@ -68,28 +67,27 @@ public class TransactionInit {
                 if (workFlowId == 0) {
                     throw new ApiErrorProperties("API-005");
                 }
-                if (requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("688fcb77") || requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("2fdfga1c")){
-                    String orgName = requestData.getRequest().getPersonalDetails().getOrgDetails().getName();
-                    if(orgName.isBlank()){
+                if (requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("688fcb77") || requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("2fdfga1c")) {
+                    if (orgName.isBlank()) {
                         throw new ApiErrorProperties("API-006");
                     }
                 }
-                if (requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("51aa13d8")){
+                if (requestData.getRequest().getWorkflowDetails().getWorkflowid().equalsIgnoreCase("51aa13d8")) {
                     String username = requestData.getRequest().getPersonalDetails().getUsername().getValue();
-                    if(username.isBlank()){
+                    if (username.isBlank()) {
                         throw new ApiErrorProperties("API-007");
                     }
                 }
             }
 
-            if(!requestData.getRequest().getPersonalDetails().getMobileNumber().isVerificationRequired()){
-                if(requestData.getRequest().getPersonalDetails().getMobileNumber().getValue().isBlank()){
+            if (!requestData.getRequest().getPersonalDetails().getMobileNumber().isVerificationRequired()) {
+                if (requestData.getRequest().getPersonalDetails().getMobileNumber().getValue().isBlank()) {
                     throw new ApiErrorProperties("API-011");
                 }
             }
 
-            if(!requestData.getRequest().getPersonalDetails().getEmailID().isVerificationRequired()){
-                if(requestData.getRequest().getPersonalDetails().getEmailID().getValue().isBlank()){
+            if (!requestData.getRequest().getPersonalDetails().getEmailID().isVerificationRequired()) {
+                if (requestData.getRequest().getPersonalDetails().getEmailID().getValue().isBlank()) {
                     throw new ApiErrorProperties("API-010");
                 }
             }
@@ -101,6 +99,27 @@ public class TransactionInit {
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
 
+            String workflowCode = requestData.getRequest().getWorkflowDetails().getWorkflowid();
+            Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
+            int orgStatus = (int) fetchOrgDetails.getOrDefault("organizationStatus", 0);
+            String orgStatusMsg = (String) fetchOrgDetails.getOrDefault("orgStatusMsg", "");
+            if (orgStatus == 1 || orgStatus == 3) { // Organization Pending or organization Rejected
+                response.setStatus(false);
+                response.setErrorMessage(orgStatusMsg);
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            if (workflowCode.equalsIgnoreCase("d90re4s1") && orgStatus == 2) {
+                response.setStatus(false);
+                response.setErrorMessage(orgStatusMsg);
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            } else if (workflowCode.equalsIgnoreCase("688fcb77") || workflowCode.equalsIgnoreCase("2fdfga1c")) {
+                if (orgStatus == 0) { // no org records
+                    response.setStatus(false);
+                    response.setErrorMessage(orgStatusMsg);
+                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                }
+            }
+
             /* Validate token */
             boolean token = TokenGenerator.validateJWT(requestData.getRequest().getAuthentication().getToken());
             if (token) {
@@ -110,7 +129,7 @@ public class TransactionInit {
                     int txnId = (int) verifyTxn.get("txnId");
                     String txn = requestData.getMeta().getTxn();
                     String timeStamp = DateTimeUtils.getCurrentDateTime();
-                    String txnref = CodecUtils.AESencrypt(txn + "|" + timeStamp, massProperties.getAES_KEY());
+                    String txnref = CodecUtils.AesEncrypt(txn + "|" + timeStamp, massProperties.getAES_KEY());
 
                     ApiSql.insertTxnConfig(requestData, txnId, workFlowId, ipAddress);
                     response.setStatus(true);

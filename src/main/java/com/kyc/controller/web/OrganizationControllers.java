@@ -98,8 +98,8 @@ public class OrganizationControllers {
     }
 
     @PostMapping("submitAuthSigProof")
-    public ResponseEntity<?> lankaPaySubmitAuthSigDoc(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest, @RequestParam Map<String, MultipartFile> files) {
-        return OrgEnrollImpl.lankaPayAuthSigProofDoc(txn, httpServletRequest, files, log);
+    public ResponseEntity<?> submitAuthSigDoc(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest, @RequestParam Map<String, MultipartFile> files) {
+        return OrgEnrollImpl.authSigProofDoc(txn, httpServletRequest, files, log);
     }
 
     @PostMapping("proceedVideoRecordingForOrgAuth")
@@ -115,7 +115,7 @@ public class OrganizationControllers {
     @GetMapping("loadConsentPdfForOrg")
     @ResponseBody
     public ResponseEntity<?> getConsentPdf(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
-        return OrgEnrollImpl.getConsentPdfForOrg(httpServletRequest);
+        return OrgEnrollImpl.getConsentPdfForOrg(txn, httpServletRequest);
     }
 
     @RequestMapping(value = "submitConsentPageForOrgAuth", method = {RequestMethod.POST})

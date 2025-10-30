@@ -63,6 +63,7 @@ public class eSignQtyUpdate {
                 String stockMsg = (String) checkStock.getOrDefault("msg", "");
                 if(stockStatus){
                     ApiSql.updateStockUtilizedQty(kycId, 1, "");
+                    ApiSql.insertWebhookTxnRecord(requestData.getMeta().getTxn(), kycId);
                     response.setStatus(true);
                     response.setDetails(Map.of("stockMessage", stockMsg));
                     return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));

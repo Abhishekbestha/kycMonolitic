@@ -211,7 +211,12 @@
                 <div class="col-md-4">
                     <div class="form-group">
                         <label for="mobile">Mobile Number</label>
-                        <input type="tel" class="form-control" id="mobile" name="mobile">
+<%--                        <input type="tel" class="form-control" id="mobile" name="mobile">--%>
+<%--                        <input type="tel" class="form-control" id="mobile" name="mobile"--%>
+<%--                                inputmode="numeric" pattern="^[1-9][0-9]{9,}$" maxlength="15" placeholder="Enter mobile number"/>--%>
+                        <input type="tel" id="mobile" name="mobile" class="form-control"
+                               maxlength="10" pattern="\d{10}" inputmode="numeric" autocomplete="off"
+                               placeholder="Enter mobile number" data-intl-tel-input-id="1">
                     </div>
                 </div>
                 <div class="col-md-4">

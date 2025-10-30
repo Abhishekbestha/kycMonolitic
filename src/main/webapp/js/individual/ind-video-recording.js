@@ -19,6 +19,7 @@ let videoOtp = "";
 $(document).ready(function () {
     getlogos();
     prePopulateData();
+    initialize();
 });
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -58,18 +59,155 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
+// async function initialize() {
+//     try {
+//         $(".CaptureVideo").show();
+//         const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
+//         video.srcObject = stream;
+//     } catch (e) {
+//         if (e.message == 'Device in use') {
+//             $(".CaptureVideo").hide();
+//             $("#LivlelinessErrMsg_5").html(decode_HTML("<div class='DeviceUse'><h4>" + err_CameraInUse + "</h4><p>" + errdesc_CameraInUse + "</p></div>").show());
+//         }
+//     }
+// }
+
+let cameraCheckInterval = null;
+let lastFrameTime = 0;
+let isRecording = false;
+let currentStream = null;
+
 async function initialize() {
     try {
-        $(".CaptureVideo").show();
-        const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
+        $("#CaptureVideo_5").hide();
+        $(".CaptureVideo").hide();
+        disableStartButton();
+
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        if (!stream) throw new Error("No camera stream found");
+
+        currentStream = stream;
         video.srcObject = stream;
+
+        await new Promise((resolve) => {
+            video.onloadedmetadata = () => {
+                video.play().then(() => setTimeout(resolve, 500));
+            };
+        });
+
+        // Start monitoring the live camera feed
+        monitorCameraActivity(video, false);
+
     } catch (e) {
-        if (e.message == 'Device in use') {
-            $(".CaptureVideo").hide();
-            $("#LivlelinessErrMsg_5").html(decode_HTML("<div class='DeviceUse'><h4>" + err_CameraInUse + "</h4><p>" + errdesc_CameraInUse + "</p></div>").show());
-        }
+        console.error("Camera initialization failed:", e);
+        stopStream(video.srcObject);
+        $(".CaptureVideo").hide();
+        disableStartButton();
+        //showCameraError(e);
     }
 }
+
+// 🧠 Detect if video frames are updating (and handle shutter close)
+function monitorCameraActivity(video, duringRecording = false) {
+    if (cameraCheckInterval) clearInterval(cameraCheckInterval);
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    let lastHash = null;
+    let noChangeCount = 0;
+    let initialized = false;
+    let stableFrameCount = 0;
+
+    cameraCheckInterval = setInterval(() => {
+        if (!video || video.readyState < 2) return;
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+        // 🔦 Quick brightness check (detect black screen)
+        let brightness = 0;
+        for (let i = 0; i < frame.length; i += 400) { // skip pixels for speed
+            brightness += frame[i];
+        }
+        brightness = brightness / (frame.length / 400);
+
+        // If brightness too low, consider shutter closed
+        if (brightness < 10) {
+            if (duringRecording) {
+                console.warn("Camera shutter closed during recording — stopping now.");
+                handleShutterClosedDuringRecording();
+            } else {
+                disableStartButton();
+                initialized = false;
+            }
+            return;
+        }
+
+        // Frame hash comparison
+        let hash = 0;
+        for (let i = 0; i < frame.length; i += 50) {
+            hash = (hash + frame[i]) % 10000;
+        }
+
+        if (hash === lastHash) {
+            noChangeCount++;
+        } else {
+            noChangeCount = 0;
+            lastHash = hash;
+        }
+
+        // After few stable frames, consider initialized
+        if (!initialized && ++stableFrameCount >= 2) initialized = true;
+
+        // 🧠 Decision logic
+        if (initialized) {
+            if (noChangeCount >= 2) {
+                if (duringRecording) {
+                    console.warn("Camera frozen during recording — stopping now.");
+                    handleShutterClosedDuringRecording();
+                } else {
+                    disableStartButton();
+                }
+            } else if (!duringRecording) {
+                enableStartButton();
+            }
+        } else {
+            disableStartButton(); // during warm-up
+        }
+    }, 300);
+}
+
+
+function disableStartButton() {
+    $("#startButton_5")
+        .addClass("disabled")
+        .attr("aria-disabled", "true")
+        .css({ "pointer-events": "none", "opacity": "0.6" });
+}
+
+function enableStartButton() {
+    $("#startButton_5")
+        .removeClass("disabled")
+        .attr("aria-disabled", "false")
+        .css({ "pointer-events": "auto", "opacity": "1" });
+}
+
+function stopStream(stream) {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+}
+
+// function showCameraError(e) {
+//     $("#LivlelinessErrMsg_5").html(`
+//     <div class='DeviceUse'>
+//       <h4>Camera not accessible</h4>
+//       <p>Please allow camera access or check if another app is using it.</p>
+//     </div>
+//   `).show();
+// }
+
 
 startRecordingButton.addEventListener('click', () => {
     vrStatus = false;
@@ -108,10 +246,11 @@ $("body").on('click', '#btnContinue_5VideoRecording', function () {
 });
 
 function videoRecording_Validate() {
-    // Check if video data exists
-    if (base64data == "" || !videoData) {
-        toastrmessg("error", "Please record a video before proceeding");
+    if (base64data == "") {
+        toastrmessg("error", "Click on Start Recording");
         return false;
+    } else {
+        return true;
     }
 
     // Validate video data format
@@ -182,19 +321,63 @@ $("body").on('click', '#playButton_5', function () {
     recodredVideo.play();
 });
 
+// async function startRecording() {
+//     timermainBoxElement.style.display = 'block';
+//     timerBoxElement.style.display = 'block';
+//     $("#playButton_5, #startButton_5").hide();
+//     $("#Block_5VideoRecording .screen-overlay").fadeOut();
+//     const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
+//     video.srcObject = stream;
+//     mediaRecorder = new MediaRecorder(stream);
+//     mediaRecorder.ondataavailable = (event) => {
+//         if (event.data.size > 0) {
+//             recordedChunks.push(event.data);
+//         }
+//     };
+//
+//     mediaRecorder.onstop = () => {
+//         const blob = new Blob(recordedChunks, {type: 'video/mp4'});
+//         videoblob = blob;
+//         var reader = new FileReader();
+//         reader.readAsDataURL(videoblob);
+//         reader.onloadend = function () {
+//             videoData = reader.result;
+//             base64data = videoData.split(',');
+//         };
+//         const url = URL.createObjectURL(blob);
+//         recodredVideo.src = url;
+//         recordedChunks = [];
+//         $("#playButton_5, #startButton_5").show();
+//         $("#elp-videoInstructionHeading, #elp-videoInstructionCard").slideDown();
+//         $("#elp-videoInstructionCard").removeClass("top-5").addClass("translate-middle-y top-50");
+//         $("#Block_5VideoRecording .screen-overlay").fadeIn();
+//         $("#CaptureVideo_5").hide();
+//         $("#btnUploadVideo").show();
+//         $("#RecordedVideo_5").show();
+//     };
+//     mediaRecorder.start();
+//     updateTimer(countdownTime);
+// }
+
 async function startRecording() {
-    timermainBoxElement.style.display = 'block';
-    timerBoxElement.style.display = 'block';
-    $("#playButton_5, #startButton_5").hide();
-    $("#Block_5VideoRecording .screen-overlay").fadeOut();
-    const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
-    video.srcObject = stream;
-    mediaRecorder = new MediaRecorder(stream);
-    mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-            recordedChunks.push(event.data);
-        }
-    };
+    try {
+        timermainBoxElement.style.display = 'block';
+        timerBoxElement.style.display = 'block';
+        $("#playButton_5, #startButton_5").hide();
+        $("#Block_5VideoRecording .screen-overlay").fadeOut();
+
+        const stream = currentStream || await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        currentStream = stream;
+        video.srcObject = stream;
+
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                recordedChunks.push(event.data);
+            }
+        };
 
     mediaRecorder.onstop = () => {
         const blob = new Blob(recordedChunks, {type: 'video/mp4'});
@@ -217,7 +400,50 @@ async function startRecording() {
         $("#RecordedVideo_5").show();
     };
     mediaRecorder.start();
+    isRecording = true;
     updateTimer(countdownTime);
+
+        // 🔍 Start monitoring shutter during recording
+        monitorCameraActivity(video, true);
+
+    } catch (err) {
+        console.error("Error during recording:", err);
+        handleShutterClosedDuringRecording();
+    }
+}
+
+// 🚫 Handle shutter close while recording
+function handleShutterClosedDuringRecording() {
+    if (isRecording && mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+    }
+
+    isRecording = false;
+    clearInterval(cameraCheckInterval);
+    stopStream(currentStream);
+    resetTimerUI();
+    resetUIAfterFailure();
+}
+
+// ⏱ Reset timer display
+function resetTimerUI() {
+    if (typeof resetTimer === "function") {
+        resetTimer();
+    }
+    timermainBoxElement.style.display = 'none';
+    timerBoxElement.style.display = 'none';
+}
+
+// ♻️ Reset UI state
+function resetUIAfterFailure() {
+    $("#btnUploadVideo, #RecordedVideo_5").hide();
+    $("#CaptureVideo_5").hide();
+    $(".CaptureVideo").hide();
+    disableStartButton();
+    initialize(); // Re-check camera and enable if available
+}
+function stopStream(stream) {
+    if (stream) stream.getTracks().forEach(track => track.stop());
 }
 
 function stopRecording() {

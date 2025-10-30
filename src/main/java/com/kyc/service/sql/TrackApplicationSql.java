@@ -4,13 +4,79 @@ import com.kyc.utils.CodecUtils;
 import com.kyc.utils.config.PropertyInputs;
 
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.text.SimpleDateFormat;
+import java.util.*;
 
 public class TrackApplicationSql {
+
+    public static Map<String, Object> getKycDetailsForTackApplication(String mobile, String orgName) throws SQLException {
+        Map<String, Object> result = new HashMap<>();
+
+        // Base query
+        String baseQuery = "SELECT sk.kyc_id, sk.kyc_status, sm.created_date, sm.txn_id " +
+                "FROM subscriber_master sm " +
+                "LEFT JOIN subscriber_kyc sk ON sm.subscriber_id = sk.subscriber_id " +
+                "LEFT JOIN mas_kyc_status mks ON sk.kyc_status = mks.ID ";
+
+        // If org name provided, add join and condition
+        String queryWithOrg = baseQuery +
+                "LEFT JOIN organization_enrolment oe ON sm.org_id = oe.id " +
+                "WHERE sm.mobile = ? AND oe.organization_name = ? " +
+                "ORDER BY sm.created_date DESC LIMIT 1";
+
+        // Default query (without org condition)
+        String queryWithoutOrg = baseQuery +
+                "WHERE sm.mobile = ? " +
+                "ORDER BY sm.created_date DESC LIMIT 1";
+
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection()) {
+            boolean hasOrgName = orgName != null && !orgName.trim().isEmpty();
+
+            // First try with organization name (if provided)
+            if (hasOrgName) {
+                try (PreparedStatement ps = conn.prepareStatement(queryWithOrg)) {
+                    ps.setString(1, mobile);
+                    ps.setString(2, orgName);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            populateResultMap(result, rs);
+                            return result; // found record, return early
+                        }
+                    }
+                }
+            }
+
+            // Fallback to normal query if no org name or no match found
+            try (PreparedStatement ps = conn.prepareStatement(queryWithoutOrg)) {
+                ps.setString(1, mobile);
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        populateResultMap(result, rs);
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            throw e;
+        }
+
+        return result;
+    }
+
+    private static void populateResultMap(Map<String, Object> result, ResultSet rs) throws SQLException {
+        result.put("kyc_id", rs.getString("kyc_id") != null ? rs.getString("kyc_id") : "");
+        result.put("kyc_status", rs.getString("kyc_status") != null ? rs.getString("kyc_status") : "");
+        result.put("txn_id", rs.getString("txn_id") != null ? rs.getString("txn_id") : "");
+
+        Timestamp ts = rs.getTimestamp("created_date");
+        String createdDate = (ts != null)
+                ? new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(ts)
+                : "";
+        result.put("created_date", createdDate);
+    }
 
     public static List<Map<String, String>> fetchTrackKycRecordsList(String mobile) throws SQLException {
         String sql = """
@@ -59,7 +125,7 @@ public class TrackApplicationSql {
                     row.put("statusClass", statusClass);
                     String kycId = row.get("kyc_id");
                     String txnId = row.get("txn_id");
-                    row.put("encId", CodecUtils.AESencrypt(kycId + "|" + mobile + "|" + txnId, MassProperties.getConfigurations().getAES_KEY()));
+                    row.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobile + "|" + txnId, MassProperties.getConfigurations().getAES_KEY()));
                     row.remove("kyc_id");
                     results.add(row);
                 }
@@ -118,18 +184,20 @@ public class TrackApplicationSql {
         // Query joins Digital schema tables (orders, mas_product_plans, mas_plan_type, payments)
         // with KYC schema tables (subscriber_master, subscriber_kyc, organization_enrolment, mas_user_type)
         String query = """
-            SELECT sm.application_no, mp.plan_description, mt.plan_type_name, mut.name AS kyc_type,
-                   oe.organization_name, p.payment_status, o.valid_from, o.valid_to
-            FROM orders o
-            LEFT JOIN mas_product_plans mp ON o.plan_id = mp.plan_id
-            LEFT JOIN mas_plan_type mt ON mp.plan_type_id = mp.plan_type_id
-            LEFT JOIN payments p ON p.order_id = o.order_id
-            LEFT JOIN %s.subscriber_master sm ON p.mobile_no = sm.mobile
-            LEFT JOIN %s.subscriber_kyc sk ON sm.subscriber_id = sk.subscriber_id
-            LEFT JOIN %s.organization_enrolment oe ON sm.org_id = oe.id
-            LEFT JOIN %s.mas_user_type mut ON sm.user_type = mut.id
-            WHERE sm.mobile = ?
-        """.formatted(kycSchema, kycSchema, kycSchema, kycSchema);
+                    SELECT sm.application_no, o.order_id, mp.plan_description, mt.plan_type_name, 
+                    mut.name AS kyc_type, oe.organization_name, p.payment_status, o.valid_from, o.valid_to
+                    FROM orders o
+                         LEFT JOIN mas_product_plans mp ON o.plan_id = mp.plan_id
+                         LEFT JOIN mas_plan_type mt ON mp.plan_type_id = mt.plan_type_id
+                         LEFT JOIN payments p ON p.order_id = o.order_id
+                         LEFT JOIN users u ON u.user_id = o.user_id
+                         LEFT JOIN %s.transaction_details td ON td.transaction_number = u.kyc_transaction_id
+                         LEFT JOIN %s.subscriber_master sm ON sm.txn_id = td.id
+                         LEFT JOIN %s.subscriber_kyc sk ON sm.subscriber_id = sk.subscriber_id
+                         LEFT JOIN %s.organization_enrolment oe ON sm.org_id = oe.id
+                         LEFT JOIN %s.mas_user_type mut ON sm.user_type = mut.id
+                    WHERE u.mobile_number = ?;
+                """.formatted(kycSchema, kycSchema, kycSchema, kycSchema, kycSchema);
 
         // Use Digital datasource as the primary connection (unqualified tables default to digital schema)
         // KYC tables are accessed with their fully qualified schema name

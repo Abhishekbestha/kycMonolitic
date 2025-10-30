@@ -1,9 +1,10 @@
+allowNumericInput('#txtDateOfBirth_1');
 $(document).ready(function () {
     getlogos();
     loadProvinces();
     prePopulateData();
     // Cascading dropdown event handlers
-    $('#state_slt').on('change', function() {
+    $('#state_slt').on('change', function () {
         const province = $(this).val();
         if (province) {
             loadPostCodes(province);
@@ -13,7 +14,7 @@ $(document).ready(function () {
         }
     });
 
-    $('#pincode_slt').on('change', function() {
+    $('#pincode_slt').on('change', function () {
         const postCode = $(this).val();
         if (postCode) {
             loadPostOffice(postCode);
@@ -22,7 +23,7 @@ $(document).ready(function () {
         }
     });
     $("#btn_proceed_org_auth_enroll").click(function () {
-        if(Validate_AppInfo()){
+        if (Validate_AppInfo()) {
             submitAuthInfo(Assign_AppInfo());
         }
     });
@@ -45,6 +46,32 @@ $(document).ready(function () {
     });
 });
 
+// Date of Birth Initialisation
+$("#txtDateOfBirth_1").datepicker({
+    dateFormat: "dd-mm-yy",
+    changeMonth: true,
+    changeYear: true,
+    yearRange: "1900:" + new Date().getFullYear(),
+    maxDate: 0, // Only allow dates up to today (no future dates)
+    showAnim: "fadeIn",
+});
+
+$('#txtDateOfBirth_1').on('input', function () {
+    let value = $(this).val();
+    value = value.replace(/\D/g, '');
+
+    if (value.length > 2 && value.length <= 4) {
+        value = value.slice(0, 2) + '-' + value.slice(2);
+    } else if (value.length > 4) {
+        value = value.slice(0, 2) + '-' + value.slice(2, 4) + '-' + value.slice(4, 8);
+    }
+
+    if (value.length > 10) {
+        value = value.slice(0, 10);
+    }
+
+    $(this).val(value);
+});
 
 function Validate_AppInfo() {
     // Full Name Validation
@@ -70,6 +97,48 @@ function Validate_AppInfo() {
     // Check for consecutive special characters
     if (/[\s'.]{2,}/.test(fullName)) {
         toastrmessg("error", "Full Name cannot contain consecutive special characters");
+        return false;
+    }
+
+    // Date of Birth Validation
+    var dateOfBirth = $.trim($('#txtDateOfBirth_1').val());
+    if (!dateOfBirth || dateOfBirth === '') {
+        toastrmessg("error", "Date of Birth cannot be empty");
+        return false;
+    }
+    if (dateOfBirth.length !== 10) {
+        toastrmessg("error", "Date of Birth must be in DD-MM-YYYY format");
+        return false;
+    }
+    var dobRegex = /^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[012])-(19[0-9]{2}|20[0-9]{2})$/;
+    if (!dobRegex.test(dateOfBirth)) {
+        toastrmessg("error", "Date of Birth must be in DD-MM-YYYY format");
+        return false;
+    }
+
+    // Check if date is not in the future
+    var dobParts = dateOfBirth.split('-');
+    var dobDate = new Date(dobParts[2], dobParts[1] - 1, dobParts[0]); // year, month (0-indexed), day
+    var today = new Date();
+    today.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
+
+    if (dobDate > today) {
+        toastrmessg("error", "Date of Birth cannot be a future date");
+        return false;
+    }
+
+    // Check if applicant is at least 18 years old
+    var age = today.getFullYear() - dobDate.getFullYear();
+    var monthDiff = today.getMonth() - dobDate.getMonth();
+    var dayDiff = today.getDate() - dobDate.getDate();
+
+    // Adjust age if birthday hasn't occurred this year yet
+    if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) {
+        age--;
+    }
+
+    if (age < 18) {
+        toastrmessg("error", "You must be at least 18 years old to proceed");
         return false;
     }
 
@@ -167,7 +236,7 @@ function Assign_AppInfo() {
     appInfo.Province = $('#state_slt').val().trim();
     appInfo.City = $('#city_txt').val().trim();
     appInfo.ZipCode = $('#pincode_slt').val().trim();
-    appInfo.txn= $('#txn').val();
+    appInfo.txn = $('#txn').val();
     return appInfo;
 }
 
@@ -200,14 +269,14 @@ function submitAuthInfo(appInfo) {
     });
 }
 
-function prePopulateData(){
+function prePopulateData() {
     const txnref = getQueryParam('txnref');
     $.ajax({
         url: "web/loadUserData",
         type: "POST",
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         contentType: "application/json",
-        data: JSON.stringify({ "txnref": txnref }),
+        data: JSON.stringify({"txnref": txnref}),
         dataType: "json",
         success: function (response) {
             if (response.status) {

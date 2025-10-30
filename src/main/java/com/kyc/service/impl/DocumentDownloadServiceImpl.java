@@ -42,7 +42,7 @@ public class DocumentDownloadServiceImpl {
             }
             String urlDecodedStr = CodecUtils.urlDecodeIfEncoded(token);
             token = new String(Base64.getDecoder().decode(urlDecodedStr.getBytes(StandardCharsets.UTF_8)));
-            String decodePath = CodecUtils.AESdecrypt(token, massProperties.getAES_KEY());
+            String decodePath = CodecUtils.AesDecrypt(token, massProperties.getAES_KEY());
             assert decodePath != null;
             if (decodePath.isEmpty()) {
                 response.setStatus(false);

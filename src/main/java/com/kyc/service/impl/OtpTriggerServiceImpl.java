@@ -64,7 +64,7 @@ public class OtpTriggerServiceImpl {
             // Sanitize mobile number
             mobileNo = InputValidator.sanitizeMobileNumber(mobileNo);
 
-            String transactionNumber = CodecUtils.AESdecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
+            String transactionNumber = CodecUtils.AesDecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(transactionNumber);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
             if (fetchBaseDataStatus == 0) {
@@ -181,7 +181,7 @@ public class OtpTriggerServiceImpl {
             // Sanitize email
             emailId = InputValidator.sanitizeEmail(emailId);
 
-            String transactionNumber = CodecUtils.AESdecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
+            String transactionNumber = CodecUtils.AesDecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(transactionNumber);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
             if (fetchBaseDataStatus == 0) {
@@ -317,7 +317,7 @@ public class OtpTriggerServiceImpl {
         try {
             String urlDecodedStr = CodecUtils.urlDecodeIfEncoded(x);
             String base64DecodeStr = new String(Base64.getDecoder().decode(urlDecodedStr));
-            String decryptValue = CodecUtils.AESdecrypt(base64DecodeStr, MassProperties.getConfigurations().getAES_KEY());
+            String decryptValue = CodecUtils.AesDecrypt(base64DecodeStr, MassProperties.getConfigurations().getAES_KEY());
             assert decryptValue != null;
             decryptValue = new String(Base64.getDecoder().decode(decryptValue));
             String[] params = decryptValue.split("&");

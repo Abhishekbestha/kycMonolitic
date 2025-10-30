@@ -95,7 +95,7 @@
                                 <span class="text-danger">*</span>
                             </label>
                             <select class="form-select" id="proofOfAddress" required>
-                                <option value="" selected>Select Proof Of Identity</option>
+                                <option value="" disabled>Select Proof Of Identity</option>
                                 <option value="passport">Passport</option>
                                 <option value="nic_proof">NIC</option>
                                 <option value="voters" class="display-none">Voters Identity Card</option>
@@ -504,6 +504,6 @@
     });
 </script>
 <script src="${pageContext.request.contextPath}/js/includes/image-viewer-plugin.js"></script>
-<script src="${pageContext.request.contextPath}/js/existing-org-auth-sig/existing-org-auth-sig-proof-docs-duplicate.js"></script>
+<script src="${pageContext.request.contextPath}/js/existing-org-auth-sig/existing-org-auth-sig-proof-docs.js"></script>
 </body>
 </html>

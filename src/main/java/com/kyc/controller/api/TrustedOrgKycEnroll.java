@@ -42,9 +42,7 @@ public class TrustedOrgKycEnroll {
         log = loggerFactory;
     }
 
-    @PostMapping(value = "/api/trustedOrgKycEnroll",
-            consumes = MediaType.APPLICATION_XML_VALUE,
-            produces = MediaType.APPLICATION_XML_VALUE)
+    @PostMapping(value = "/api/trustedOrgKycEnroll", consumes = MediaType.APPLICATION_XML_VALUE, produces = MediaType.APPLICATION_XML_VALUE)
     public static ResponseEntity<?> enrollKycXml(@RequestBody String request, HttpServletRequest httpServletRequest) {
         TrustedOrgKycEnrollReq requestData = null;
         TrustedOrgKycEnrollResp response = new TrustedOrgKycEnrollResp();
@@ -120,19 +118,18 @@ public class TrustedOrgKycEnroll {
         try {
             String txn = requestData.getTxn();
             String ts = DateTimeUtils.getIstTimeStamp();
-
-            boolean checkOrgStatus = OrganizationSql.organizationStatus(requestData.getKycInfo().getOrgName());
-            if (checkOrgStatus) {
-                ApiErrorProperties error = new ApiErrorProperties("API-018");
+            Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(requestData.getKycInfo().getOrgName());
+            int orgStatus = (int) fetchOrgDetails.getOrDefault("organizationStatus", 0);
+            String orgStatusMsg = (String) fetchOrgDetails.getOrDefault("orgStatusMsg", "");
+            if (orgStatus == 0 || orgStatus == 1 || orgStatus == 3) { // Organization Pending or organization Rejected
                 response.setTxn(txn);
                 response.setTs(ts);
                 response.setVer("1.0");
                 response.setStatus("0");
-                response.setErrorCode(error.getErrorCode());
-                response.setErrorMessage(error.getErrorMessage());
+                response.setErrorCode("");
+                response.setErrorMessage(orgStatusMsg);
                 return response;
             }
-            Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(requestData.getKycInfo().getOrgName());
             int orgId = (int) fetchOrgDetails.getOrDefault("orgId", 0);
             if (orgId == 0) {
                 ApiErrorProperties error = new ApiErrorProperties("API-019");
@@ -145,7 +142,7 @@ public class TrustedOrgKycEnroll {
                 return response;
             }
             String certPath = TrustedOrgKycSql.getCertPathByOrgId(orgId);
-            String decodeCertPath = CodecUtils.AESdecrypt(certPath, massProperties.getAES_KEY());
+            String decodeCertPath = CodecUtils.AesDecrypt(certPath, massProperties.getAES_KEY());
             if (certPath == null || certPath.isEmpty() || decodeCertPath == null || decodeCertPath.isEmpty()) {
                 ApiErrorProperties error = new ApiErrorProperties("API-020");
                 response.setTxn(txn);
@@ -176,7 +173,7 @@ public class TrustedOrgKycEnroll {
             int txnId = verifyTxn.containsKey("txnId") ? (int) verifyTxn.get("txnId") : 0;
             boolean transactionStatus = (boolean) verifyTxn.get("status");
             if (transactionStatus) {
-                String txnref = CodecUtils.AESencrypt(txn + "|" + ts, massProperties.getAES_KEY());
+                String txnref = CodecUtils.AesEncrypt(txn + "|" + ts, massProperties.getAES_KEY());
                 TrustedOrgKycSql.insertTxnConfig(requestData, txnId, ipAddress);
             } else {
                 String errorMessage = (String) verifyTxn.get("message");
@@ -284,7 +281,7 @@ public class TrustedOrgKycEnroll {
                 internalJson.getVerificationDetails().getVideo().setStatus(1);
                 CommonSql.setKycJson(CommonUtils.safeParseLongToInt(saveAndGetKycId), gson.toJson(internalJson));
                 CommonSql.updateKycStatus(CommonUtils.safeParseInt(kycId), 12, ipAddress);
-                SubscriberSql.updateSubscriberKycStatusHistory(CommonUtils.safeParseInt(kycId), 12, "Auto Approved", ipAddress);
+//                SubscriberSql.updateSubscriberKycStatusHistory(CommonUtils.safeParseInt(kycId), 12, "Auto Approved", ipAddress);
                 SubscriberSql.updateSubscriberDetails(CommonUtils.safeParseInt(subscriberId), "username", generatedUsername);
                 kycStatusValue = CommonSql.fetchKycStatus(CommonUtils.safeParseInt(kycId));
 

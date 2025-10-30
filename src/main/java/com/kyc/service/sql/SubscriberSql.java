@@ -123,9 +123,9 @@ public class SubscriberSql {
                     }
                 }
                 long subscriberId = insertSubscriberMaster(conn, txnId, applicationNo, name, email, mobile, tin, nic, 0, userType, role, orgId);
-                kycId = insertSubscriberKyc(conn, subscriberId, kycStatus, 0);
+                kycId = insertSubscriberKyc(subscriberId, kycStatus, 0);
                 insertSubscriberKycDetails(conn, kycId, kycInfo);
-                insertSubscriberKycStatus(conn, kycId, subscriberId);
+                insertSubscriberKycStatus(conn, kycId, subscriberId, "Process Initiated");
                 conn.commit();
             } catch (SQLException e) {
                 conn.rollback();
@@ -164,13 +164,14 @@ public class SubscriberSql {
         throw new SQLException("Failed to insert subscriber_master");
     }
 
-    public static long insertSubscriberKyc(Connection conn, long subscriberId,
+    public static long insertSubscriberKyc(long subscriberId,
                                            int kycStatus, int createdBy) throws SQLException {
         String sql = """
                 INSERT INTO subscriber_kyc (subscriber_id, kyc_expiry_date, kyc_status, created_by, created_date)
                 VALUES (?, NOW() + INTERVAL 30 DAY, ?, ?, NOW())
                 """;
-        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, subscriberId);
             ps.setInt(2, kycStatus);
             ps.setInt(3, createdBy);
@@ -193,37 +194,18 @@ public class SubscriberSql {
         }
     }
 
-    public static void insertSubscriberKycStatus(Connection conn, long kycId, long subscriberId) throws SQLException {
+    public static void insertSubscriberKycStatus(Connection conn, long kycId, long subscriberId, String remarks) throws SQLException {
         String sql = """
                 INSERT INTO subscriber_kyc_status (kyc_id, status, remarks, created_by, created_date, type)
-                VALUES (?, 1, 'Process Initiated', ?, NOW(), 'SU')
+                VALUES (?, 1, ?, ?, NOW(), 'SU')
                 """;
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, kycId);
-            ps.setLong(2, subscriberId);
+            ps.setString(2, remarks);
+            ps.setLong(3, subscriberId);
             ps.executeUpdate();
         }
     }
-
-    public static void updateSubscriberKycStatusHistory(int kycId, int status, String remarks, String ipAddress) {
-        String sql = "UPDATE subscriber_kyc_status SET status = ?, remarks = ?, created_ip = ?, created_date = NOW(), type = 'SU'  " +
-                "WHERE kyc_id = ?";
-
-        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, status);
-            ps.setString(2, remarks);
-            ps.setString(3, ipAddress);
-            ps.setInt(4, kycId);
-
-            int rowsUpdated = ps.executeUpdate();
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-
 
     public static void updateSubscriberDetails(int subscriberId, String type, String... values) {
         String query;

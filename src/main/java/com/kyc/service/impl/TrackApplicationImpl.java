@@ -3,8 +3,8 @@ package com.kyc.service.impl;
 import com.google.gson.Gson;
 import com.kyc.controller.api.GenerateToken;
 import com.kyc.controller.api.TransactionInit;
-import com.kyc.model.kyc.InternalJson;
 import com.kyc.model.api.*;
+import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.sql.*;
 import com.kyc.utils.CodecUtils;
 import com.kyc.utils.CommonUtils;
@@ -59,7 +59,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getTrackApplicantInfo(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getTrackApplicantInfo(String txn, String mobileNumber, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -70,6 +70,7 @@ public class TrackApplicationImpl {
             // Session check
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            int txnId = (int) fetchBaseData.getOrDefault("txnId", 0);
             if (fetchBaseDataStatus == 0) {
                 response.setStatus(false);
                 response.setMessage("Invalid session.");
@@ -79,24 +80,32 @@ public class TrackApplicationImpl {
             Map<String, Object> data = gson.fromJson(json, Map.class);
             String encId = (String) data.getOrDefault("encId", "");
 
-            String decryptedId = CodecUtils.AESdecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
-            if (decryptedId == null || decryptedId.isBlank()) {
-                response.setStatus(false);
-                response.setMessage("Invalid Record.");
-                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            if (encId != null && !encId.isBlank()) {
+                String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+                if (decryptedId == null || decryptedId.isBlank()) {
+                    response.setStatus(false);
+                    response.setMessage("Invalid Record.");
+                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                }
+
+                // Extract KYC ID and mobile
+                String[] idParts = decryptedId.split("\\|");
+                if (idParts.length != 3) {
+                    response.setStatus(false);
+                    response.setMessage("Invalid Record.");
+                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                }
+
+                kycId = Integer.parseInt(idParts[0]);
+                mobileNumber = idParts[1];
+            } else {
+                Map<String, Object> fetchTxnConfig = CommonSql.fetchTxnConfig(Long.parseLong(String.valueOf(txnId)));
+                String orgName = (String) fetchTxnConfig.getOrDefault("org_name", "");
+                Map<String, Object> getKycDetails = TrackApplicationSql.getKycDetailsForTackApplication(mobileNumber, orgName);
+                kycId = CommonUtils.safeParseInt((String) getKycDetails.getOrDefault("kyc_id", ""));
+                String txnIdStr = (String) getKycDetails.getOrDefault("txn_id", "");
+                responseBody.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobileNumber + "|" + txnIdStr, MassProperties.getConfigurations().getAES_KEY()));
             }
-
-            // Extract KYC ID and mobile
-            String[] idParts = decryptedId.split("\\|");
-            if (idParts.length != 3) {
-                response.setStatus(false);
-                response.setMessage("Invalid Record.");
-                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
-            }
-
-            kycId = Integer.parseInt(idParts[0]);
-            String mobileNumber = idParts[1];
-
             // Fetch KYC JSON
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
@@ -267,7 +276,7 @@ public class TrackApplicationImpl {
 
                 // Handle document reupload
                 Map<String, Object> storeFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs",
-                    org.bouncycastle.util.encoders.Base64.toBase64String(file.getBytes()), "application/pdf");
+                        org.bouncycastle.util.encoders.Base64.toBase64String(file.getBytes()), "application/pdf");
 
                 Object statusObj = storeFile.get("status");
                 if (Status.Success.equals(statusObj)) {
@@ -277,8 +286,8 @@ public class TrackApplicationImpl {
                     if (existingDocFile != null) {
                         // Add file to JSON using same identifier and DisplayName as existing discrepancy record
                         FileHandler.addFileDetailToJson(internalJson, fileType, existingDocFile.getIdentifier(),
-                            existingDocFile.getDisplayName(), fileUrl, existingDocFile.getExpiryDate(),
-                            existingDocFile.getFrontID(), existingDocFile.getBackID(), "");
+                                existingDocFile.getDisplayName(), fileUrl, existingDocFile.getExpiryDate(),
+                                existingDocFile.getFrontID(), existingDocFile.getBackID(), "");
 
                         // Mark the discrepancy record as inactive
                         existingDocFile.setIsActiveStatus("0");
@@ -319,8 +328,8 @@ public class TrackApplicationImpl {
                     if (existingVideoFile != null) {
                         // Add file to JSON using same identifier and DisplayName as existing discrepancy record
                         FileHandler.addFileDetailToJson(internalJson, fileType, existingVideoFile.getIdentifier(),
-                            existingVideoFile.getDisplayName(), fileUrl, existingVideoFile.getExpiryDate(),
-                            existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "");
+                                existingVideoFile.getDisplayName(), fileUrl, existingVideoFile.getExpiryDate(),
+                                existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "");
 
                         // Mark the discrepancy record as inactive
                         existingVideoFile.setIsActiveStatus("0");
@@ -384,7 +393,7 @@ public class TrackApplicationImpl {
             }
 
             // Decrypt encId to get kycId (following getTrackApplicantInfo pattern)
-            String decryptedId = CodecUtils.AESdecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+            String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
             if (decryptedId == null || decryptedId.isBlank()) {
                 response.setStatus(false);
                 response.setMessage("Invalid Record.");
@@ -449,7 +458,7 @@ public class TrackApplicationImpl {
                 try {
                     // Save file using FileHandler
                     Map<String, Object> storeFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs",
-                        org.bouncycastle.util.encoders.Base64.toBase64String(file.getBytes()), "application/pdf");
+                            org.bouncycastle.util.encoders.Base64.toBase64String(file.getBytes()), "application/pdf");
 
                     Object statusObj = storeFile.get("status");
                     if (Status.Success.equals(statusObj)) {
@@ -458,8 +467,8 @@ public class TrackApplicationImpl {
 
                         // Create new FileDetails entry with same metadata as the discrepancy record
                         FileHandler.addFileDetailToJson(internalJson, fileType, existingFile.getIdentifier(),
-                            existingFile.getDisplayName(), fileUrl, existingFile.getExpiryDate(),
-                            existingFile.getFrontID(), existingFile.getBackID(), "");
+                                existingFile.getDisplayName(), fileUrl, existingFile.getExpiryDate(),
+                                existingFile.getFrontID(), existingFile.getBackID(), "");
 
                         // Mark the discrepancy record as inactive (IsActiveStatus = 0)
                         existingFile.setIsActiveStatus("0");
@@ -498,7 +507,7 @@ public class TrackApplicationImpl {
 
                 response.setStatus(true);
                 response.setMessage(String.format("Successfully uploaded %d out of %d documents. %s",
-                    successfulUploads, files.size(), uploadResults));
+                        successfulUploads, files.size(), uploadResults));
             } else {
                 response.setStatus(false);
                 response.setMessage("No documents were uploaded successfully. " + uploadResults);
@@ -530,7 +539,7 @@ public class TrackApplicationImpl {
             Map<String, Object> data = gson.fromJson(json, Map.class);
             String encId = (String) data.getOrDefault("encId", "");
 
-            String decryptedId = CodecUtils.AESdecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+            String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
             if (decryptedId == null || decryptedId.isBlank()) {
                 response.setStatus(false);
                 response.setMessage("Invalid Record.");
@@ -577,7 +586,7 @@ public class TrackApplicationImpl {
 
             String videoOtp = CommonUtils.videoGenerateOtp();
             map.put("videoOtp", videoOtp);
-            map.put("encVideoCode", CodecUtils.AESencrypt(videoOtp, MassProperties.getConfigurations().getAES_KEY()));
+            map.put("encVideoCode", CodecUtils.AesEncrypt(videoOtp, MassProperties.getConfigurations().getAES_KEY()));
 
             response.setStatus(true);
             response.getDetails().setAdditionalDetails(map);
@@ -590,7 +599,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> reuploadVideoRecording(String txn, MultipartFile file, String encId, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> reUploadVideoRecording(String txn, MultipartFile file, String encId, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         int kycId = 0;
@@ -604,7 +613,7 @@ public class TrackApplicationImpl {
 
             // Decrypt encId to get kycId (following getTrackApplicantInfo pattern)
             try {
-                String decryptedId = CodecUtils.AESdecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+                String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
                 assert decryptedId != null;
                 String[] idParts = decryptedId.split("\\|");
                 kycId = Integer.parseInt(idParts[0]);
@@ -651,7 +660,7 @@ public class TrackApplicationImpl {
 
             // Store video file
             Map<String, Object> storeFile = FileHandler.saveFileConfig(httpServletRequest, "videos",
-                org.bouncycastle.util.encoders.Base64.toBase64String(file.getBytes()), "video/mp4");
+                    org.bouncycastle.util.encoders.Base64.toBase64String(file.getBytes()), "video/mp4");
 
             Object statusObj = storeFile.get("status");
             if (Status.Success.equals(statusObj)) {
@@ -660,8 +669,8 @@ public class TrackApplicationImpl {
 
                 // Add new video file to JSON using same identifier and DisplayName as existing discrepancy record
                 FileHandler.addFileDetailToJson(internalJson, fileType, existingVideoFile.getIdentifier(),
-                    existingVideoFile.getDisplayName(), fileUrl, existingVideoFile.getExpiryDate(),
-                    existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "");
+                        existingVideoFile.getDisplayName(), fileUrl, existingVideoFile.getExpiryDate(),
+                        existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "");
 
                 // Mark the discrepancy record as inactive (IsActiveStatus = 0)
                 existingVideoFile.setIsActiveStatus("0");
@@ -721,7 +730,7 @@ public class TrackApplicationImpl {
             Map<String, Object> data = gson.fromJson(json, Map.class);
             String encId = (String) data.getOrDefault("encId", "");
 
-            String decryptedId = CodecUtils.AESdecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+            String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
             if (decryptedId == null || decryptedId.isBlank()) {
                 response.setStatus(false);
                 response.setMessage("Invalid Record.");
@@ -757,7 +766,7 @@ public class TrackApplicationImpl {
             int kycStatus = CommonUtils.safeParseInt(kycStatusStr);
             int txnId = CommonUtils.safeParseInt(txnIdStr);
 
-            if(kycStatus != 2){
+            if (kycStatus != 2) {
                 response.setStatus(false);
                 response.setMessage("Invalid KYC status to continue.");
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
@@ -770,7 +779,7 @@ public class TrackApplicationImpl {
             jsonHeaderForFlow.put("mobileNumber", mobileNumber);
             jsonHeaderForFlow.put("rawTxn", txnNoStr);
             String jsonValue = gson.toJson(jsonHeaderForFlow);
-            String encJsonValue = CodecUtils.AESencrypt(jsonValue, MassProperties.getConfigurations().getAES_KEY());
+            String encJsonValue = CodecUtils.AesEncrypt(jsonValue, MassProperties.getConfigurations().getAES_KEY());
             assert encJsonValue != null;
             additionalDetails.put("txn", encJsonValue);
             response.getDetails().setAdditionalDetails(additionalDetails);
@@ -835,7 +844,7 @@ public class TrackApplicationImpl {
             String initiateTxnRespStr = (String) initiateTxnResp.getBody();
 
             InitTxnResponse initTxnResponse = gson.fromJson(initiateTxnRespStr, InitTxnResponse.class);
-            if(initTxnResponse.isStatus()){
+            if (initTxnResponse.isStatus()) {
                 response.setStatus(true);
                 response.getDetails().setAdditionalDetails(additionalDetails);
                 response.getDetails().getRedirectionDetails().setNextPage(httpServletRequest.getContextPath() + "/index?txnref=" + initTxnResponse.getTxnref());

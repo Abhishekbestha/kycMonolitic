@@ -1,12 +1,14 @@
 package com.kyc.controller.api;
 
 import com.google.gson.Gson;
+import com.google.protobuf.Api;
 import com.kyc.model.api.FetchKycDetailsReq;
 import com.kyc.model.api.FetchKycDetailsResp;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.impl.ApiVerifyClient;
 import com.kyc.service.sql.ApiSql;
 import com.kyc.service.sql.CommonSql;
+import com.kyc.service.sql.SubscriberSql;
 import com.kyc.utils.CommonUtils;
 import com.kyc.utils.TokenGenerator;
 import com.kyc.utils.config.ApiErrorProperties;
@@ -31,6 +33,46 @@ public class eSignUserInfo {
     @Autowired
     public eSignUserInfo(LoggerFactory<?> loggerFactory) {
         log = loggerFactory;
+    }
+
+    public static ResponseEntity<?> subscriptionBasedPlan(FetchKycDetailsReq requestData, FetchKycDetailsResp response, int kycId) {
+        Gson gson = new Gson();
+        try {
+            Map<String, Object> getSubscriberDetails = SubscriberSql.getSubscriberWithKyc(kycId);
+            String mobileNo = (String) getSubscriberDetails.getOrDefault("mobile", "");
+            boolean isActive = ApiSql.hasSubscriptionActivePlan(mobileNo);
+            if (!isActive) {
+                // No active subscription — fallback to transaction-based plan
+                response.setErrorMessage("No active subscription plan found. Checking transaction-based plan...");
+                return transactionBasedPlan(requestData, response, kycId);
+            }
+            response.setTransactionNumber(requestData.getMeta().getTxn());
+            response.setStatus(true);
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorMessage("Unknown error.");
+        }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
+    public static ResponseEntity<?> transactionBasedPlan(FetchKycDetailsReq requestData, FetchKycDetailsResp response, int kycId) {
+        Gson gson = new Gson();
+        try {
+            Map<String, Object> checkStock = ApiSql.checkStockAvailability(kycId);
+            boolean stockStatus = (boolean) checkStock.getOrDefault("status", false);
+            String stockMsg = (String) checkStock.getOrDefault("msg", "");
+            if (!stockStatus) {
+                response.setStatus(false);
+                response.setErrorMessage(stockMsg);
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            response.setTransactionNumber(requestData.getMeta().getTxn());
+            response.setStatus(true);
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorMessage("Unknown error.");
+        }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
     @PostMapping("/api/eSignUserInfo")
@@ -92,20 +134,26 @@ public class eSignUserInfo {
                 boolean userCredentialsStatus = (boolean) checkUserCredentials.getOrDefault("status", false);
                 int kycId = (int) checkUserCredentials.getOrDefault("kyc_id", 0);
                 String kycStatus = (String) checkUserCredentials.getOrDefault("statusname", "");
+                String mobileNo = (String) checkUserCredentials.getOrDefault("mobile", "");
                 additionalDetails.put("kycStatus", kycStatus);
 
                 if (userCredentialsStatus) {
-                    Map<String, Object> checkStock = ApiSql.checkStockAvailability(kycId);
-                    boolean stockStatus = (boolean) checkStock.getOrDefault("status", false);
-                    String stockMsg = (String) checkStock.getOrDefault("msg", "");
-                    if(!stockStatus){
-                        response.setStatus(false);
-                        response.setErrorMessage(stockMsg);
-                        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                    String orgName = (String) checkUserCredentials.getOrDefault("organization_name", "");
+                    if (!orgName.isBlank()) {
+                        int orgId = (int) checkUserCredentials.getOrDefault("org_id", 0);
+                        boolean checkOrgIsOffline = ApiSql.isOrganizationOfflineActive(orgId);
+                        if (!checkOrgIsOffline) {
+                            ResponseEntity<?> checkUserPlans = subscriptionBasedPlan(requestData, response, kycId);
+                            if (!response.isStatus()) {
+                                return checkUserPlans;
+                            }
+                        }
+                    } else {
+                        ResponseEntity<?> checkUserPlans = subscriptionBasedPlan(requestData, response, kycId);
+                        if (!response.isStatus()) {
+                            return checkUserPlans;
+                        }
                     }
-
-                    response.setTransactionNumber(requestData.getMeta().getTxn());
-                    response.setStatus(true);
 
                     if (kycId != 0) {
                         String kycGetJson = CommonSql.getKycJson(kycId);
@@ -137,16 +185,15 @@ public class eSignUserInfo {
                             additionalDetails.put("postalCode", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getPostalCode()));
                             additionalDetails.put("province", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getProvince()));
                         }
-
                         response.setDetails(additionalDetails);
-                        response.setErrorMessage("");
                     } else {
                         response.setStatus(false);
                         response.setErrorMessage("No records with given username and pin");
                     }
                 } else {
+                    String errMsg = (String) checkUserCredentials.getOrDefault("errMsg", "");
                     response.setStatus(false);
-                    response.setErrorMessage("Invalid username or PIN");
+                    response.setErrorMessage(errMsg);
                 }
             } else {
                 response.setStatus(false);
@@ -163,5 +210,4 @@ public class eSignUserInfo {
             return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
         }
     }
-
 }

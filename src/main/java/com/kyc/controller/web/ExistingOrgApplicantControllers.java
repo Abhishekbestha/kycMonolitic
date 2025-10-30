@@ -53,7 +53,7 @@ public class ExistingOrgApplicantControllers {
     @GetMapping("loadConsentPdfForOrgApplicant")
     @ResponseBody
     public ResponseEntity<?> getConsentPdf(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
-        return ExistingOrgApplicantImpl.getConsentPdfForExistingOrgApplicant(httpServletRequest);
+        return ExistingOrgApplicantImpl.getConsentPdfForExistingOrgApplicant(txn, httpServletRequest);
     }
 
     @RequestMapping(value = "submitConsentPageForOrgApplicant", method = {RequestMethod.POST})

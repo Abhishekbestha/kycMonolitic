@@ -1,24 +1,14 @@
 package com.kyc.controller.web;
 
-import com.google.gson.Gson;
-import com.kyc.model.api.WebResponse;
-import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.impl.TrackApplicationImpl;
-import com.kyc.service.sql.CommonSql;
-import com.kyc.service.sql.MassProperties;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
 import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -39,8 +29,8 @@ public class TrackApplicationControllers {
     }
 
     @RequestMapping(value = "getTrackApplicantInfo", method = {RequestMethod.POST})
-    public ResponseEntity<?> getTrackApplicantInfo(@RequestAttribute("Authorization") String txn, @RequestBody String json, HttpServletRequest httpServletRequest) {
-        return TrackApplicationImpl.getTrackApplicantInfo(txn, json, httpServletRequest, log);
+    public ResponseEntity<?> getTrackApplicantInfo(@RequestAttribute("Authorization") String txn, @RequestAttribute("mobileNumber") String mobileNumber, @RequestBody String json, HttpServletRequest httpServletRequest) {
+        return TrackApplicationImpl.getTrackApplicantInfo(txn, mobileNumber, json, httpServletRequest, log);
     }
 
     @RequestMapping(value = "reUploadDocument", method = {RequestMethod.POST})
@@ -70,11 +60,11 @@ public class TrackApplicationControllers {
     }
 
     @RequestMapping(value = "reuploadVideoRecording", method = {RequestMethod.POST})
-    public ResponseEntity<?> reuploadVideoRecording(@RequestAttribute("Authorization") String txn,
+    public ResponseEntity<?> reUploadVideoRecording(@RequestAttribute("Authorization") String txn,
                                                    @RequestParam("file") MultipartFile file,
                                                    @RequestParam("encId") String encId,
                                                    HttpServletRequest httpServletRequest) {
-        return TrackApplicationImpl.reuploadVideoRecording(txn, file, encId, httpServletRequest, log);
+        return TrackApplicationImpl.reUploadVideoRecording(txn, file, encId, httpServletRequest, log);
     }
 
     @RequestMapping(value = "continueKyc", method = {RequestMethod.POST})

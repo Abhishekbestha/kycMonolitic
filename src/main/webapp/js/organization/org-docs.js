@@ -29,7 +29,7 @@ function showUploadFields() {
         url: "web/loadOrgDocTypes",
         type: "POST",
         dataType: "json",
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         success: function (response) {
             if (!response || !response.status) {
                 uploadContainer.innerHTML = "<p class='text-danger'>Failed to load fields.</p>";
@@ -52,29 +52,54 @@ function showUploadFields() {
 
                 // Determine maxlength based on field name
                 let maxLength = 100; // default
-                if (f.name.toLowerCase() === 'tin' || f.name.toLowerCase() === 'vat') {
+                const lowerName = f.name.toLowerCase().trim();
+                if (lowerName === 'tin' || lowerName === 'vat') {
                     maxLength = 20;
                 }
 
-                // Check if field is mandatory
-                const isMandatory = f.mandatory === "true" || f.mandatory === true;
-                const asterisk = isMandatory ? '<span class="text-danger">*</span>' : '';
+                // ✅ Safe mandatory flag (default false)
+                const isMandatory = f.isMandatory === true || f.isMandatory === 'true';
 
                 div.innerHTML = `
-                    <label for="${f.name}" class="elp-form-label">
-                        ${f.label}
-                        ${asterisk}
-                    </label>
-                    <input type="text"
-                           id="${f.name}"
-                           name="${f.name}"
-                           class="form-control elp-form-input"
-                           placeholder="Enter ${f.label}"
-                           maxlength="${maxLength}"
-                           data-mandatory="${isMandatory}"
-                           ${isMandatory ? 'required' : ''} />
+        <label for="${f.name}" class="elp-form-label">
+            ${f.label}
+            ${isMandatory ? '<span class="text-danger">*</span>' : ''}
+        </label>
+        <input type="text"
+               id="${f.name}"
+               name="${f.name}"
+               class="form-control elp-form-input"
+               placeholder="Enter ${f.label}"
+               maxlength="${maxLength}"
+               data-mandatory="${isMandatory}"
+               ${isMandatory ? 'required' : ''} />
                 `;
+
                 textContainer.appendChild(div);
+
+                // ✅ Restrict special characters except hyphen (-) and underscore (_)
+                const input = div.querySelector('input');
+
+                input.addEventListener('keydown', function (e) {
+                    const allowedKeys = ['Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'Delete'];
+                    const regex = /^[a-zA-Z0-9\-_]$/; // only allow letters, digits, -, and _
+
+                    if (!allowedKeys.includes(e.key) && !regex.test(e.key)) {
+                        console.log(`❌ Blocked character: "${e.key}"`);
+                        e.preventDefault();
+                    } else {
+                        console.log(`✅ Allowed character: "${e.key}"`);
+                    }
+                });
+
+                // Also sanitize pasted input
+                input.addEventListener('input', function () {
+                    const cleaned = this.value.replace(/[^a-zA-Z0-9\-_]/g, '');
+                    if (this.value !== cleaned) {
+                        console.log(`🧹 Removed invalid chars from paste: "${this.value}" → "${cleaned}"`);
+                        this.value = cleaned;
+                    }
+                });
             });
 
             uploadFields.forEach(f => {
@@ -232,44 +257,47 @@ function validateTextField(name, value) {
 
     // Check if empty
     if (value === '') {
-        return { valid: false, message: `${name} cannot be empty` };
+        return {valid: false, message: `${name} cannot be empty`};
     }
 
     // Validate based on field name
     if (name.toLowerCase() === 'tin') {
         if (value.length < 8) {
-            return { valid: false, message: 'TIN must be at least 8 characters long' };
+            return {valid: false, message: 'TIN must be at least 8 characters long'};
         }
         if (value.length > 20) {
-            return { valid: false, message: 'TIN must not exceed 20 characters' };
+            return {valid: false, message: 'TIN must not exceed 20 characters'};
         }
         if (!tinRegex.test(value)) {
-            return { valid: false, message: 'TIN must contain only alphanumeric characters and hyphens' };
+            return {valid: false, message: 'TIN must contain only alphanumeric characters and hyphens'};
         }
     } else if (name.toLowerCase() === 'vat') {
         if (value.length < 8) {
-            return { valid: false, message: 'VAT must be at least 8 characters long' };
+            return {valid: false, message: 'VAT must be at least 8 characters long'};
         }
         if (value.length > 20) {
-            return { valid: false, message: 'VAT must not exceed 20 characters' };
+            return {valid: false, message: 'VAT must not exceed 20 characters'};
         }
         if (!vatRegex.test(value)) {
-            return { valid: false, message: 'VAT must contain only alphanumeric characters and hyphens' };
+            return {valid: false, message: 'VAT must contain only alphanumeric characters and hyphens'};
         }
     } else {
         // General alphanumeric validation for other fields
         if (value.length < 3) {
-            return { valid: false, message: `${name} must be at least 3 characters long` };
+            return {valid: false, message: `${name} must be at least 3 characters long`};
         }
         if (value.length > 100) {
-            return { valid: false, message: `${name} must not exceed 100 characters` };
+            return {valid: false, message: `${name} must not exceed 100 characters`};
         }
         if (!alphanumericRegex.test(value)) {
-            return { valid: false, message: `${name} must contain only alphanumeric characters and allowed special characters` };
+            return {
+                valid: false,
+                message: `${name} must contain only alphanumeric characters and allowed special characters`
+            };
         }
     }
 
-    return { valid: true, message: 'Valid' };
+    return {valid: true, message: 'Valid'};
 }
 
 function submitDocs() {
@@ -359,7 +387,7 @@ function submitDocs() {
     $.ajax({
         url: url,
         type: "POST",
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         data: formData,
         processData: false,
         contentType: false,

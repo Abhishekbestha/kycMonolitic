@@ -381,6 +381,7 @@ function prePopulateData() {
         data: JSON.stringify({"txnref": txnref}),
         dataType: "json",
         success: function (response) {
+            debugger;
             if (response.status) {
                 window.name = "";
                 if (response?.details?.redirectionDetails?.nextPage) {
@@ -421,6 +422,13 @@ function prePopulateData() {
                     $("#instructionsModalBodyTrack").show();
                     $("#instructionsModalBodyAll").hide();
                 }
+                if (response?.details?.additionalDetails?.orgMsg) {
+                    if (response?.details?.additionalDetails?.infoEnable) {
+                        toastrmessg("success", response.message, response?.details?.redirectionDetails?.nextPage);
+                    } else {
+                        toastrmessg("error", response?.details?.additionalDetails?.orgMsg, response?.details?.redirectionDetails?.nextPage);
+                    }
+                }
             } else {
                 if (!response?.details?.additionalDetails?.txnToSendRedirect) {
                     toastrmessg("error", response.message);
@@ -431,7 +439,6 @@ function prePopulateData() {
                         toastrmessg("error", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect));
                     }
                 }
-                // showMsg($("#msgSubmit"), $("#errCommonMsg"), response.message);
             }
         },
         error: function (xhr, status, error) {

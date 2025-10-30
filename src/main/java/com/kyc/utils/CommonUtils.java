@@ -315,7 +315,7 @@ public class CommonUtils {
     public static String generateEmailXParam(HttpServletRequest httpServletRequest, Object data, String ts) throws Exception {
         MassProperties massProperties = MassProperties.getConfigurations();
         String dataToUrl = "value=" + data + "&ts=" + ts;
-        String encryptFinalFilePath = CodecUtils.AESencrypt(Base64.toBase64String(dataToUrl.getBytes()), massProperties.getAES_KEY());
+        String encryptFinalFilePath = CodecUtils.AesEncrypt(Base64.toBase64String(dataToUrl.getBytes()), massProperties.getAES_KEY());
         String fileUrl = "";
         if (encryptFinalFilePath != null && !encryptFinalFilePath.isEmpty()) {
             fileUrl = massProperties.getBASE_URL_KYC() + "/email-verification?x=" + Base64.toBase64String(encryptFinalFilePath.getBytes());
@@ -326,7 +326,7 @@ public class CommonUtils {
     public static String generateLink(HttpServletRequest httpServletRequest, String data, StorageType type) throws Exception {
         MassProperties massProperties = MassProperties.getConfigurations();
         String dataToUrl = "value=" + data + "&type=" + type.toString();
-        String encryptFinalFilePath = CodecUtils.AESencrypt(Base64.toBase64String(dataToUrl.getBytes()), massProperties.getAES_KEY());
+        String encryptFinalFilePath = CodecUtils.AesEncrypt(Base64.toBase64String(dataToUrl.getBytes()), massProperties.getAES_KEY());
         String fileUrl = "";
         if (encryptFinalFilePath != null && !encryptFinalFilePath.isEmpty()) {
 //            fileUrl = httpServletRequest.getScheme() + "://" + httpServletRequest.getServerName() + ":" + httpServletRequest.getServerPort() + httpServletRequest.getContextPath() + "/DocumentDownload?x=" + org.bouncycastle.util.encoders.Base64.toBase64String(encryptFinalFilePath.getBytes());
@@ -384,5 +384,16 @@ public class CommonUtils {
         // Remove trailing space
         return result.toString().trim();
     }
+
+    public static String formatDOB(String applicantDOB) {
+        if (applicantDOB != null && applicantDOB.length() == 8) {
+            return applicantDOB.substring(0, 2) + "-"
+                    + applicantDOB.substring(2, 4) + "-"
+                    + applicantDOB.substring(4, 8);
+        } else {
+            return applicantDOB != null ? applicantDOB : "";
+        }
+    }
+
 
 }

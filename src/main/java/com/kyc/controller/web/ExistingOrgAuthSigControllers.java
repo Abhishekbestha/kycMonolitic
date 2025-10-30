@@ -58,13 +58,12 @@ public class ExistingOrgAuthSigControllers {
 
     @GetMapping("loadConsentPdfForExistingOrgAuth")
     public ResponseEntity<?> getConsentPdf(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
-        return ExistingOrgAuthImpl.getConsentPdfForExistingOrgAuth(httpServletRequest);
+        return ExistingOrgAuthImpl.getConsentPdfForExistingOrgAuth(txn, httpServletRequest);
     }
 
     @RequestMapping(value = "submitConsentPageForExistingOrgAuth", method = {RequestMethod.POST})
     public ResponseEntity<?> submitConsentPageForInd(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
         return ExistingOrgAuthImpl.submitConsentPageForExistingOrgAuth(txn, httpServletRequest, log);
     }
-
 
 }

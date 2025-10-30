@@ -138,6 +138,8 @@ public class InternalJson {
             private String name;
             @SerializedName("NIC")
             private String nic;
+            @SerializedName("EmpID")
+            private String empId;
             @SerializedName("Gender")
             private String gender = "";
             @SerializedName("DateOfBirth")
@@ -154,6 +156,8 @@ public class InternalJson {
             private String city = "";
             @SerializedName("PostalCode")
             private String postalCode = "";
+            @SerializedName("ConsentPdf")
+            private String consentPdf = "";
         }
 
         @Data
@@ -184,6 +188,8 @@ public class InternalJson {
             private String postalCode = "";
             @SerializedName("AdditionalDetails")
             private List<?> additionalDetails;
+            @SerializedName("ConsentPdf")
+            private String consentPdf = "";
         }
 
         @Data
@@ -194,8 +200,8 @@ public class InternalJson {
             private String name;
             @SerializedName("NIC")
             private String nic;
-            @SerializedName("EMP")
-            private String emp;
+            @SerializedName("EmpID")
+            private String empId;
             @SerializedName("EmpDesignation")
             private String empDesignation;
             @SerializedName("Gender")
@@ -214,6 +220,8 @@ public class InternalJson {
             private String city = "";
             @SerializedName("PostalCode")
             private String postalCode = "";
+            @SerializedName("ConsentPdf")
+            private String consentPdf = "";
         }
 
         @Data
@@ -224,6 +232,8 @@ public class InternalJson {
             private String name;
             @SerializedName("NIC")
             private String nic;
+            @SerializedName("EmpID")
+            private String empId;
             @SerializedName("Gender")
             private String gender = "";
             @SerializedName("DateOfBirth")
@@ -244,6 +254,8 @@ public class InternalJson {
             private String city = "";
             @SerializedName("PostalCode")
             private String postalCode = "";
+            @SerializedName("ConsentPdf")
+            private String consentPdf = "";
         }
 
     }

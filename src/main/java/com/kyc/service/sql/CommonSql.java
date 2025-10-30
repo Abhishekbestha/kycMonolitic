@@ -97,9 +97,8 @@ public class CommonSql {
                     response.put("approval_type", rs.getInt("approval_type"));
                     response.put("left_logo_default", rs.getString("left_logo_default"));
                     response.put("right_logo_default", rs.getString("right_logo_default"));
-                    response.put("image_liveness_spoof_threshold", rs.getFloat("image_liveness_spoof_threshold"));
-                    response.put("image_facematch_threshold", rs.getFloat("image_facematch_threshold"));
                     response.put("is_liveness", rs.getInt("is_liveness"));
+                    response.put("consent_check_pdf", rs.getString("consent_check_pdf"));
                     response.put("status", true);
                 } else {
                     response.put("status", false);

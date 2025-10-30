@@ -54,7 +54,7 @@ public class IndividualApplicantControllers {
     @GetMapping("loadConsentPdfForInd")
     @ResponseBody
     public ResponseEntity<?> getConsentPdf(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
-        return IndividualImpl.getConsentPdfForInd(httpServletRequest);
+        return IndividualImpl.getConsentPdfForInd(txn, httpServletRequest);
     }
 
     @RequestMapping(value = "submitConsentPageForInd", method = {RequestMethod.POST})

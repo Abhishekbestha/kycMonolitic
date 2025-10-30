@@ -1,8 +1,8 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
-import com.kyc.model.kyc.InternalJson;
 import com.kyc.model.api.WebResponse;
+import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.sql.CommonSql;
 import com.kyc.service.sql.MassProperties;
 import com.kyc.service.sql.SubscriberSql;
@@ -11,15 +11,19 @@ import com.kyc.utils.CommonUtils;
 import com.kyc.utils.DateTimeUtils;
 import com.kyc.utils.FileHandler;
 import com.kyc.utils.enums.Status;
+import com.kyc.utils.enums.StorageType;
 import com.kyc.utils.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
+import org.bouncycastle.util.encoders.Base64;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,12 +80,7 @@ public class IndividualImpl {
             }
 
             // Validate Date of Birth with age requirement (convert from DDMMYYYY to DD-MM-YYYY format for validation)
-            String formattedDOB = "";
-            if (applicantDOB != null && applicantDOB.length() == 8) {
-                formattedDOB = applicantDOB.substring(0, 2) + "-" + applicantDOB.substring(2, 4) + "-" + applicantDOB.substring(4, 8);
-            } else {
-                formattedDOB = applicantDOB;
-            }
+            String formattedDOB = CommonUtils.formatDOB(applicantDOB);
             // Validate date of birth with minimum age requirement of 18 years
             ValidationResult dobValidation = InputValidator.validateDateOfBirthWithAge(formattedDOB, 18);
             if (!dobValidation.isValid()) {
@@ -120,7 +119,7 @@ public class IndividualImpl {
             applicantCity = InputValidator.sanitizeCity(applicantCity);
 
             internalJson.getKycDetails().getIndividualApplicantDetails().setName(applicantName);
-            internalJson.getKycDetails().getIndividualApplicantDetails().setDateOfBirth(applicantDOB);
+            internalJson.getKycDetails().getIndividualApplicantDetails().setDateOfBirth(formattedDOB);
             internalJson.getKycDetails().getIndividualApplicantDetails().setGender(applicantGender);
             internalJson.getKycDetails().getIndividualApplicantDetails().setAddressLine1(applicantAddressLine1);
             internalJson.getKycDetails().getIndividualApplicantDetails().setAddressLine2(applicantAddressLine2);
@@ -198,8 +197,8 @@ public class IndividualImpl {
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
 
-            String decryptCode = CodecUtils.AESdecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
-            if(!videoOtp.equalsIgnoreCase(decryptCode)){
+            String decryptCode = CodecUtils.AesDecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
+            if (!videoOtp.equalsIgnoreCase(decryptCode)) {
                 response.setStatus(false);
                 response.setMessage("Invalid video Code.");
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
@@ -297,7 +296,7 @@ public class IndividualImpl {
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
 
             boolean usernameAvailable = CommonSql.isUsernameAvailable(username);
-            if(!usernameAvailable){
+            if (!usernameAvailable) {
                 response.setStatus(false);
                 response.setMessage("Username already exists. Please enter a different one.");
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
@@ -336,13 +335,26 @@ public class IndividualImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getConsentPdfForInd(HttpServletRequest httpServletRequest) {
+    public static ResponseEntity<?> getConsentPdfForInd(String txn, HttpServletRequest httpServletRequest) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalDetails = new HashMap<>();
         String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
         try {
-            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/consent_check.pdf");
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
+//            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/LPPL_Privacy_Notice_LankaSign_V1.0.pdf");
+            Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
+            String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
+            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            byte[] array_1 = Files.readAllBytes(new File(pdfB64Path).toPath());
+            String pdfB64 = Base64.toBase64String(array_1);
             response.setStatus(true);
             additionalDetails.put("pdfB64", pdfB64);
             response.getDetails().setAdditionalDetails(additionalDetails);
@@ -370,8 +382,15 @@ public class IndividualImpl {
             kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
             int txnId = (int) fetchBaseData.getOrDefault("txnId", 0);
             int subscriberId = (int) fetchBaseData.getOrDefault("subscriberId", 0);
+            int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
+            Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
+            String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
+            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            String link = CommonUtils.generateLink(httpServletRequest, pdfB64Path, StorageType.FILE_SYSTEM);
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
+            internalJson.getKycDetails().getIndividualApplicantDetails().setConsentPdf(link);
+            CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             CommonSql.subscriberActivity(txnId, "success", ipAddress, "UPDATE");
             response.getDetails().getRedirectionDetails().setNextPage("success");
             response.setStatus(true);

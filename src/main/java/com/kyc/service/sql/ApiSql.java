@@ -172,11 +172,11 @@ public class ApiSql {
         Map<String, Object> result = new HashMap<>();
         result.put("status", false);
 
-        String checkUserSql = "SELECT subscriber_id, pin FROM subscriber_master WHERE username = ? AND role IN (0,2)";
+        String checkUserSql = "SELECT subscriber_id, pin FROM subscriber_master WHERE username = ? ";
         String fetchKycSql = """
             SELECT sm.name, sm.mobile, sm.email, sm.application_no,
                    sk.kyc_id, sk.kyc_status, mk.statusname,
-                   sm.user_type, mt.name AS kyc_type,
+                   sm.user_type, mt.name AS kyc_type, sm.org_id,
                    sm.role, mr.name AS kyc_role, oe.organization_name, mot.name AS org_type
             FROM subscriber_master sm
             LEFT JOIN subscriber_kyc sk ON sm.subscriber_id = sk.subscriber_id
@@ -208,7 +208,7 @@ public class ApiSql {
 
             // Step 2: Check PIN
             if (!dbPin.equals(pin)) {
-                result.put("errMsg", "Wrong PIN");
+                result.put("errMsg", "Invalid PIN");
                 return result;
             }
 
@@ -222,19 +222,20 @@ public class ApiSql {
 
                         if (kycStatus == 8 || kycStatus == 12) {
                             result.put("status", true);
-                            result.put("name", rs2.getString("name"));
-                            result.put("mobile", rs2.getString("mobile"));
-                            result.put("email", rs2.getString("email"));
-                            result.put("application_no", rs2.getString("application_no"));
+                            result.put("name", CommonUtils.safeString(rs2.getString("name")));
+                            result.put("mobile", CommonUtils.safeString(rs2.getString("mobile")));
+                            result.put("email", CommonUtils.safeString(rs2.getString("email")));
+                            result.put("application_no", CommonUtils.safeString(rs2.getString("application_no")));
                             result.put("kyc_id", rs2.getInt("kyc_id"));
                             result.put("kyc_status", kycStatus);
                             result.put("statusname", statusName);
                             result.put("user_type", rs2.getInt("user_type"));
-                            result.put("kyc_type", rs2.getString("kyc_type"));
+                            result.put("kyc_type", CommonUtils.safeString(rs2.getString("kyc_type")));
                             result.put("role", rs2.getInt("role"));
-                            result.put("kyc_role", rs2.getString("kyc_role"));
-                            result.put("organization_name", rs2.getString("organization_name"));
-                            result.put("org_type", rs2.getString("org_type"));
+                            result.put("kyc_role", CommonUtils.safeString(rs2.getString("kyc_role")));
+                            result.put("organization_name", CommonUtils.safeString(rs2.getString("organization_name")));
+                            result.put("org_type", CommonUtils.safeString(rs2.getString("org_type")));
+                            result.put("org_id", rs2.getInt("org_id"));
                         } else {
                             result.put("errMsg", statusName != null ? statusName : "KYC not approved");
                         }
@@ -380,6 +381,58 @@ public class ApiSql {
 
         } catch (Exception e) {
             CommonUtils.errorStackTrace("KYC", e);
+        }
+    }
+
+    public static boolean hasSubscriptionActivePlan(String mobileNumber) throws SQLException {
+        String query = "SELECT 1 " +
+                "FROM lankapay_digital_dev.orders o " +
+                "INNER JOIN lankapay_digital_dev.mas_product_plans mp ON o.plan_id = mp.plan_id " +
+                "INNER JOIN lankapay_digital_dev.mas_plan_type mpt ON mp.plan_type_id = mpt.plan_type_id " +
+                "INNER JOIN lankapay_digital_dev.users u ON o.user_id = u.user_id " +
+                "INNER JOIN lankapay_digital_dev.payments py ON py.order_id = o.order_id " +
+                "WHERE u.mobile_number = ? " +
+                "AND py.payment_status = 'SUCCESS' " +
+                "AND o.valid_to > NOW() " +
+                "LIMIT 1";
+
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setString(1, mobileNumber);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public static boolean isOrganizationOfflineActive(int orgId) throws SQLException {
+        String query = "SELECT 1 FROM offline_organizations WHERE org_id = ? AND is_active = 1 LIMIT 1";
+
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setInt(1, orgId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public static boolean insertWebhookTxnRecord(String txnNumber, int kycId) {
+        String query = "INSERT INTO lankapay_kyc_qa.webhook_txn_records (txn_number, kyc_id, created_date) " +
+                "VALUES (?, ?, NOW())";
+
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+
+            ps.setString(1, txnNumber);
+            ps.setInt(2, kycId);
+
+            int rowsInserted = ps.executeUpdate();
+            return rowsInserted > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
         }
     }
 

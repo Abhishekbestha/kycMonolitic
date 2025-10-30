@@ -40,7 +40,7 @@ public class OrganizationSql {
                 ps.setNull(9, Types.DATE);
             }
             ps.setBoolean(10, input.get("is_active") != null && (boolean) input.get("is_active"));
-            ps.setInt(11, input.get("status") != null ? (int) input.get("status") : 0);
+            ps.setInt(11, input.get("status") != null ? (int) input.get("status") : 1);
             ps.setInt(12, input.get("created_by") != null ? (int) input.get("created_by") : 0);
             ps.setString(13, (String) input.get("created_ip"));
             int rows = ps.executeUpdate();
@@ -89,28 +89,23 @@ public class OrganizationSql {
         return map;
     }
 
-    public static boolean organizationStatus(String orgName) throws SQLException {
-        String query = "SELECT 1 FROM organization_enrolment WHERE status = 0 AND organization_name = ? LIMIT 1";
-
-        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
-             PreparedStatement ps = conn.prepareStatement(query)) {
-            ps.setString(1, orgName);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        }
-    }
-
     public static Map<String, Object> fetchOrgDetailsWithName(String organization_name) throws SQLException {
         Map<String, Object> map = new HashMap<>();
         String sql = """
-                SELECT * FROM organization_enrolment where organization_name = ? AND is_active = 1;
-                """;
+            SELECT * FROM organization_enrolment oe
+            LEFT JOIN mas_org_status ms ON oe.status = ms.id
+            WHERE organization_name = ? AND is_active = 1;
+            """;
+
         try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
-             CallableStatement stmt = conn.prepareCall(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, organization_name);
+
             try (ResultSet rs = stmt.executeQuery()) {
+                int orgStatus = 0; // default → no record
                 if (rs.next()) {
+                    orgStatus = rs.getInt("status");
+
                     map.put("orgId", rs.getInt("id"));
                     map.put("organizationAddress", rs.getString("address"));
                     map.put("organizationCity", rs.getString("city"));
@@ -120,7 +115,17 @@ public class OrganizationSql {
                     map.put("organizationBrNumber", rs.getString("br_number"));
                     map.put("organizationActive", rs.getInt("is_active"));
                     map.put("organizationType", rs.getInt("organization_type"));
+                    map.put("organizationStatus", orgStatus);
+                } else {
+                    map.put("organizationStatus", orgStatus);
                 }
+
+                String orgStatusMsg = (orgStatus == 0) ? "No Organization available."
+                        : (orgStatus == 1) ? "Organization pending for approval."
+                        : (orgStatus == 2) ? "Organization exists and approved."
+                        : (orgStatus == 3) ? "Organization rejected."
+                        : "Unknown organization status.";
+                map.put("orgStatusMsg", orgStatusMsg);
             }
         }
         return map;

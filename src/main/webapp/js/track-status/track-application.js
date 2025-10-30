@@ -1,4 +1,8 @@
-function loadApplicantInfo() {
+// Global variable to store KYC accounts data
+let kycAccountsData = [];
+const kycAccountsPerPage = 10;
+
+function loadKycAccountsList() {
     const details = {};
     details.txn = '';
     $.ajax({
@@ -10,28 +14,14 @@ function loadApplicantInfo() {
         contentType: 'application/json',
         success: function (data) {
             if (data.status && Array.isArray(data?.details?.additionalDetails?.infoList)) {
-                $('#applicant-info-div').hide();
-                $('#applicant-list-div').show();
-                const tbody = $('#applicationTableBody');
-                tbody.empty();
-                data?.details?.additionalDetails?.infoList?.forEach(function (item) {
-                    const row = `
-                        <tr>
-                            <td>${item.application_no || '-'}</td>
-                            <td>${item.kyc_type || '-'}</td>
-                            <td>${item.role || '-'}</td>
-                            <td>${item.organization_name || '-'}</td>
-                            <td><span class="badge ${getColorClass(item.statusClass)} py-6px px-12px rounded-3 fs-9 font-semibold elp-box-shadow test2">${item.statusname || '-'}</span></td>
-                            <td>${item.created_date || '-'}</td>
-                            <td>${item.kyc_expiry_date || '-'}</td>
-                            <td>
-                                <a href="#" class="border-0 bg-transparent font-medium elp-text-primary" data-encid="${item.encId}" onclick="viewApplicationDetails('${item.encId}')">
-                                View Details </a>
-                            </td>
-                        </tr>
-                    `;
-                    tbody.append(row);
-                });
+                // $('#applicant-info-div').hide();
+                // $('#applicant-list-div').show();
+
+                // Store data globally
+                kycAccountsData = data.details.additionalDetails.infoList;
+
+                // Initialize pagination
+                initKycAccountsPagination();
             } else {
                 toastrmessg("error", data.message || "No data found.");
             }
@@ -42,29 +32,87 @@ function loadApplicantInfo() {
     });
 }
 
+function initKycAccountsPagination() {
+    const totalPages = Math.ceil(kycAccountsData.length / kycAccountsPerPage);
+
+    if (totalPages <= 1) {
+        // No pagination needed
+        renderKycAccountsPage(1);
+        $('#kycAccountsPagination').hide();
+        return;
+    }
+
+    $('#kycAccountsPagination').show();
+    $('#kycAccountsPagination').pagination({
+        items: kycAccountsData.length,
+        itemsOnPage: kycAccountsPerPage,
+        cssStyle: 'light-theme',
+        displayedPages: 3,
+        edges: 1,
+        prevText: '&laquo;',
+        nextText: '&raquo;',
+        ellipsePageSet: true,
+        onPageClick: function(pageNumber) {
+            renderKycAccountsPage(pageNumber);
+        }
+    });
+
+    // Render first page
+    renderKycAccountsPage(1);
+}
+
+function renderKycAccountsPage(pageNumber) {
+    const tbody = $('#applicationTableBody');
+    tbody.empty();
+
+    const startIndex = (pageNumber - 1) * kycAccountsPerPage;
+    const endIndex = Math.min(startIndex + kycAccountsPerPage, kycAccountsData.length);
+
+    for (let i = startIndex; i < endIndex; i++) {
+        const item = kycAccountsData[i];
+        const row = `
+            <tr>
+                <td>${item.application_no || '-'}</td>
+                <td>${item.kyc_type || '-'}</td>
+                <td>${item.role || '-'}</td>
+                <td>${item.organization_name || '-'}</td>
+                <td><span class="badge ${getColorClass(item.statusClass)} py-6px px-12px rounded-3 fs-9 font-semibold elp-box-shadow test2">${item.statusname || '-'}</span></td>
+                <td>${item.created_date || '-'}</td>
+                <td>${item.kyc_expiry_date || '-'}</td>
+                <td>
+                    <a href="#" class="border-0 bg-transparent font-medium elp-text-primary" data-encid="${item.encId}" onclick="viewApplicationDetails('${item.encId}')">
+                    View Details </a>
+                    
+                </td>
+            </tr>
+        `;
+        tbody.append(row);
+    }
+}
+
 function getColorClass(statusClass) {
     const status = statusClass.toLowerCase();
 
     if (status.includes("approved")) {
-        return 'bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-9 font-semibold py-6px px-12px';
+        return 'bg-success border border-success border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
     if (status.includes("completed")) {
-        return 'bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-9 font-semibold py-6px px-12px';
+        return 'bg-success border border-success border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
     if (status.includes("pending")) {
-        return 'bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 fs-9 font-semibold py-6px px-12px';
+        return 'bg-warning text-dark border border-warning border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
     if (status.includes("rejected")) {
-        return 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 fs-9 font-semibold py-6px px-12px';
+        return 'bg-danger border border-danger border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
     if (status.includes("discrepancy")) {
-        return 'bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 fs-9 font-semibold py-6px px-12px';
+        return 'bg-warning text-dark border border-warning border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
     if (status.includes("cancelled")) {
-        return 'bg-danger bg-opacity-10 text-secondary border border-secondary border-opacity-25 fs-9 font-semibold py-6px px-12px';
+        return 'bg-danger border border-secondary border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
 
-    return 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 fs-9 font-semibold py-6px px-12px';
+    return 'bg-secondary border border-secondary border-opacity-25 fs-9 font-semibold py-6px px-12px';
 }
 
 // Global variables
@@ -87,8 +135,8 @@ function viewApplicationDetails(encId) {
         data: JSON.stringify(details),
         contentType: 'application/json',
         success: function (response) {
-            $('#applicant-list-div').hide();
-            $('#applicant-info-div').show();
+            // $('#applicant-list-div').hide();
+            // $('#applicant-info-div').show();
 
             if(response.status === false){
                 toastrmessg("error", response.message || "No data found.");
@@ -96,20 +144,57 @@ function viewApplicationDetails(encId) {
             }
 
             const data = response?.details?.additionalDetails;
+            currentEncId = data.encId;
             // Store application data globally for modal access
             currentApplicationData = data;
 
             $('#current .badge')
-                .removeClass('bg-warning bg-success bg-danger bg-secondary text-dark text-white')
+                .removeClass('bg-warning bg-success bg-danger bg-secondary text-dark')
                 .addClass(getColorClass(data.overallStatus))
                 .text(data.overallStatus);
 
-            // Progress
-            $('#current .progress-bar')
-                .css('width', data.progress + '%')
-                .text(data.progress + '%')
-                .removeClass('bg-warning bg-success bg-danger bg-secondary text-dark text-white')
-                .addClass(getColorClass(data.overallStatus));
+            // Calculate progress based on completed verification items from timeline
+            let completedCount = 0;
+            let totalCount = data.timeline.length;
+
+            data.timeline.forEach(function (item) {
+                if (item.status && item.status.toLowerCase() === 'completed') {
+                    completedCount++;
+                }
+            });
+
+            // Calculate percentage
+            const progressPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+            console.log('Progress Calculation:', {
+                completedCount: completedCount,
+                totalCount: totalCount,
+                progressPercentage: progressPercentage
+            });
+
+            // Update progress bar with important flag to override inline styles
+            // const progressBar = $('#current .progress-bar');
+            // progressBar.css('width', progressPercentage + '%');
+            // progressBar.attr('aria-valuenow', progressPercentage);
+            // progressBar.width(progressPercentage + '%'); // Alternative method
+            //
+            // // Update percentage overlay text
+            // $('#progress-percentage-overlay').text(progressPercentage + '%');
+            //
+            // // Change progress bar color based on completion
+            // progressBar.removeClass('bg-warning bg-success bg-danger bg-primary bg-secondary');
+            // if (progressPercentage === 100) {
+            //     progressBar.addClass('bg-success');
+            // } else if (progressPercentage >= 75) {
+            //     progressBar.addClass('bg-primary');
+            // } else if (progressPercentage >= 50) {
+            //     progressBar.addClass('bg-primary');
+            // } else if (progressPercentage > 0) {
+            //     progressBar.addClass('bg-warning');
+            // } else {
+            //     progressBar.addClass('bg-secondary');
+            // }
+            updateProgressBar(progressPercentage);
 
             // Applicant Info
             $('#applicantNo').text(getValueOrDash(data.applicant.applicationNo));
@@ -140,81 +225,105 @@ function viewApplicationDetails(encId) {
             let timelineHtml = '';
             data.timeline.forEach(function (item, idx) {
                 let actionButtons = '';
+
                 // Show reupload button for Document and Video with Marked as discrepancy status
                 if (item.status === 'marked discrepancy' && (item.title.includes('Document') || item.title.includes('Video'))) {
                     const reuploadType = item.title.includes('Document') ? 'document' : 'video';
                     const buttonLabel = reuploadType === 'video' ? 'Redo Video' : 'Reupload';
-                    actionButtons += `<button class="border-0 bg-transparent font-medium elp-text-primary ps-3 ms-3 border-start border-secondary" onclick="showReuploadModal('${reuploadType}', currentApplicationData)"><i class="fa-solid fa-upload me-1"></i>${buttonLabel}</button>`;
+                    actionButtons += `
+            <button class="border-0 bg-transparent font-medium elp-text-primary ps-3 ms-3 border-start border-secondary" 
+                    onclick="showReuploadModal('${reuploadType}', currentApplicationData)">
+                <i class="fa-solid fa-upload me-1"></i>${buttonLabel}
+            </button>`;
                 }
 
+                // Determine base color classes from status
+                let colorClass = "";
+                switch (item.status.toLowerCase()) {
+                    case "completed":
+                        colorClass = "bg-success text-white";
+                        break;
+                    case "pending":
+                        colorClass = "bg-warning text-dark";
+                        break;
+                    case "rejected":
+                        colorClass = "bg-danger text-white";
+                        break;
+                    case "marked discrepancy":
+                        colorClass = "bg-danger text-white";
+                        break;
+                    default:
+                        colorClass = "bg-secondary text-white";
+                }
+
+                // Build modern timeline card (same as approval section)
                 timelineHtml += `
-                    <div class="row timeline-item px-12px">
-                        <div class="border-bottom">
-                            <div class="row align-items-center py-3">
-                                <div class="col-md-6 d-flex align-items-center px-6px gap-3">
-                                    <div class="timeline-number ${item.status} completed d-inline-flex flex-column justify-content-center align-items-center bg-primary bg-opacity-25 rounded-circle font-bold lh-1 elp-text-primary fs-6">
-                                        ${idx + 1}
-                                    </div>
-                                    <div class="timeline-content row">
-                                        <div>
-                                            <div class="timeline-header font-medium">
-                                                ${item.title}
-                                            </div>
-                                            <div class="timeline-details text-muted fs-8">
-                                                ${item?.details ? item.details : ''}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 px-6px text-end">
-                                    <div class="status">
-                                        <span class="badge ${getColorClass(item.status)} bg-opacity-10 border border-opacity-25 py-6px px-12px elp-box-shadow rounded-3">
-                                            ${item.status}
-                                        </span>
-                                        ${actionButtons}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
+        <div class="timeline-item mb-3 position-relative">
+            <div class="timeline-number ${colorClass} rounded-circle d-flex align-items-center justify-content-center fw-semibold position-absolute" 
+                 style="width: 30px; height: 30px; left: 0; top: 10px; z-index: 2;">
+                ${idx + 1}
+            </div>
+            
+            <div class="timeline-card ms-4 border rounded px-3 py-2 shadow-sm bg-white d-flex justify-content-between align-items-center flex-wrap">
+                <div class="">
+                    <h6 class="mb-1">${item.title}</h6>
+                    <small class="text-muted">${item?.details ? item.details : ""}</small>
+                </div>
+                <div class="timeline-status">
+                    <span class="badge ${getColorClass(item.status)} py-1 px-2 rounded-3">
+                        ${item.status}
+                    </span>
+                    ${actionButtons}
+                </div>
+            </div>
+        </div>
+    `;
             });
+
+
             $('#actionGridSpan.timeline').html(timelineHtml);
 
             // Approval Timeline
             let approvalHtml = '';
             data.approvalTimeline.forEach(function (item, idx) {
+                // Pick color classes dynamically based on status
+                let colorClass = "";
+                switch (item.status.toLowerCase()) {
+                    case "completed":
+                        colorClass = "bg-success text-white";
+                        break;
+                    case "pending":
+                        colorClass = "bg-warning text-dark";
+                        break;
+                    case "rejected":
+                        colorClass = "bg-danger text-white";
+                        break;
+                    default:
+                        colorClass = "bg-secondary text-white";
+                }
+
                 approvalHtml += `
-                    <div class="row timeline-item px-12px">
-                        <div class="border-bottom">
-                            <div class="row align-items-center py-3">
-                                <div class="col-md-6 d-flex align-items-center gap-3 px-6px">
-                                    <div class="timeline-number ${item.status} completed d-inline-flex flex-column justify-content-center align-items-center bg-primary bg-opacity-25 rounded-circle font-bold lh-1 elp-text-primary fs-6">
-                                        ${idx + 1}
-                                    </div>
-                                    <div class="timeline-content row">
-                                        <div>
-                                            <div class="timeline-header font-medium">
-                                                ${item.title}
-                                            </div>
-                                            <div class="timeline-details text-muted fs-8">
-                                                ${item?.details ? item.details : ''}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 px-6px text-end">
-                                    <div class="status">
-                                        <span class="badge ${getColorClass(item.status)} bg-opacity-10 border border-opacity-25 py-6px px-12px elp-box-shadow rounded-3">
-                                            ${item.status}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
+        <div class="timeline-item mb-3 position-relative">
+            <div class="timeline-number ${colorClass} rounded-circle d-flex align-items-center justify-content-center fw-semibold position-absolute" 
+                 style="width: 30px; height: 30px; left: 0; top: 10px; z-index: 2;">
+                ${idx + 1}
+            </div>
+            
+            <div class="timeline-card ms-4 border rounded px-3 py-2 shadow-sm bg-white d-flex justify-content-between align-items-center flex-wrap">
+                <div class="">
+                    <h6 class="mb-1">${item.title}</h6>
+                    <small class="text-muted">${item?.details ? item.details : ""}</small>
+                </div>
+                <div class="timeline-status">
+                    <span class="badge ${getColorClass(item.status)} py-1 px-2 rounded-3">
+                        ${item.status}
+                    </span>
+                </div>
+            </div>
+        </div>
+    `;
             });
+
             $('#approvalHtmlContent.timeline').html(approvalHtml);
         },
         error: function () {
@@ -223,9 +332,41 @@ function viewApplicationDetails(encId) {
     });
 }
 
-$(document).ready(function () {
-    loadApplicantInfo();
+function updateProgressBar(progressPercentage) {
+    const progressBar = $('#current .progress-bar');
+    const overlay = $('#progress-percentage-overlay');
 
+    // Clamp the percentage (avoid going beyond 0–100)
+    progressPercentage = Math.min(Math.max(progressPercentage, 0), 100);
+
+    // Update bar width and accessibility attributes
+    progressBar.css('width', progressPercentage + '%')
+        .attr('aria-valuenow', progressPercentage);
+
+    // Update text overlay
+    overlay.text(progressPercentage + '%');
+
+    // Reset colors
+    progressBar.removeClass('bg-danger bg-warning bg-info bg-primary bg-success bg-secondary');
+
+    // Assign color based on progress range
+    if (progressPercentage === 100) {
+        progressBar.addClass('bg-success');         // ✅ Green
+    } else if (progressPercentage >= 75) {
+        progressBar.addClass('bg-primary');         // ✅ Blue
+    } else if (progressPercentage >= 50) {
+        progressBar.addClass('bg-info');            // ✅ Light blue
+    } else if (progressPercentage >= 25) {
+        progressBar.addClass('bg-warning');         // ✅ Yellow
+    } else if (progressPercentage > 0) {
+        progressBar.addClass('bg-danger');          // ✅ Red
+    } else {
+        progressBar.addClass('bg-secondary');       // ✅ Gray (empty)
+    }
+}
+
+$(document).ready(function () {
+    viewApplicationDetails();
     // Tooltip for Reject Application Info
     const resetInfoBtn = new bootstrap.Tooltip(document.getElementById('btnRecheck'), {
         title: function () {
@@ -243,17 +384,15 @@ $(document).ready(function () {
 
     // Load plans list when "Plans Info" tab is clicked
     $('#active-tab').off('click').on('click', function () {
+        loadKycAccountsList();
         loadPlansList();
     });
 });
 
-
-
 $("#listInfoback").off('click').on("click", function (e) {
-    loadApplicantInfo();
+    loadKycAccountsList();
 });
 
-// Reupload functionality
 function showReuploadModal(type, applicationData) {
     $('#reuploadType').val(type);
 
@@ -753,7 +892,6 @@ let track_encVideoCode = "";
 let track_videoOtp = "";
 let track_videoData = "";
 
-// Initialize video recording
 function initializeVideoRecording() {
     const video = document.getElementById('videoCapture_Track');
     const recordedVideo = document.getElementById('recordedVideo_Track');
@@ -1088,6 +1226,9 @@ function logout() {
     });
 }
 
+let activePlansData = [];
+const activePlansPerPage = 10;
+
 function loadPlansList() {
     const details = {};
     details.txn = '';
@@ -1105,33 +1246,15 @@ function loadPlansList() {
                 $('#noActivePlans').hide();
                 $('#activePlans').removeClass('display-none').show();
 
-                // Clear existing table body
-                const tbody = $('#activePlans tbody');
-                tbody.empty();
+                // Store data globally
+                activePlansData = response.details.additionalDetails.plansList;
 
-                // Populate table with plans data
-                response.details.additionalDetails.plansList.forEach(function (plan) {
-                    const row = `
-                        <tr>
-                            <td>${plan.application_no || '-'}</td>
-                            <td>${plan.plan_description || '-'}</td>
-                            <td>${plan.plan_type_name || '-'}</td>
-                            <td>${plan.kyc_type || '-'}</td>
-                            <td>${plan.organization_name || '-'}</td>
-                            <td>
-                                <span class="badge ${getPaymentStatusClass(plan.payment_status)}">
-                                    ${plan.payment_status || 'Unknown'}
-                                </span>
-                            </td>
-                            <td>${plan.valid_from || '-'}</td>
-                            <td>${plan.valid_to || '-'}</td>
-                        </tr>
-                    `;
-                    tbody.append(row);
-                });
+                // Initialize pagination
+                initActivePlansPagination();
             } else {
                 // No data - keep showing "No plans" message and hide table
                 $('#activePlans').addClass('display-none').hide();
+                $('#activePlansPagination').hide();
                 $('#noActivePlans').show();
             }
         },
@@ -1139,9 +1262,68 @@ function loadPlansList() {
             toastrmessg("error", "Failed to load plans list.");
             // On error, keep showing "No plans" message
             $('#activePlans').addClass('display-none').hide();
+            $('#activePlansPagination').hide();
             $('#noActivePlans').show();
         }
     });
+}
+
+function initActivePlansPagination() {
+    const totalPages = Math.ceil(activePlansData.length / activePlansPerPage);
+
+    if (totalPages <= 1) {
+        // No pagination needed
+        renderActivePlansPage(1);
+        $('#activePlansPagination').hide();
+        return;
+    }
+
+    $('#activePlansPagination').show();
+    $('#activePlansPagination').pagination({
+        items: activePlansData.length,
+        itemsOnPage: activePlansPerPage,
+        cssStyle: 'light-theme',
+        displayedPages: 3,
+        edges: 1,
+        prevText: '&laquo;',
+        nextText: '&raquo;',
+        ellipsePageSet: true,
+        onPageClick: function(pageNumber) {
+            renderActivePlansPage(pageNumber);
+        }
+    });
+
+    // Render first page
+    renderActivePlansPage(1);
+}
+
+function renderActivePlansPage(pageNumber) {
+    const tbody = $('#activePlans tbody');
+    tbody.empty();
+
+    const startIndex = (pageNumber - 1) * activePlansPerPage;
+    const endIndex = Math.min(startIndex + activePlansPerPage, activePlansData.length);
+
+    for (let i = startIndex; i < endIndex; i++) {
+        const plan = activePlansData[i];
+        const row = `
+            <tr>
+                <td>${plan.application_no || '-'}</td>
+                <td>${plan.plan_description || '-'}</td>
+<!--                <td>${plan.plan_type_name || '-'}</td>-->
+                <td>${plan.kyc_type || '-'}</td>
+                <td>${plan.organization_name || '-'}</td>
+                <td>
+                    <span class="badge ${getPaymentStatusClass(plan.payment_status)}">
+                        ${plan.payment_status || 'Unknown'}
+                    </span>
+                </td>
+                <td>${plan.valid_from || '-'}</td>
+                <td>${plan.valid_to || '-'}</td>
+            </tr>
+        `;
+        tbody.append(row);
+    }
 }
 
 function getPaymentStatusClass(status) {

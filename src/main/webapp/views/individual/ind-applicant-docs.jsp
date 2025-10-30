@@ -95,7 +95,7 @@
                                     <span class="text-danger">*</span>
                                 </label>
                                 <select class="form-select" id="proofOfAddress" required>
-                                    <option value="" selected>Select Proof Of Identity</option>
+                                    <option value="" disabled>Select Proof Of Identity</option>
                                     <option value="passport">Passport</option>
                                     <option value="nic_proof">NIC</option>
                                     <option value="voters" class="display-none">Voters Identity Card</option>

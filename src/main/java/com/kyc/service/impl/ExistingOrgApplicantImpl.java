@@ -11,15 +11,19 @@ import com.kyc.utils.CommonUtils;
 import com.kyc.utils.DateTimeUtils;
 import com.kyc.utils.FileHandler;
 import com.kyc.utils.enums.Status;
+import com.kyc.utils.enums.StorageType;
 import com.kyc.utils.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
+import org.bouncycastle.util.encoders.Base64;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -120,7 +124,7 @@ public class ExistingOrgApplicantImpl {
             }
 
             internalJson.getKycDetails().getOrganizationApplicantDetails().setName(applicantName);
-            internalJson.getKycDetails().getOrganizationApplicantDetails().setDateOfBirth(applicantDOB);
+            internalJson.getKycDetails().getOrganizationApplicantDetails().setDateOfBirth(CommonUtils.formatDOB(applicantDOB));
             internalJson.getKycDetails().getOrganizationApplicantDetails().setGender(applicantGender);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setAddressLine1(applicantAddressLine1);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setAddressLine2(applicantAddressLine2);
@@ -174,7 +178,7 @@ public class ExistingOrgApplicantImpl {
             String videoData = json.getOrDefault("data", "");
             String videoOtp = json.getOrDefault("videoOtp", "");
             String encVideoCode = json.getOrDefault("encVideoCode", "");
-            String decryptCode = CodecUtils.AESdecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
+            String decryptCode = CodecUtils.AesDecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
             if(!videoOtp.equalsIgnoreCase(decryptCode)){
                 response.setStatus(false);
                 response.setMessage("Invalid video Code.");
@@ -312,13 +316,26 @@ public class ExistingOrgApplicantImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getConsentPdfForExistingOrgApplicant(HttpServletRequest httpServletRequest) {
+    public static ResponseEntity<?> getConsentPdfForExistingOrgApplicant(String txn, HttpServletRequest httpServletRequest) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalDetails = new HashMap<>();
         String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
         try {
-            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/consent_check.pdf");
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
+//            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/LPPL_Privacy_Notice_LankaSign_V1.0.pdf");
+            Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
+            String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
+            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            byte[] array_1 = Files.readAllBytes(new File(pdfB64Path).toPath());
+            String pdfB64 = Base64.toBase64String(array_1);
             response.setStatus(true);
             additionalDetails.put("pdfB64", pdfB64);
             response.getDetails().setAdditionalDetails(additionalDetails);
@@ -345,6 +362,15 @@ public class ExistingOrgApplicantImpl {
             }
             kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
             int txnId = (int) fetchBaseData.getOrDefault("txnId", 0);
+            int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
+            Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
+            String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
+            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            String link = CommonUtils.generateLink(httpServletRequest, pdfB64Path, StorageType.FILE_SYSTEM);
+            String kycGetJson = CommonSql.getKycJson(kycId);
+            InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
+            internalJson.getKycDetails().getOrganizationApplicantDetails().setConsentPdf(link);
+            CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             CommonSql.subscriberActivity(txnId, "success", ipAddress, "UPDATE");
             response.getDetails().getRedirectionDetails().setNextPage("success");
             response.setStatus(true);

@@ -9,6 +9,7 @@ import com.kyc.utils.CommonUtils;
 import com.kyc.utils.DateTimeUtils;
 import com.kyc.utils.FileHandler;
 import com.kyc.utils.enums.Status;
+import com.kyc.utils.enums.StorageType;
 import com.kyc.utils.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
@@ -179,10 +180,12 @@ public class OrgEnrollImpl {
             Map<String, Object> fetchTxnConfig = CommonSql.fetchTxnConfig(Long.parseLong(String.valueOf(txnId)));
             String orgNameFromDb = (String) fetchTxnConfig.getOrDefault("org_name", "");
 
-            boolean checkOrgStatus = OrganizationSql.organizationStatus(orgName);
-            if (checkOrgStatus) {
+            Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
+            int orgStatus = (int) fetchOrgDetails.getOrDefault("organizationStatus", 0);
+            String orgStatusMsg = (String) fetchOrgDetails.getOrDefault("orgStatusMsg", "");
+            if (orgStatus == 1 || orgStatus == 3) { // Organization Pending or organization Rejected
                 response.setStatus(false);
-                response.setMessage("Organization is pending approval.");
+                response.setMessage(orgStatusMsg);
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
 
@@ -870,6 +873,24 @@ public class OrgEnrollImpl {
             }
             applicantName = InputValidator.sanitizeName(applicantName);
 
+            // Validate Gender
+            ValidationResult genderValidation = InputValidator.validateGender(applicantGender);
+            if (!genderValidation.isValid()) {
+                response.setStatus(false);
+                response.setMessage(genderValidation.getMessage());
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            // Validate Date of Birth with age requirement (convert from DDMMYYYY to DD-MM-YYYY format for validation)
+            String formattedDOB = CommonUtils.formatDOB(applicantDOB);
+            // Validate date of birth with minimum age requirement of 18 years
+            ValidationResult dobValidation = InputValidator.validateDateOfBirthWithAge(formattedDOB, 18);
+            if (!dobValidation.isValid()) {
+                response.setStatus(false);
+                response.setMessage(dobValidation.getMessage());
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
             // Validate NIC
             ValidationResult nicValidation = InputValidator.validateNIC(applicantNIC);
             if (!nicValidation.isValid()) {
@@ -921,10 +942,10 @@ public class OrgEnrollImpl {
             applicantAddressLine2 = InputValidator.sanitizeAddress(applicantAddressLine2);
 
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setName(applicantName);
-            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setEmp(applicantEmployeeId);
+            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setEmpId(applicantEmployeeId);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setEmpDesignation(applicantEmployeeIdDesignation);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setNic(applicantNIC);
-            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setDateOfBirth(applicantDOB);
+            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setDateOfBirth(CommonUtils.formatDOB(applicantDOB));
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setGender(applicantGender);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setAddressLine1(applicantAddressLine1);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setAddressLine2(applicantAddressLine2);
@@ -970,7 +991,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> lankaPayAuthSigProofDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, LoggerFactory<?> log) {
+    public static ResponseEntity<?> authSigProofDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, LoggerFactory<?> log) {
         int kycId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -1044,7 +1065,7 @@ public class OrgEnrollImpl {
             String videoData = json.getOrDefault("data", "");
             String videoOtp = json.getOrDefault("videoOtp", "");
             String encVideoCode = json.getOrDefault("encVideoCode", "");
-            String decryptCode = CodecUtils.AESdecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
+            String decryptCode = CodecUtils.AesDecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
             if (!videoOtp.equalsIgnoreCase(decryptCode)) {
                 response.setStatus(false);
                 response.setMessage("Invalid video Code.");
@@ -1182,13 +1203,26 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getConsentPdfForOrg(HttpServletRequest httpServletRequest) {
+    public static ResponseEntity<?> getConsentPdfForOrg(String txn, HttpServletRequest httpServletRequest) {
             Gson gson = new Gson();
             WebResponse response = new WebResponse();
             Map<String, Object> additionalDetails = new HashMap<>();
             String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
             try {
-                String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/consent_check.pdf");
+                Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+                int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+                if (fetchBaseDataStatus == 0) {
+                    response.setStatus(false);
+                    response.setMessage("Invalid session.");
+                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                }
+                int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
+//            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/LPPL_Privacy_Notice_LankaSign_V1.0.pdf");
+                Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
+                String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
+                String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+                byte[] array_1 = Files.readAllBytes(new File(pdfB64Path).toPath());
+                String pdfB64 = Base64.toBase64String(array_1);
                 response.setStatus(true);
                 additionalDetails.put("pdfB64", pdfB64);
                 response.getDetails().setAdditionalDetails(additionalDetails);
@@ -1226,6 +1260,13 @@ public class OrgEnrollImpl {
                 response.setMessage("Verify your email address.");
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
+            int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
+            Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
+            String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
+            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            String link = CommonUtils.generateLink(httpServletRequest, pdfB64Path, StorageType.FILE_SYSTEM);
+            internalJson.getKycDetails().getOrganizationApplicantDetails().setConsentPdf(link);
+            CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             String getCurrentStep = CommonSql.subscriberActivity(txnId, "success", ipAddress, "UPDATE");
             response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
             response.setStatus(true);

@@ -8,12 +8,28 @@ $("#expiryDate").datepicker({
     showAnim: "fadeIn",
 });
 
+$(window).on("pageshow", function(event) {
+    if (event.originalEvent.persisted || performance.getEntriesByType("navigation")[0].type === "back_forward") {
+        // Page restored from browser cache
+        $('#proofOfAddress').prop('selectedIndex', 0);
+    } else {
+        // Normal page load
+        $('#proofOfAddress').prop('selectedIndex', 0);
+    }
+});
+
 $(document).ready(function () {
     getlogos();
-
+    $('#proofOfAddress').prop('selectedIndex', 0);
     // Real-time validation for identity number based on document type
     $('#identityNumber').on('input', function () {
         let value = $(this).val().toUpperCase();
+        // Remove all non-alphanumeric characters
+        value = value.replace(/[^A-Z0-9]/g, '');
+        $(this).val(value);
+        // Validate passport number (8–9 alphanumeric characters)
+        const regex = /^[A-Z0-9]{8,9}$/;
+
         const selectedProof = $('#proofOfAddress').val();
 
         if (selectedProof === "nic_proof") {

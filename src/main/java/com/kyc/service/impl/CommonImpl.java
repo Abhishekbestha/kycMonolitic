@@ -55,7 +55,7 @@ public class CommonImpl {
 
             String videoOtp = CommonUtils.videoGenerateOtp();
             map.put("videoOtp", videoOtp);
-            map.put("encVideoCode", CodecUtils.AESencrypt(videoOtp, MassProperties.getConfigurations().getAES_KEY()));
+            map.put("encVideoCode", CodecUtils.AesEncrypt(videoOtp, MassProperties.getConfigurations().getAES_KEY()));
 
             response.setStatus(true);
             response.getDetails().setAdditionalDetails(map);

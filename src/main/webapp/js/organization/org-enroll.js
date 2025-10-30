@@ -1,8 +1,4 @@
-﻿var nineDigitRegex = /^[0-9]{9}$/;
-var eightDigitRegex = /^[0-9]{8}$/;
-var dateRegex = /^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[012])-(18[0-9]{2}|19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)$/;
-
-// Organization-specific validation regex patterns
+﻿// Organization-specific validation regex patterns
 var orgNameRegex = /^[a-zA-Z0-9]+([a-zA-Z0-9\s'.,&()-])*[a-zA-Z0-9]+$/;
 var orgRegNoRegex = /^[a-zA-Z0-9][a-zA-Z0-9\-/_]*[a-zA-Z0-9]$/;
 var tinRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]$/;
@@ -20,6 +16,14 @@ $(document).ready(function () {
     getlogos();
     prePopulateData();
     loadProvinces();
+
+    $('#org_regno').on('input', function () {
+        let value = $(this).val().toUpperCase();
+        // ✅ Allow only A–Z, 0–9, -, _, /
+        value = value.replace(/[^A-Z0-9\-_\/]/g, '');
+        $(this).val(value);
+    });
+
     // Cascading dropdown event handlers
     $('#state_slt').on('change', function() {
         const province = $(this).val();

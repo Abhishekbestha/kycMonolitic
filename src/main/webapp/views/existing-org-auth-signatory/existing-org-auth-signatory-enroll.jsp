@@ -96,6 +96,49 @@
                         <input class="form-control" type="text" name="" value="" id="fullname" placeholder="Enter your full name" required>
                     </div>
                     <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
+                        <label class="elp-form-label">
+                            Gender
+                            <span class="text-danger">*</span>
+                        </label>
+                        <div class="d-flex p-2px elp-rounded-base elp-border">
+                            <div class="col-4 form-check ps-0 text-center mb-0">
+                                <input class="form-check-input elp-radio-input d-none" type="radio" name="gender" id="male"
+                                       value="Male" checked="">
+                                <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0"
+                                       for="male">
+                                    Male
+                                </label>
+                            </div>
+                            <div class="col-4 form-check ps-0 text-center mb-0">
+                                <input class="form-check-input elp-radio-input d-none" type="radio" name="gender"
+                                       id="female" value="Female">
+                                <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0"
+                                       for="female">
+                                    Female
+                                </label>
+                            </div>
+                            <div class="col-4 form-check ps-0 text-center mb-0">
+                                <input class="form-check-input elp-radio-input d-none" type="radio" name="gender"
+                                       id="others" value="Others">
+                                <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0"
+                                       for="others">
+                                    Others
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
+                        <label for="txtDateOfBirth_1" class="elp-form-label">
+                            Date of Birth
+                            <span class="text-danger">*</span>
+                        </label>
+                        <div class="position-relative">
+                            <input id="txtDateOfBirth_1" type="text" class="form-control hasDatepicker"
+                                   placeholder="DD/MM/YYYY" required="">
+                            <i class="fa-solid fa-calendar position-absolute top-50 end-0 translate-middle-y me-2"></i>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                         <label for="nic_number" class="elp-form-label">
                             NIC Number
                             <span class="text-danger">*</span>
@@ -116,20 +159,20 @@
                         </label>
                         <input class="form-control" type="text" name="" value="" id="emp_designation" placeholder="Enter your employee Id" required>
                     </div>
-                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
-                        <label for="mobile_number" class="elp-form-label">
-                            Mobile Number
-                            <span class="text-danger">*</span>
-                        </label>
-                        <input class="form-control" type="text" value="" id="mobile_number" required disabled>
-                    </div>
-                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
-                        <label for="emailID" class="elp-form-label">
-                            Email ID
-                            <span class="text-danger">*</span>
-                        </label>
-                        <input class="form-control" type="text" value="" id="emailID" required placeholder="" disabled>
-                    </div>
+<%--                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">--%>
+<%--                        <label for="mobile_number" class="elp-form-label">--%>
+<%--                            Mobile Number--%>
+<%--                            <span class="text-danger">*</span>--%>
+<%--                        </label>--%>
+<%--                        <input class="form-control" type="text" value="" id="mobile_number" required disabled>--%>
+<%--                    </div>--%>
+<%--                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">--%>
+<%--                        <label for="emailID" class="elp-form-label">--%>
+<%--                            Email ID--%>
+<%--                            <span class="text-danger">*</span>--%>
+<%--                        </label>--%>
+<%--                        <input class="form-control" type="text" value="" id="emailID" required placeholder="" disabled>--%>
+<%--                    </div>--%>
                 </div>
                 <hr style=" opacity: 0.05;" class="mb-0">
                 <div class="row px-6px mt-3">
@@ -147,23 +190,6 @@
                         </label>
                         <input class="form-control" type="text" value="" id="addressline2" required placeholder="Enter your address">
                     </div>
-<%--                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">--%>
-<%--                        <label for="province" class="elp-form-label">--%>
-<%--                            Province--%>
-<%--                            <span class="text-danger">*</span>--%>
-<%--                        </label>--%>
-<%--                        <select class="form-select" id="province" required onchange="showUploadFields()">--%>
-<%--                            <option value="" selected>Select Province</option>--%>
-<%--                        </select>--%>
-<%--                        <span class="fs-7 text-danger display-none" id="msgproofOfAddress"></span>--%>
-<%--                    </div>--%>
-<%--                    <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">--%>
-<%--                        <label for="postalcode" class="elp-form-label">--%>
-<%--                            Postal Code--%>
-<%--                            <span class="text-danger">*</span>--%>
-<%--                        </label>--%>
-<%--                        <input class="form-control" type="text" value="" id="postalcode" placeholder="Enter postal code" required>--%>
-<%--                    </div>--%>
                     <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                         <label for="country_slt" class="elp-form-label fields-font">
                             Country

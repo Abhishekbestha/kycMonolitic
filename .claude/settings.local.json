@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/21701/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

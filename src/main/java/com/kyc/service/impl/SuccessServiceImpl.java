@@ -73,23 +73,23 @@ public class SuccessServiceImpl {
         String workflowCode = (String) fetchWorkflowDetails.getOrDefault("code", "");
         if(workflowCode.equalsIgnoreCase("h38ah1o1")){
             CommonSql.updateKycStatus(kycId, 7, ipAddress); // Update to "Pending for CA Approval" status
-            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 7, "Pending for CA Approval", ipAddress);
+//            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 7, "Pending for CA Approval", ipAddress);
         } else if (workflowCode.equalsIgnoreCase("d90re4s1")) {
             CommonSql.updateKycStatus(kycId, 15, ipAddress); // Update to "Pending for Legal L1 Approval" status
-            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 15, "Pending for Legal L1 Approval", ipAddress);
+//            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 15, "Pending for Legal L1 Approval", ipAddress);
         } else if (workflowCode.equalsIgnoreCase("688fcb77")) {
             CommonSql.updateKycStatus(kycId, 3, ipAddress); // Update to "Pending For Authorised Signatory Approval" status
-            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 3, "Pending For Authorised Signatory Approval", ipAddress);
+//            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 3, "Pending For Authorised Signatory Approval", ipAddress);
         } else if (workflowCode.equalsIgnoreCase("2fdfga1c")) {
             Map<String, Object> fetchSubscriberDetails = CommonSql.fetchSubscriberDetails(subscriberId);
             String mobileNoFromDb = (String) fetchSubscriberDetails.getOrDefault("mobile", "");
             boolean checkApplicant = CommonSql.validateApplicantIsAuthSig(mobileNoFromDb, orgId);
             if(checkApplicant){
                 CommonSql.updateKycStatus(kycId, 3, ipAddress); // Update to "Pending For Authorised Signatory Approval" status
-                SubscriberSql.updateSubscriberKycStatusHistory(kycId, 3, "Pending For Authorised Signatory Approval", ipAddress);
+//                SubscriberSql.updateSubscriberKycStatusHistory(kycId, 3, "Pending For Authorised Signatory Approval", ipAddress);
             } else {
                 CommonSql.updateKycStatus(kycId, 7, ipAddress); // Update to "Pending for CA Approval" status
-                SubscriberSql.updateSubscriberKycStatusHistory(kycId, 7, "Pending for CA Approval", ipAddress);
+//                SubscriberSql.updateSubscriberKycStatusHistory(kycId, 7, "Pending for CA Approval", ipAddress);
             }
         }
         String CallBackURL = fetchTxnConfig.get("callback_url") == null ? "" : (String) fetchTxnConfig.get("callback_url");
@@ -105,7 +105,7 @@ public class SuccessServiceImpl {
         String redirectionUrl = fetchTxnConfig.get("redirect_url") == null ? "" : (String) fetchTxnConfig.get("redirect_url");
         response.setStatus(true);
         response.setMessage(redirectionUrl);
-        additionalDetails.put("txnToShare", CodecUtils.AESencrypt(txn, MassProperties.getConfigurations().getAES_KEY()));
+        additionalDetails.put("txnToShare", CodecUtils.AesEncrypt(txn, MassProperties.getConfigurations().getAES_KEY()));
         response.getDetails().setAdditionalDetails(additionalDetails);
 
         Map<String, Object> fetchSubscriberDetails = CommonSql.fetchSubscriberDetails(subscriberId);
