@@ -627,5 +627,6 @@
 
 </body>
 <input type="hidden" id="txn">
+<input type="hidden" id="currentEncId">
 <script src="${pageContext.request.contextPath}/js/track-status/track-application.js"></script>
 </html>

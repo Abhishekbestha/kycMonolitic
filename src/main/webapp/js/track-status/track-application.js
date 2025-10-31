@@ -151,13 +151,12 @@ function getColorClass(statusClass) {
 }
 
 // Global variables
-let currentEncId = null;
 let currentApplicationData = null;
 let recordedVideoBlob = null;
 
 function viewApplicationDetails(encId) {
-    // Store encId globally for reupload functionality
-    currentEncId = encId;
+    // Store encId in hidden input for reupload functionality
+    $('#currentEncId').val(encId);
 
     const details = {};
     details.txn = '';
@@ -179,7 +178,7 @@ function viewApplicationDetails(encId) {
             }
 
             const data = response?.details?.additionalDetails;
-            currentEncId = data.encId;
+            // $('#currentEncId').val(data.encId);
             // Store application data globally for modal access
             currentApplicationData = data;
 
@@ -781,7 +780,8 @@ function handleMultipleDocumentReupload() {
     // Create FormData for multiple file upload
     const formData = new FormData();
 
-    // Add encId from global variable
+    // Add encId from hidden input
+    const currentEncId = $('#currentEncId').val();
     if (currentEncId) {
         formData.append('encId', currentEncId);
     } else {
@@ -892,7 +892,7 @@ function handleVideoReupload() {
     // Create FormData for multipart upload
     const formData = new FormData();
     formData.append("file", recordedVideoBlob, "video.mp4"); // file param expected by controller
-    formData.append("encId", currentEncId); // other field required
+    formData.append("encId", $('#currentEncId').val()); // other field required
 
     $.ajax({
         url: 'web/reuploadVideoRecording',
@@ -1108,7 +1108,7 @@ function loadVideoOtpData() {
         type: "POST",
         headers: { "Authorization": $('#txn').val() },
         contentType: "application/json",
-        data: JSON.stringify({ "encId": currentEncId }),
+        data: JSON.stringify({ "encId": $('#currentEncId').val() }),
         dataType: "json",
         success: function (response) {
             if (response.status) {
@@ -1190,7 +1190,7 @@ $("#continueKYCBtn").off('click').on("click", function (e) {
 function continueKYC() {
     const details = {};
     details.txn = '';
-    details.encId = currentEncId;
+    details.encId = $('#currentEncId').val();
     $.ajax({
         url: 'web/continueKyc',
         type: 'POST',
@@ -1243,7 +1243,7 @@ $("#logout").off('click').on("click", function (e) {
 function logout() {
     const details = {};
     details.txn = '';
-    details.encId = currentEncId;
+    details.encId = $('#currentEncId').val();
     $.ajax({
         url: 'web/logout',
         type: 'POST',
