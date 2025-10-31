@@ -97,7 +97,7 @@
         <div class="container-fluid container-xxxl">
             <div class="row">
                 <div class="col-12 d-flex justify-content-between align-items-center">
-                    <a href="" class="text-decoration-underline font-medium fs-7">Back</a>
+                    <a href="org-auth-signatory-pin-generation" class="text-decoration-underline font-medium fs-7">Back</a>
                     <div class="d-flex align-items-center gap-2">
                         <a class="btn btn-primary px-4 fs-7" id="proceedInfo">Next</a>
                     </div>

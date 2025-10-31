@@ -107,18 +107,27 @@ function Validate_AppInfo() {
         return false;
     }
     if (dateOfBirth.length !== 10) {
-        toastrmessg("error", "Date of Birth must be in DD-MM-YYYY format");
+        toastrmessg("error", "Invalid date");
         return false;
     }
     var dobRegex = /^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[012])-(19[0-9]{2}|20[0-9]{2})$/;
     if (!dobRegex.test(dateOfBirth)) {
-        toastrmessg("error", "Date of Birth must be in DD-MM-YYYY format");
+        toastrmessg("error", "Invalid date");
+        return false;
+    }
+
+    // Check if date is valid
+    var dobParts = dateOfBirth.split('-');
+    var day = parseInt(dobParts[0]);
+    var month = parseInt(dobParts[1]) - 1;
+    var year = parseInt(dobParts[2]);
+    var dobDate = new Date(year, month, day);
+    if (dobDate.getFullYear() !== year || dobDate.getMonth() !== month || dobDate.getDate() !== day) {
+        toastrmessg("error", "Invalid date");
         return false;
     }
 
     // Check if date is not in the future
-    var dobParts = dateOfBirth.split('-');
-    var dobDate = new Date(dobParts[2], dobParts[1] - 1, dobParts[0]); // year, month (0-indexed), day
     var today = new Date();
     today.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
 

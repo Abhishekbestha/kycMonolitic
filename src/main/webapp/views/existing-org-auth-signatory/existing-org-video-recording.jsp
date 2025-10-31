@@ -180,7 +180,7 @@
         <div class="container-fluid container-xxxl">
             <div class="row">
                 <div class="col-12 d-flex justify-content-between align-items-center">
-                    <a id="btnBack_5VideoRecording" href="" class="text-decoration-underline font-medium fs-7">Back</a>
+                    <a id="btnBack_5VideoRecording" href="existing-org-auth-sig-proof-docs" class="text-decoration-underline font-medium fs-7">Back</a>
                     <div class="d-flex align-items-center gap-2">
                         <a class="btn btn-primary fs-7 px-4" id="btnContinue_5VideoRecording">Next</a>
                     </div>

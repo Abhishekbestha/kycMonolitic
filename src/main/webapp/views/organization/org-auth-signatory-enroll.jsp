@@ -140,11 +140,11 @@
                         Date of Birth
                         <span class="text-danger">*</span>
                     </label>
-                    <div class="position-relative">
-                        <input id="txtDateOfBirth_1" type="text" class="form-control hasDatepicker"
-                               placeholder="DD/MM/YYYY" required="">
-                        <i class="fa-solid fa-calendar position-absolute top-50 end-0 translate-middle-y me-2"></i>
-                    </div>
+                     <div class="position-relative">
+                         <input id="txtDateOfBirth_1" type="text" class="form-control"
+                                placeholder="DD/MM/YYYY" required>
+                         <i class="fa-solid fa-calendar position-absolute top-50 end-0 translate-middle-y me-2"></i>
+                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                     <label for="nic_number" class="elp-form-label">
@@ -526,7 +526,7 @@
         <div class="container-fluid container-xxxl">
             <div class="row">
                 <div class="col-12 d-flex justify-content-between align-items-center">
-                    <a href="" class="text-decoration-underline font-medium fs-7">Back</a>
+                    <a href="org-terms-conditions" class="text-decoration-underline font-medium fs-7">Back</a>
                     <div class="d-flex align-items-center gap-2">
                         <a class="btn btn-primary px-4 fs-7" id="btn_proceed_org_auth_enroll">Next</a>
                     </div>
