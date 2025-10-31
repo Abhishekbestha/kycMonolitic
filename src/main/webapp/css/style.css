@@ -921,8 +921,11 @@ html .ui-button.ui-state-disabled:active {
 }
 
 .timeline-number {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
+    left: 0;
+    top: 5px;
+    z-index: 2;
 }
 
 .elp-video-placeholder {
@@ -1077,18 +1080,18 @@ textarea.form-control::placeholder {
     z-index: 1;
 }
 
-.timeline-number {
-    position: relative;
-    z-index: 2;
-    width: 30px;
-    height: 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    font-weight: 600;
-    margin: 0 auto;
-}
+/*.timeline-number {*/
+/*    position: relative;*/
+/*    z-index: 2;*/
+/*    width: 30px;*/
+/*    height: 30px;*/
+/*    display: flex;*/
+/*    align-items: center;*/
+/*    justify-content: center;*/
+/*    border-radius: 50%;*/
+/*    font-weight: 600;*/
+/*    margin: 0 auto;*/
+/*}*/
 
 .timeline-card {
     background: #fff;

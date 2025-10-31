@@ -2,6 +2,38 @@
 let kycAccountsData = [];
 const kycAccountsPerPage = 10;
 
+// Load application counts on page load
+function loadApplicationCounts() {
+    const details = {};
+    details.txn = '';
+
+    $.ajax({
+        url: 'web/getApplicationCounts',
+        type: 'POST',
+        dataType: 'json',
+        headers: { "Authorization": $('#txn').val() },
+        data: JSON.stringify(details),
+        contentType: 'application/json',
+        success: function (response) {
+            if (response.status) {
+                const counts = response?.details?.additionalDetails;
+
+                // Update Active Applications counts
+                $('#activeKycCount').text(counts.activeKycCount || 0);
+                $('#activePlansCount').text(counts.activePlansCount || 0);
+
+                // Update Historical Applications counts
+                $('#historicalKycCount').text(counts.historicalKycCount || 0);
+                $('#historicalPlansCount').text(counts.historicalPlansCount || 0);
+            }
+        },
+        error: function () {
+            console.error("Failed to load application counts.");
+            // Keep default 0 values on error
+        }
+    });
+}
+
 function loadKycAccountsList() {
     const details = {};
     details.txn = '';
@@ -93,23 +125,26 @@ function renderKycAccountsPage(pageNumber) {
 function getColorClass(statusClass) {
     const status = statusClass.toLowerCase();
 
-    if (status.includes("approved")) {
+    if (status.toLowerCase().includes("approved")) {
         return 'bg-success border border-success border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
-    if (status.includes("completed")) {
+    if (status.toLowerCase().includes("completed")) {
         return 'bg-success border border-success border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
-    if (status.includes("pending")) {
+    if (status.toLowerCase().includes("pending")) {
         return 'bg-warning text-dark border border-warning border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
-    if (status.includes("rejected")) {
+    if (status.toLowerCase().includes("rejected")) {
         return 'bg-danger border border-danger border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
-    if (status.includes("discrepancy")) {
+    if (status.toLowerCase().includes("discrepancy")) {
         return 'bg-warning text-dark border border-warning border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
-    if (status.includes("cancelled")) {
+    if (status.toLowerCase().includes("cancelled")) {
         return 'bg-danger border border-secondary border-opacity-25 fs-9 font-semibold py-6px px-12px';
+    }
+    if (status.toLowerCase().includes("expired")) {
+        return 'bg-danger border border-danger border-opacity-25 fs-9 font-semibold py-6px px-12px';
     }
 
     return 'bg-secondary border border-secondary border-opacity-25 fs-9 font-semibold py-6px px-12px';
@@ -231,7 +266,7 @@ function viewApplicationDetails(encId) {
                     const reuploadType = item.title.includes('Document') ? 'document' : 'video';
                     const buttonLabel = reuploadType === 'video' ? 'Redo Video' : 'Reupload';
                     actionButtons += `
-            <button class="border-0 bg-transparent font-medium elp-text-primary ps-3 ms-3 border-start border-secondary" 
+            <button class="border-0 bg-transparent font-medium elp-text-primary ps-2 border-start border-secondary" 
                     onclick="showReuploadModal('${reuploadType}', currentApplicationData)">
                 <i class="fa-solid fa-upload me-1"></i>${buttonLabel}
             </button>`;
@@ -259,8 +294,7 @@ function viewApplicationDetails(encId) {
                 // Build modern timeline card (same as approval section)
                 timelineHtml += `
         <div class="timeline-item mb-3 position-relative">
-            <div class="timeline-number ${colorClass} rounded-circle d-flex align-items-center justify-content-center fw-semibold position-absolute" 
-                 style="width: 30px; height: 30px; left: 0; top: 10px; z-index: 2;">
+            <div class="timeline-number ${colorClass} rounded-circle d-flex align-items-center justify-content-center fw-semibold position-absolute" >
                 ${idx + 1}
             </div>
             
@@ -270,7 +304,7 @@ function viewApplicationDetails(encId) {
                     <small class="text-muted">${item?.details ? item.details : ""}</small>
                 </div>
                 <div class="timeline-status">
-                    <span class="badge ${getColorClass(item.status)} py-1 px-2 rounded-3">
+                    <span class="badge ${getColorClass(item.status)} py-1 px-2 rounded-3 me-1">
                         ${item.status}
                     </span>
                     ${actionButtons}
@@ -305,7 +339,7 @@ function viewApplicationDetails(encId) {
                 approvalHtml += `
         <div class="timeline-item mb-3 position-relative">
             <div class="timeline-number ${colorClass} rounded-circle d-flex align-items-center justify-content-center fw-semibold position-absolute" 
-                 style="width: 30px; height: 30px; left: 0; top: 10px; z-index: 2;">
+                >
                 ${idx + 1}
             </div>
             
@@ -325,6 +359,10 @@ function viewApplicationDetails(encId) {
             });
 
             $('#approvalHtmlContent.timeline').html(approvalHtml);
+
+            // Automatically switch to Current Application tab
+            const currentTab = new bootstrap.Tab(document.getElementById('current-tab'));
+            currentTab.show();
         },
         error: function () {
             alert('Failed to load application details.');
@@ -333,7 +371,7 @@ function viewApplicationDetails(encId) {
 }
 
 function updateProgressBar(progressPercentage) {
-    const progressBar = $('#current .progress-bar');
+    const progressBar = $('#current-tab .progress-bar');
     const overlay = $('#progress-percentage-overlay');
 
     // Clamp the percentage (avoid going beyond 0–100)
@@ -366,6 +404,9 @@ function updateProgressBar(progressPercentage) {
 }
 
 $(document).ready(function () {
+    // Load application counts on page load
+    loadApplicationCounts();
+
     viewApplicationDetails();
     // Tooltip for Reject Application Info
     const resetInfoBtn = new bootstrap.Tooltip(document.getElementById('btnRecheck'), {
@@ -382,10 +423,16 @@ $(document).ready(function () {
         customClass: 'custom-tooltip'
     });
 
-    // Load plans list when "Plans Info" tab is clicked
+    // Load plans list when "Active Applications" tab is clicked
     $('#active-tab').off('click').on('click', function () {
         loadKycAccountsList();
         loadPlansList();
+    });
+
+    // Load historical data when "Historical Applications" tab is clicked
+    $('#historical-tab').off('click').on('click', function () {
+        loadHistoricalKycAccountsList();
+        loadHistoricalPlansList();
     });
 });
 
@@ -1342,4 +1389,204 @@ function getPaymentStatusClass(status) {
     }
 
     return 'bg-secondary';
+}
+
+// Historical Plans functionality
+let historicalPlansData = [];
+const historicalPlansPerPage = 10;
+
+function loadHistoricalPlansList() {
+    const details = {};
+    details.txn = '';
+
+    $.ajax({
+        url: 'web/loadHistoricalPlansList',
+        type: 'POST',
+        dataType: 'json',
+        headers: { "Authorization": $('#txn').val() },
+        data: JSON.stringify(details),
+        contentType: 'application/json',
+        success: function (response) {
+            if (response.status && Array.isArray(response?.details?.additionalDetails?.historicalPlansList) && response.details.additionalDetails.historicalPlansList.length > 0) {
+                // Data exists - show table and hide "No plans" message
+                $('#noHistoricalPlan').hide();
+                $('#historicalPlan').removeClass('display-none').show();
+
+                // Store data globally
+                historicalPlansData = response.details.additionalDetails.historicalPlansList;
+
+                // Initialize pagination
+                initHistoricalPlansPagination();
+            } else {
+                // No data - keep showing "No plans" message and hide table
+                $('#historicalPlan').addClass('display-none').hide();
+                $('#historicalPlansPagination').hide();
+                $('#noHistoricalPlan').show();
+            }
+        },
+        error: function () {
+            toastrmessg("error", "Failed to load historical plans list.");
+            // On error, keep showing "No plans" message
+            $('#historicalPlan').addClass('display-none').hide();
+            $('#historicalPlansPagination').hide();
+            $('#noHistoricalPlan').show();
+        }
+    });
+}
+
+function initHistoricalPlansPagination() {
+    const totalPages = Math.ceil(historicalPlansData.length / historicalPlansPerPage);
+
+    if (totalPages <= 1) {
+        // No pagination needed
+        renderHistoricalPlansPage(1);
+        $('#historicalPlansPagination').hide();
+        return;
+    }
+
+    $('#historicalPlansPagination').show();
+    $('#historicalPlansPagination').pagination({
+        items: historicalPlansData.length,
+        itemsOnPage: historicalPlansPerPage,
+        cssStyle: 'light-theme',
+        displayedPages: 3,
+        edges: 1,
+        prevText: '&laquo;',
+        nextText: '&raquo;',
+        ellipsePageSet: true,
+        onPageClick: function(pageNumber) {
+            renderHistoricalPlansPage(pageNumber);
+        }
+    });
+
+    // Render first page
+    renderHistoricalPlansPage(1);
+}
+
+function renderHistoricalPlansPage(pageNumber) {
+    const tbody = $('#historicalPlansTableBody');
+    tbody.empty();
+
+    const startIndex = (pageNumber - 1) * historicalPlansPerPage;
+    const endIndex = Math.min(startIndex + historicalPlansPerPage, historicalPlansData.length);
+
+    for (let i = startIndex; i < endIndex; i++) {
+        const plan = historicalPlansData[i];
+        const row = `
+            <tr>
+                <td>${plan.application_no || '-'}</td>
+                <td>${plan.plan_description || '-'}</td>
+                <td>${plan.kyc_type || '-'}</td>
+                <td>${plan.organization_name || '-'}</td>
+                <td>
+                    <span class="badge ${getPaymentStatusClass(plan.payment_status)}">
+                        ${plan.payment_status || 'Unknown'}
+                    </span>
+                </td>
+                <td>${plan.valid_from || '-'}</td>
+                <td>${plan.valid_to || '-'}</td>
+            </tr>
+        `;
+        tbody.append(row);
+    }
+}
+
+// Historical KYC Accounts functionality
+let historicalKycAccountsData = [];
+const historicalKycAccountsPerPage = 10;
+
+function loadHistoricalKycAccountsList() {
+    const details = {};
+    details.txn = '';
+
+    $.ajax({
+        url: 'web/loadHistoricalKycAccountsList',
+        type: 'POST',
+        dataType: 'json',
+        headers: { "Authorization": $('#txn').val() },
+        data: JSON.stringify(details),
+        contentType: 'application/json',
+        success: function (response) {
+            if (response.status && Array.isArray(response?.details?.additionalDetails?.infoList) && response.details.additionalDetails.infoList.length > 0) {
+                // Data exists - show table and hide "No accounts" message
+                $('#noHistoricalAccounts').hide();
+                $('#historicalAccountsTable').removeClass('display-none').show();
+
+                // Store data globally
+                historicalKycAccountsData = response.details.additionalDetails.infoList;
+
+                // Initialize pagination
+                initHistoricalKycAccountsPagination();
+            } else {
+                // No data - keep showing "No accounts" message and hide table
+                $('#historicalAccountsTable').addClass('display-none').hide();
+                $('#historicalAccountsPagination').hide();
+                $('#noHistoricalAccounts').show();
+            }
+        },
+        error: function () {
+            toastrmessg("error", "Failed to load historical KYC accounts.");
+            // On error, keep showing "No accounts" message
+            $('#historicalAccountsTable').addClass('display-none').hide();
+            $('#historicalAccountsPagination').hide();
+            $('#noHistoricalAccounts').show();
+        }
+    });
+}
+
+function initHistoricalKycAccountsPagination() {
+    const totalPages = Math.ceil(historicalKycAccountsData.length / historicalKycAccountsPerPage);
+
+    if (totalPages <= 1) {
+        // No pagination needed
+        renderHistoricalKycAccountsPage(1);
+        $('#historicalAccountsPagination').hide();
+        return;
+    }
+
+    $('#historicalAccountsPagination').show();
+    $('#historicalAccountsPagination').pagination({
+        items: historicalKycAccountsData.length,
+        itemsOnPage: historicalKycAccountsPerPage,
+        cssStyle: 'light-theme',
+        displayedPages: 3,
+        edges: 1,
+        prevText: '&laquo;',
+        nextText: '&raquo;',
+        ellipsePageSet: true,
+        onPageClick: function(pageNumber) {
+            renderHistoricalKycAccountsPage(pageNumber);
+        }
+    });
+
+    // Render first page
+    renderHistoricalKycAccountsPage(1);
+}
+
+function renderHistoricalKycAccountsPage(pageNumber) {
+    const tbody = $('#historicalAccountsTableBody');
+    tbody.empty();
+
+    const startIndex = (pageNumber - 1) * historicalKycAccountsPerPage;
+    const endIndex = Math.min(startIndex + historicalKycAccountsPerPage, historicalKycAccountsData.length);
+
+    for (let i = startIndex; i < endIndex; i++) {
+        const item = historicalKycAccountsData[i];
+        const row = `
+            <tr>
+                <td>${item.application_no || '-'}</td>
+                <td>${item.kyc_type || '-'}</td>
+                <td>${item.role || '-'}</td>
+                <td>${item.organization_name || '-'}</td>
+                <td><span class="badge ${getColorClass(item.statusname)} py-6px px-12px rounded-3 fs-9 font-semibold elp-box-shadow test2">${item.statusname || '-'}</span></td>
+                <td>${item.created_date || '-'}</td>
+                <td>${item.kyc_expiry_date || '-'}</td>
+                <td>
+                    <a href="#" class="border-0 bg-transparent font-medium elp-text-primary" data-encid="${item.encId}" onclick="viewApplicationDetails('${item.encId}')">
+                    View Details </a>
+                </td>
+            </tr>
+        `;
+        tbody.append(row);
+    }
 }

@@ -25,7 +25,7 @@ public class TrackApplicationControllers {
 
     @RequestMapping(value = "loadTrackApplicationList", method = {RequestMethod.POST})
     public ResponseEntity<?> loadTrackApplicationList(@RequestAttribute("Authorization") String txn, @RequestAttribute("mobileNumber") String mobileNumber, HttpServletRequest httpServletRequest) {
-        return TrackApplicationImpl.getApplicantList(txn, mobileNumber, httpServletRequest, log);
+        return TrackApplicationImpl.getApplicantActiveList(txn, mobileNumber, httpServletRequest, log);
     }
 
     @RequestMapping(value = "getTrackApplicantInfo", method = {RequestMethod.POST})
@@ -78,7 +78,22 @@ public class TrackApplicationControllers {
     }
 
     @RequestMapping(value = "loadPlansList", method = {RequestMethod.POST})
-    public ResponseEntity<?> loadPlansList(@RequestAttribute("Authorization") String txn, @RequestAttribute("mobileNumber") String mobileNumber, HttpServletRequest httpServletRequest) {
-        return TrackApplicationImpl.getPlansList(txn, mobileNumber, httpServletRequest, log);
+    public ResponseEntity<?> loadActivePlansList(@RequestAttribute("Authorization") String txn, @RequestAttribute("mobileNumber") String mobileNumber, HttpServletRequest httpServletRequest) {
+        return TrackApplicationImpl.getActivePlansList(txn, mobileNumber, httpServletRequest, log);
+    }
+
+    @RequestMapping(value = "loadHistoricalPlansList", method = {RequestMethod.POST})
+    public ResponseEntity<?> loadHistoricalPlansList(@RequestAttribute("Authorization") String txn, @RequestAttribute("mobileNumber") String mobileNumber, HttpServletRequest httpServletRequest) {
+        return TrackApplicationImpl.getHistoricalPlansList(txn, mobileNumber, httpServletRequest, log);
+    }
+
+    @RequestMapping(value = "loadHistoricalKycAccountsList", method = {RequestMethod.POST})
+    public ResponseEntity<?> loadHistoricalKycAccountsList(@RequestAttribute("Authorization") String txn, @RequestAttribute("mobileNumber") String mobileNumber, HttpServletRequest httpServletRequest) {
+        return TrackApplicationImpl.getHistoricalKycAccountsList(txn, mobileNumber, httpServletRequest, log);
+    }
+
+    @RequestMapping(value = "getApplicationCounts", method = {RequestMethod.POST})
+    public ResponseEntity<?> getApplicationCounts(@RequestAttribute("Authorization") String txn, @RequestAttribute("mobileNumber") String mobileNumber, HttpServletRequest httpServletRequest) {
+        return TrackApplicationImpl.getApplicationCounts(txn, mobileNumber, httpServletRequest, log);
     }
 }

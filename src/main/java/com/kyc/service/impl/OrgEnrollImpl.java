@@ -216,7 +216,7 @@ public class OrgEnrollImpl {
             input.put("br_number", orgBrNumber);
             input.put("incorporation_date", LocalDate.now());
             input.put("is_active", true);
-            input.put("status", 0);
+            input.put("status", 1);
             input.put("created_ip", ipAddress);
 
             Map<String, Object> res = OrganizationSql.saveOrganization(input);

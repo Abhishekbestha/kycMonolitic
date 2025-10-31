@@ -25,7 +25,7 @@ import java.util.Map;
 
 public class TrackApplicationImpl {
 
-    public static ResponseEntity<?> getApplicantList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getApplicantActiveList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -45,7 +45,7 @@ public class TrackApplicationImpl {
                 response.setMessage("Invalid session.");
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
-            List<Map<String, String>> applicantDetails = TrackApplicationSql.fetchTrackKycRecordsList(mobileNumber);
+            List<Map<String, String>> applicantDetails = TrackApplicationSql.fetchKycActiveRecordsList(mobileNumber);
 
             additionalDetails.put("infoList", applicantDetails);
             response.getDetails().setAdditionalDetails(additionalDetails);
@@ -861,7 +861,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getPlansList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getActivePlansList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -881,7 +881,7 @@ public class TrackApplicationImpl {
                 response.setMessage("Invalid session.");
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
-            List<Map<String, String>> applicantDetails = TrackApplicationSql.getPlansList(mobileNumber);
+            List<Map<String, String>> applicantDetails = TrackApplicationSql.getActivePlansList(mobileNumber);
 
             additionalDetails.put("plansList", applicantDetails);
             response.getDetails().setAdditionalDetails(additionalDetails);
@@ -891,6 +891,117 @@ public class TrackApplicationImpl {
             response.setErrorCode("ERR-037");
             response.setMessage("Contact Admin Support");
             log.error("getApplicantList", kycId, e);
+        }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
+    public static ResponseEntity<?> getHistoricalPlansList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+        int kycId = 0;
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        Map<String, Object> additionalDetails = new HashMap<>();
+        try {
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
+
+            if (mobileNumber.isBlank()) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            List<Map<String, String>> historicalPlans = TrackApplicationSql.getHistoricalPlansList(mobileNumber);
+
+            additionalDetails.put("historicalPlansList", historicalPlans);
+            response.getDetails().setAdditionalDetails(additionalDetails);
+            response.setStatus(true);
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-038");
+            response.setMessage("Contact Admin Support");
+            log.error("getHistoricalPlansList", kycId, e);
+        }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
+    public static ResponseEntity<?> getHistoricalKycAccountsList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+        int kycId = 0;
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        Map<String, Object> additionalDetails = new HashMap<>();
+        try {
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
+
+            if (mobileNumber.isBlank()) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            List<Map<String, String>> historicalKycAccounts = TrackApplicationSql.fetchKycHistoricalRecordsList(mobileNumber);
+
+            additionalDetails.put("infoList", historicalKycAccounts);
+            response.getDetails().setAdditionalDetails(additionalDetails);
+            response.setStatus(true);
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-039");
+            response.setMessage("Contact Admin Support");
+            log.error("getHistoricalKycAccountsList", kycId, e);
+        }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
+    public static ResponseEntity<?> getApplicationCounts(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+        int kycId = 0;
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        Map<String, Object> additionalDetails = new HashMap<>();
+        try {
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
+
+            if (mobileNumber.isBlank()) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+
+            // Get all counts
+            int activeKycCount = TrackApplicationSql.getActiveKycCountByMobile(mobileNumber);
+            int activePlansCount = TrackApplicationSql.getActivePlansCountByMobile(mobileNumber);
+            int historicalKycCount = TrackApplicationSql.getHistoricalKycCountByMobile(mobileNumber);
+            int historicalPlansCount = TrackApplicationSql.getHistoricalPlansCountByMobile(mobileNumber);
+
+            additionalDetails.put("activeKycCount", activeKycCount);
+            additionalDetails.put("activePlansCount", activePlansCount);
+            additionalDetails.put("historicalKycCount", historicalKycCount);
+            additionalDetails.put("historicalPlansCount", historicalPlansCount);
+
+            response.getDetails().setAdditionalDetails(additionalDetails);
+            response.setStatus(true);
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-040");
+            response.setMessage("Contact Admin Support");
+            log.error("getApplicationCounts", kycId, e);
         }
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }

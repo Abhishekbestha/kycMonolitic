@@ -360,6 +360,7 @@ public class OtpTriggerServiceImpl {
             response.setMessage("Email verified.");
             additionalDetails.put("email", emailId);
             response.getDetails().setAdditionalDetails(additionalDetails);
+            subscriberId = CommonSql.getSubscriberIdByKycId(kycId);
             SubscriberSql.updateSubscriberDetails(subscriberId, "email", emailId);
             CommonSql.setKycJson(kycId, gson.toJson(internalJson));
         } catch (Exception e) {

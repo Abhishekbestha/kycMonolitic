@@ -79,7 +79,7 @@
                 <div class="d-block mt-4 w-100">
                     <div class="progress position-relative" style="height: 15px; border-radius: 5px;">
                         <div class="progress-bar rounded-3"
-                             style="width:25%" role="progressbar"
+                             style="width:0%" role="progressbar"
                              aria-valuenow="0"
                              aria-valuemin="0"
                              aria-valuemax="100">
@@ -100,12 +100,12 @@
                     <div class="fw-semibold text-center elp-text-primary mb-2">Active Applications</div>
                     <div class="d-flex justify-content-around align-items-center">
                         <div>
-                            <div class="h5 mb-0 text-primary">9</div>
-                            <small class="text-muted">DSC</small>
+                            <div class="h5 mb-0 text-primary" id="activeKycCount">0</div>
+                            <small class="text-muted">KYC</small>
                         </div>
                         <div class="mx-3 divider-line"></div>
                         <div>
-                            <div class="h5 mb-0 text-primary">0</div>
+                            <div class="h5 mb-0 text-primary" id="activePlansCount">0</div>
                             <small class="text-muted">eSign</small>
                         </div>
                     </div>
@@ -119,14 +119,14 @@
                 <%-- <span
                     class="elp-nav-border d-block fs-6 font-medium elp-text-primary mb-2 pb-2 mt-1">--%>
                     <div class="fw-semibold text-center elp-text-primary mb-2">Historical Applications</div>
-                    <div class="d-flex justify-content-around">
+                    <div class="d-flex justify-content-around align-items-center">
                         <div>
-                            <div class="h5 mb-0 text-primary">9</div>
-                            <small class="text-muted">DSC</small>
+                            <div class="h5 mb-0 text-primary" id="historicalKycCount">0</div>
+                            <small class="text-muted">KYC</small>
                         </div>
                         <div class="mx-3 divider-line" ></div>
                         <div>
-                            <div class="h5 mb-0 text-primary">0</div>
+                            <div class="h5 mb-0 text-primary" id="historicalPlansCount">0</div>
                             <small class="text-muted">eSign</small>
                         </div>
                     </div>
@@ -252,7 +252,7 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-12 col-md-6 kycInfo mb-4" id="RefundDiv">
+                    <div class="col-12 col-md-7 kycInfo mb-4" id="RefundDiv">
                         <div class="border elp-rounded-base">
                             <div class="border-bottom elp-border-primary px-12px py-3">
                                 <div class="row align-items-center">
@@ -300,7 +300,7 @@
                         </div>
                     </div>
 
-                    <div class="col-12 col-md-6 kycInfo mb-4">
+                    <div class="col-12 col-md-5 kycInfo mb-4">
                         <div class="border elp-rounded-base">
                             <div class="border-bottom elp-border-primary px-12px py-3">
                                 <div class="row align-items-center">
@@ -406,24 +406,26 @@
             </div>
             <div class="table-responsive elp-border elp-rounded-base elp-box-shadow mb-3"
                  id="applicant-historical-list-div">
-
-                <table class="table mb-0">
+                <p id="noHistoricalAccounts" class="p-2 mb-0">No Historical KYC Accounts Found</p>
+                <table id="historicalAccountsTable" class="table mb-0 display-none">
                     <thead>
                     <tr>
                         <th>Application No</th>
                         <th>KYC Type</th>
-                        <th>User Role</th>
-                        <th>Organization</th>
+                        <th>Role</th>
+                        <th>Organization Name</th>
                         <th>Status</th>
-                        <th>Valid From</th>
-                        <th>Valid Till</th>
-                        <th>Action</th>
+                        <th>Created Date</th>
+                        <th>Expiry Date</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
-                    <tbody id="applicationHistoricalTableBody"></tbody>
+                    <tbody id="historicalAccountsTableBody">
+                    <!-- Data will be populated dynamically via JavaScript -->
+                    </tbody>
                 </table>
-                <div class="d-flex justify-content-center py-3">
-                    <div id="kycAccountsHistoricalPagination"></div>
+                <div class="d-flex justify-content-end align-items-center p-2">
+                    <div id="historicalAccountsPagination" class="pb-0"></div>
                 </div>
             </div>
             <div class="border-bottom elp-border-primary py-12px mb-12px">
@@ -444,9 +446,13 @@
                         <th>Valid To</th>
                     </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="historicalPlansTableBody">
+                    <!-- Data will be populated dynamically via JavaScript -->
                     </tbody>
                 </table>
+                <div class="d-flex justify-content-end align-items-center p-2">
+                    <div id="historicalPlansPagination" class="pb-0"></div>
+                </div>
             </div>
         </div>
 

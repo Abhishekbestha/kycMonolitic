@@ -13,7 +13,6 @@ function dynamicSigningSectionHt() {
     $(".signing-section").css("min-height", windowHt - (HeaderHt + StepsHt + FooterHt + 2));
 }
 
-//Loading Hide
 $.loadingBlockHide = function () {
     $('div#loading_block').remove();
 };
@@ -229,8 +228,6 @@ function getValueOrDash(value) {
     return value && value.trim() ? value : '-';
 }
 
-// Password Show or Hide Toggle
-
 function setupPasswordToggle(inputId, toggleId) {
     let input = $('#' + inputId);
     let toggleIcon = $('#' + toggleId);
@@ -287,10 +284,10 @@ function setupPasswordToggle(inputId, toggleId) {
 }
 
 function editEmail() {
-    $('#editEmailIcon').removeClass("d-none");
     const editIcon = document.getElementById('editEmailIcon');
-
-    editIcon.addEventListener('click', function () {
+    const newEditIcon = editIcon.cloneNode(true);
+    editIcon.parentNode.replaceChild(newEditIcon, editIcon);
+    newEditIcon.addEventListener('click', function () {
         // Find the current <p> or <input> dynamically every time
         const container = this.closest('.col-6.col-lg-7');
         const p = container.querySelector('#applicant_email');
@@ -300,33 +297,51 @@ function editEmail() {
             // Switch to input mode
             const currentText = p.textContent.trim();
             const newInput = document.createElement('input');
-            newInput.type = 'text';
+            newInput.type = 'email';
             newInput.value = currentText;
             newInput.className = 'form-control form-control-sm fs-8 p-2';
             newInput.id = 'emailInput';
+            newInput.placeholder = 'Enter email address';
             p.replaceWith(newInput);
+
+            // Focus on the input
+            newInput.focus();
 
             this.classList.remove('fa-edit', 'text-primary');
             this.classList.add('fa-save', 'text-success');
 
         } else if (this.classList.contains('fa-save')) {
+            // Validate email
+            const updatedText = input.value.trim();
+
+            if (!updatedText) {
+                toastrmessg('error', 'Email cannot be empty');
+                return;
+            }
+
+            // Basic email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(updatedText)) {
+                toastrmessg('error', 'Please enter a valid email address');
+                return;
+            }
+
             // Switch back to paragraph mode
-            const updatedText = input.value.trim() || 'N/A';
             const newP = document.createElement('p');
             newP.id = 'applicant_email';
             newP.className = 'text-muted mb-0';
             newP.textContent = updatedText;
             input.replaceWith(newP);
 
-            // ✅ Hide the icon after saving
-            this.classList.add('d-none');
+            this.classList.remove('fa-save', 'text-success');
+            this.classList.add('fa-edit', 'text-primary');
 
-            // ✅ Optional: Call AJAX updateEmail() here
+            // Call AJAX updateEmail() here
             updateEmail(updatedText);
+            $('#editEmailIcon').addClass('d-none').hide();
         }
     });
 }
-
 
 function preCheckEmailVerify(txnref) {
     $.ajax({
@@ -338,10 +353,12 @@ function preCheckEmailVerify(txnref) {
         dataType: "json",
         success: function (response) {
             if (response.status) {
-                if (!response?.details?.additionalDetails?.emailVerifyStatus) {
-                    $('#editEmailIcon').hide();
+                // emailVerifyStatus = true means email IS verified (cannot edit - hide icon)
+                // emailVerifyStatus = false means email is NOT verified (can edit - show icon)
+                if (response?.details?.additionalDetails?.emailVerifyStatus) {
+                    $('#editEmailIcon').addClass('d-none').hide();  // Email verified - hide icon
                 } else {
-                    $('#editEmailIcon').show();
+                    $('#editEmailIcon').removeClass('d-none').show();  // Email not verified - show icon
                 }
             }
         },
@@ -351,13 +368,14 @@ function preCheckEmailVerify(txnref) {
     });
 }
 
-function updateEmail() {
+function updateEmail(emailId) {
+    const txnref = getQueryParam('txnref');
     $.ajax({
         url: "web/updateEmail",
         type: "POST",
         headers: {"Authorization": $('#txn').val()},
         contentType: "application/json",
-        data: JSON.stringify({"emailId": $('#emailInput').val()}),
+        data: JSON.stringify({"emailId": emailId, "txnref": txnref}),
         dataType: "json",
         success: function (response) {
             if (response.status) {
@@ -368,6 +386,7 @@ function updateEmail() {
         },
         error: function (xhr, status, error) {
             console.error("Error:", error);
+            toastrmessg("error", "Failed to update email");
         }
     });
 }

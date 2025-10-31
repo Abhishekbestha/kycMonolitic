@@ -159,10 +159,12 @@ public class CommonImpl {
             boolean emailValidationRequired = (boolean) fetchTxnConfig.getOrDefault("email_validation_required", "");
 
             Map<String, Object> map = new HashMap<>();
+            // emailVerifyStatus = true means email is verified (cannot edit)
+            // emailVerifyStatus = false means email is NOT verified (can edit)
             if(emailValidationRequired && internalJson.getVerificationDetails().getEmail().getStatus() == 0){
-                map.put("emailVerifyStatus", true);
+                map.put("emailVerifyStatus", false);  // Email NOT verified - can edit
             } else {
-                map.put("emailVerifyStatus", false);
+                map.put("emailVerifyStatus", true);   // Email IS verified - cannot edit
             }
             response.setStatus(true);
             response.getDetails().setAdditionalDetails(map);

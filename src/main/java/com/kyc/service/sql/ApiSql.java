@@ -418,7 +418,7 @@ public class ApiSql {
     }
 
     public static boolean insertWebhookTxnRecord(String txnNumber, int kycId) {
-        String query = "INSERT INTO lankapay_kyc_qa.webhook_txn_records (txn_number, kyc_id, created_date) " +
+        String query = "INSERT INTO esign_webhook_transactions (txn_number, kyc_id, created_date) " +
                 "VALUES (?, ?, NOW())";
 
         try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
