@@ -1,4 +1,4 @@
-﻿const video = document.getElementById('videoCapture_5');
+const video = document.getElementById('videoCapture_5');
 const recodredVideo = document.getElementById('recordedVideo_5');
 const startRecordingButton = document.getElementById('startButton_5');
 const stopRecordingButton = document.getElementById('stopButton_5');
@@ -13,6 +13,7 @@ let recordedChunks = [];
 let countdownTime = 15;
 let videoblob;
 var base64data = "";
+var videoData = "";
 let encVideoCode = "";
 let videoOtp = "";
 
@@ -20,6 +21,30 @@ $(document).ready(function () {
     getlogos();
     prePopulateData();
     initialize();
+    // Disable Next button initially
+    $("#btnContinue_5VideoRecording").prop("disabled", true);
+});
+
+// Handle Record Again button click
+$("#recordAgainBtn").on('click', function() {
+    // Reset video data
+    videoData = "";
+    base64data = "";
+    videoblob = null;
+    vrStatus = false;
+
+    // Disable Next button when recording again
+    $("#btnContinue_5VideoRecording").prop("disabled", true);
+
+    // Hide recorded video and show live camera
+    $("#RecordedVideo_5").hide();
+    $("#CaptureVideo_5").show();
+    $("#recordAgainBtn").hide();
+
+    // Reset UI elements
+    $("#elp-videoInstructionHeading, #startButton_5").show();
+    $("#elp-videoInstructionCard").removeClass("top-5").addClass("translate-middle-y top-50");
+    $("#Block_5VideoRecording .screen-overlay").fadeIn();
 });
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -246,11 +271,10 @@ $("body").on('click', '#btnContinue_5VideoRecording', function () {
 });
 
 function videoRecording_Validate() {
-    if (base64data == "") {
+    // Check if video has been recorded
+    if (!videoData || videoData == "") {
         toastrmessg("error", "Click on Start Recording");
         return false;
-    } else {
-        return true;
     }
 
     // Validate video data format
@@ -361,6 +385,9 @@ $("body").on('click', '#playButton_5', function () {
 
 async function startRecording() {
     try {
+        // Disable Next button during recording
+        $("#btnContinue_5VideoRecording").prop("disabled", true);
+
         timermainBoxElement.style.display = 'block';
         timerBoxElement.style.display = 'block';
         $("#playButton_5, #startButton_5").hide();
@@ -384,6 +411,14 @@ async function startRecording() {
             videoblob = blob;
             const url = URL.createObjectURL(blob);
             recodredVideo.src = url;
+
+            // Convert blob to base64
+            var reader = new FileReader();
+            reader.readAsDataURL(videoblob);
+            reader.onloadend = function () {
+                videoData = reader.result;
+                base64data = videoData.split(',')[1]; // Get the base64 part after the comma
+            };
 
             recordedChunks = [];
             $("#playButton_5, #startButton_5").show();
@@ -436,6 +471,8 @@ function resetUIAfterFailure() {
     $("#CaptureVideo_5").hide();
     $(".CaptureVideo").hide();
     disableStartButton();
+    // Keep Next button disabled on failure
+    $("#btnContinue_5VideoRecording").prop("disabled", true);
     initialize(); // Re-check camera and enable if available
 }
 function stopStream(stream) {
@@ -475,15 +512,20 @@ function updateTimer(countdown) {
             startRecordingButton.disabled = false;
             vrStatus = true;
 
+            // Enable Next button after successful recording
+            $("#btnContinue_5VideoRecording").prop("disabled", false);
+
             // Reset messages to initial state
             $("#elp-videoInstructionTagline").removeClass("display-none");
             $("#elp-videoInstructionFront, #elp-videoInstructionBack").addClass("display-none");
 
             // Stop the camera stream
-            if (mediaRecorder.stream) {
-                const tracks = mediaRecorder.stream.getTracks();
-                tracks.forEach(track => track.stop());
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
             }
+            // Clear the video element source
+            video.srcObject = null;
         }
 
         // Update timer display
