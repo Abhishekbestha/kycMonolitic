@@ -210,6 +210,7 @@ function Validate_AppInfo() {
             toastrmessg("error", "Address Line 2 must not exceed 500 characters");
             return false;
         }
+        var addressRegex = /^[a-zA-Z0-9][a-zA-Z0-9\s,.'-/#()]*[a-zA-Z0-9]$/;
         if (!addressRegex.test(addressLine2)) {
             toastrmessg("error", "Address Line 2 must contain only alphanumeric characters and allowed special characters");
             return false;
