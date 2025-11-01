@@ -59,6 +59,14 @@ public class eSignQtyUpdate {
             int kycId = (int) checkUser.getOrDefault("kyc_id", 0);
             String mobileNo = (String) checkUser.getOrDefault("mobile", "");
             if (userCredentialsStatus) {
+                int orgId = (int) checkUser.getOrDefault("org_id", 0);
+                boolean checkOrgIsOffline = ApiSql.isOrganizationOfflineActive(orgId);
+                if(checkOrgIsOffline){
+                    ApiSql.insertWebhookTxnRecord(requestData.getMeta().getTxn(), kycId);
+                    response.setStatus(true);
+                    response.setDetails(Map.of("stockMessage", "Offline plan is enabled."));
+                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                }
                 boolean checkForSubscriptionPlan = ApiSql.hasSubscriptionActivePlan(mobileNo);
                 if(checkForSubscriptionPlan) {
                     ApiSql.insertWebhookTxnRecord(requestData.getMeta().getTxn(), kycId);

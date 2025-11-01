@@ -257,7 +257,7 @@ public class ApiSql {
 
         String checkUserSql = "SELECT subscriber_id FROM subscriber_master WHERE username = ? AND role IN (0,2)";
         String fetchKycSql = """
-            SELECT sm.name, sm.mobile, sm.email, sm.application_no,
+            SELECT sm.name, sm.mobile, sm.email, sm.application_no, sm.org_id,
                    sk.kyc_id, sk.kyc_status, mk.statusname,
                    sm.user_type, mt.name AS kyc_type,
                    sm.role, mr.name AS kyc_role, oe.organization_name, mot.name AS org_type
