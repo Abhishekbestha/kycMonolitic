@@ -52,6 +52,12 @@ public class TransactionInit {
                 log.error("requestRowData is null", "", new ApiErrorProperties("API-001"));
                 throw new ApiErrorProperties("API-001");
             }
+            boolean verify = ApiVerifyClient.verify(requestData.getMeta(), "414892");
+            if (!verify) {
+                response.setStatus(false);
+                response.setErrorMessage("Verify failed.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
             if (requestData.getRequest().getAuthentication().getClientCode() == null || requestData.getRequest().getAuthentication().getClientCode().isBlank()) {
                 throw new ApiErrorProperties("API-009");
             }
@@ -90,13 +96,6 @@ public class TransactionInit {
                 if (requestData.getRequest().getPersonalDetails().getEmailID().getValue().isBlank()) {
                     throw new ApiErrorProperties("API-010");
                 }
-            }
-
-            boolean verify = ApiVerifyClient.verify(requestData.getMeta(), "414892");
-            if (!verify) {
-                response.setStatus(false);
-                response.setErrorMessage("Verify failed.");
-                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
 
             String workflowCode = requestData.getRequest().getWorkflowDetails().getWorkflowid();

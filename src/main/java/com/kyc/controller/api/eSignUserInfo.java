@@ -1,7 +1,6 @@
 package com.kyc.controller.api;
 
 import com.google.gson.Gson;
-import com.google.protobuf.Api;
 import com.kyc.model.api.FetchKycDetailsReq;
 import com.kyc.model.api.FetchKycDetailsResp;
 import com.kyc.model.kyc.InternalJson;
@@ -43,7 +42,8 @@ public class eSignUserInfo {
             boolean isActive = ApiSql.hasSubscriptionActivePlan(mobileNo);
             if (!isActive) {
                 // No active subscription — fallback to transaction-based plan
-                response.setErrorMessage("No active subscription plan found. Checking transaction-based plan...");
+                response.setDetails(Map.of("Subscription plan", "No active subscription plan found."));
+                log.debug("No active subscription plan found. Checking transaction-based plan...", kycId);
                 return transactionBasedPlan(requestData, response, kycId);
             }
             response.setTransactionNumber(requestData.getMeta().getTxn());
@@ -62,6 +62,7 @@ public class eSignUserInfo {
             boolean stockStatus = (boolean) checkStock.getOrDefault("status", false);
             String stockMsg = (String) checkStock.getOrDefault("msg", "");
             if (!stockStatus) {
+                log.debug("No subscription plan available.", kycId);
                 response.setStatus(false);
                 response.setErrorMessage(stockMsg);
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
@@ -93,6 +94,12 @@ public class eSignUserInfo {
                 log.error("requestRowData is null", "", new ApiErrorProperties("API-001"));
                 throw new ApiErrorProperties("API-001");
             }
+            boolean verify = ApiVerifyClient.verify(requestData.getMeta(), "414892");
+            if (!verify) {
+                response.setStatus(false);
+                response.setErrorMessage("Verify failed.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
             if (requestData.getAuthentication().getToken() == null || requestData.getAuthentication().getToken().isBlank()) {
                 throw new ApiErrorProperties("API-003");
             }
@@ -101,13 +108,6 @@ public class eSignUserInfo {
             }
             if (requestData.getKycData().getPin() == null || requestData.getKycData().getPin().isBlank()) {
                 throw new ApiErrorProperties("API-033");
-            }
-
-            boolean verify = ApiVerifyClient.verify(requestData.getMeta(), "414892");
-            if (!verify) {
-                response.setStatus(false);
-                response.setErrorMessage("Verify failed.");
-                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
 
             /* Validate token */
@@ -202,9 +202,11 @@ public class eSignUserInfo {
             return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
         } catch (ApiErrorProperties e) {
             response.setStatus(false);
+            response.setErrorCode(e.getErrorCode());
             response.setErrorMessage(e.getErrorMessage());
             return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
         } catch (Exception e) {
+            log.error(e.getLocalizedMessage(), "", e);
             response.setStatus(false);
             response.setErrorMessage("Unknown error : " + e.getLocalizedMessage());
             return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));

@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 public class FetchKycDetailsResp {
     private String transactionNumber;
     private boolean status;
+    private String errorCode;
     private String errorMessage;
     private Object details;
 }

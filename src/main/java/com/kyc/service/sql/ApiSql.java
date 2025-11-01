@@ -386,17 +386,17 @@ public class ApiSql {
 
     public static boolean hasSubscriptionActivePlan(String mobileNumber) throws SQLException {
         String query = "SELECT 1 " +
-                "FROM lankapay_digital_dev.orders o " +
-                "INNER JOIN lankapay_digital_dev.mas_product_plans mp ON o.plan_id = mp.plan_id " +
-                "INNER JOIN lankapay_digital_dev.mas_plan_type mpt ON mp.plan_type_id = mpt.plan_type_id " +
-                "INNER JOIN lankapay_digital_dev.users u ON o.user_id = u.user_id " +
-                "INNER JOIN lankapay_digital_dev.payments py ON py.order_id = o.order_id " +
+                "FROM orders o " +
+                "INNER JOIN mas_product_plans mp ON o.plan_id = mp.plan_id " +
+                "INNER JOIN mas_plan_type mpt ON mp.plan_type_id = mpt.plan_type_id " +
+                "INNER JOIN users u ON o.user_id = u.user_id " +
+                "INNER JOIN payments py ON py.order_id = o.order_id " +
                 "WHERE u.mobile_number = ? " +
                 "AND py.payment_status = 'SUCCESS' " +
                 "AND o.valid_to > NOW() " +
                 "LIMIT 1";
 
-        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+        try (Connection conn = MySqlAccess.dataSourcePoolForDigital.getConnection();
              PreparedStatement ps = conn.prepareStatement(query)) {
             ps.setString(1, mobileNumber);
             try (ResultSet rs = ps.executeQuery()) {
