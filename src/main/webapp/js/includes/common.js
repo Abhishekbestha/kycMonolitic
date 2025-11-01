@@ -390,3 +390,21 @@ function updateEmail(emailId) {
         }
     });
 }
+
+function initProgressBar(totalSteps, currentStep) {
+    let $container = $(".progress-container");
+    let $template = $container.find(".progress-segment").first();
+    $container.find(".progress-segment").remove();
+    for (let i = 0; i < totalSteps; i++) {
+        $template.clone().appendTo($container);
+    }
+    updateProgressBar(totalSteps, currentStep);
+}
+
+function updateProgressBar(totalSteps, currentStep) {
+    let percent = (currentStep / totalSteps) * 100;
+    $("#progressFill").css("width", percent + "%");
+    $(".progress-container .progress-segment").each(function(index){
+        $(this).toggleClass("active", index < currentStep);
+    });
+}

@@ -57,20 +57,29 @@ public class eSignQtyUpdate {
             Map<String, Object> checkUser = ApiSql.validateUsername(username);
             boolean userCredentialsStatus = (boolean) checkUser.getOrDefault("status", false);
             int kycId = (int) checkUser.getOrDefault("kyc_id", 0);
+            String mobileNo = (String) checkUser.getOrDefault("mobile", "");
             if (userCredentialsStatus) {
-                Map<String, Object> checkStock = ApiSql.checkStockAvailability(kycId);
-                boolean stockStatus = (boolean) checkStock.getOrDefault("status", false);
-                String stockMsg = (String) checkStock.getOrDefault("msg", "");
-                if(stockStatus){
-                    ApiSql.updateStockUtilizedQty(kycId, 1, "");
+                boolean checkForSubscriptionPlan = ApiSql.hasSubscriptionActivePlan(mobileNo);
+                if(checkForSubscriptionPlan) {
                     ApiSql.insertWebhookTxnRecord(requestData.getMeta().getTxn(), kycId);
                     response.setStatus(true);
-                    response.setDetails(Map.of("stockMessage", stockMsg));
+                    response.setDetails(Map.of("stockMessage", "Subscription plan is active."));
                     return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
                 } else {
-                    response.setStatus(false);
-                    response.setErrorMessage(stockMsg);
-                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                    Map<String, Object> checkStock = ApiSql.checkStockAvailability(kycId);
+                    boolean stockStatus = (boolean) checkStock.getOrDefault("status", false);
+                    String stockMsg = (String) checkStock.getOrDefault("msg", "");
+                    if (stockStatus) {
+                        ApiSql.updateStockUtilizedQty(kycId, 1, "");
+                        ApiSql.insertWebhookTxnRecord(requestData.getMeta().getTxn(), kycId);
+                        response.setStatus(true);
+                        response.setDetails(Map.of("stockMessage", stockMsg));
+                        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                    } else {
+                        response.setStatus(false);
+                        response.setErrorMessage(stockMsg);
+                        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                    }
                 }
             } else {
                 response.setStatus(false);
