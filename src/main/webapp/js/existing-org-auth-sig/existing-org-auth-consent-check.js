@@ -1,4 +1,5 @@
 ﻿$(document).ready(function() {
+    initProgressBar(5, 5);
     $.ajax({
         url: 'web/loadConsentPdfForExistingOrgAuth',
         method: 'GET',

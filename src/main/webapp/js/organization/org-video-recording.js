@@ -18,6 +18,7 @@ let encVideoCode = "";
 let videoOtp = "";
 
 $(document).ready(function () {
+    initProgressBar(10, 8);
     getlogos();
     prePopulateData();
     initialize();

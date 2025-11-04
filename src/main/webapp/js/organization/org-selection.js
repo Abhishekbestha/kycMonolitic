@@ -1,4 +1,5 @@
 $(document).ready(function () {
+    initProgressBar(10, 2);
     getlogos();
     $("#btn_procced_org_selection").click(function () {
         // const orgType = getSelectedOrgType();

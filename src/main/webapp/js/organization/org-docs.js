@@ -7,6 +7,7 @@ var alphanumericRegex = /^[a-zA-Z0-9][a-zA-Z0-9\s\-/]*[a-zA-Z0-9]$/;
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 $(document).ready(function () {
+    initProgressBar(10, 3);
     getlogos();
     showUploadFields();
     $("#btn_proccess_org_docs").click(function () {

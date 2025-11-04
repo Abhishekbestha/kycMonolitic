@@ -3,6 +3,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const MIN_FILE_SIZE = 10 * 1024; // 10KB
 
 document.addEventListener("DOMContentLoaded", function () {
+    initProgressBar(10, 5);
     const iptFileInput = document.getElementById("iptFileInput");
     const uploadBox = document.getElementById("uploadBox");
     const previewContainer = document.getElementById("previewContainer");

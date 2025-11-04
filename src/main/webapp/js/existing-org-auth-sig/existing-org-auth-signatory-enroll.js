@@ -1,4 +1,5 @@
 $(document).ready(function () {
+    initProgressBar(5, 1);
     getlogos();
     loadProvinces();
 

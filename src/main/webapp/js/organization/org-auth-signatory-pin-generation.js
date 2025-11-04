@@ -1,4 +1,5 @@
 $(document).ready(function () {
+   initProgressBar(10, 9);
    getlogos();
    prePopulateData();
    editEmail();

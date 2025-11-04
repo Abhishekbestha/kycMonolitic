@@ -7,6 +7,7 @@ allowNumericInput('#txtNationalID_1');
 allowNumericInput('#txtDateOfBirth_1');
 
 $(document).ready(function () {
+    initProgressBar(5, 1);
     getlogos();
     loadProvinces();
     // Cascading dropdown event handlers

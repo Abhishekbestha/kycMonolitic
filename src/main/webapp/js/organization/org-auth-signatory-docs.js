@@ -19,6 +19,7 @@ $(window).on("pageshow", function(event) {
 });
 
 $(document).ready(function () {
+    initProgressBar(10, 7);
     getlogos();
     $('#proofOfAddress').prop('selectedIndex', 0);
     // Real-time validation for identity number based on document type

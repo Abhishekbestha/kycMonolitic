@@ -202,6 +202,25 @@
             </div>
         </div>
     </main>
+<footer class="p-0 position-fixed bottom-0 z-99 w-100">
+    <div class="progress-container p-0">
+        <div class="progress-track"></div>
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-segment step"></div>
+    </div>
+    <div class="footer-section bg-body-tertiary py-12px px-md-12px">
+        <div class="container-fluid container-xxxl">
+            <div class="row">
+                <div class="col-12 d-flex justify-content-between align-items-center">
+                    <a href="org-video-recording" class="text-decoration-underline font-medium fs-7">Back</a>
+                    <div class="d-flex align-items-center gap-2">
+                        <a class="btn btn-primary px-4 fs-7" id="proceedInfo">Next</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
 
 <%--    <!-- Read Instruction Modal Starts -->--%>
 <%--    <div class="modal fade" id="readInstructionsModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"--%>

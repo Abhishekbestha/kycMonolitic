@@ -285,6 +285,11 @@
 </main>
 <!-- Footer Start -->
 <footer class="p-0 position-fixed bottom-0 z-99 w-100">
+    <div class="progress-container p-0">
+        <div class="progress-track"></div>
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-segment step"></div>
+    </div>
     <div class="footer-section bg-body-tertiary py-12px px-md-12px">
         <div class="container-fluid container-xxxl">
             <div class="row">
