@@ -381,7 +381,6 @@ function prePopulateData() {
         data: JSON.stringify({"txnref": txnref}),
         dataType: "json",
         success: function (response) {
-            debugger;
             if (response.status) {
                 window.name = "";
                 if (response?.details?.redirectionDetails?.nextPage) {

@@ -79,7 +79,6 @@ public class eSignUserInfo {
     @PostMapping("/api/eSignUserInfo")
     public ResponseEntity<?> fetchKycDetails(@RequestBody String request, HttpServletRequest httpServletRequest) {
         Gson gson = new Gson();
-        new FetchKycDetailsReq();
         FetchKycDetailsReq requestData;
         FetchKycDetailsResp response = new FetchKycDetailsResp();
         String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
@@ -212,4 +211,5 @@ public class eSignUserInfo {
             return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
         }
     }
+
 }

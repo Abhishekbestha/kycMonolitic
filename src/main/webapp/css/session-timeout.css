@@ -1,0 +1,129 @@
+/**
+ * Session Timeout Modal Styles
+ * Custom styling for the session timeout warning modal
+ */
+
+/* Modal Content Styling */
+#sessionTimeoutModal .modal-content {
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Modal Header */
+#sessionTimeoutModal .modal-header {
+    padding: 1.5rem 1.5rem 1rem 1.5rem;
+}
+
+#sessionTimeoutModal .modal-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+/* Timeout Icon Animation */
+#sessionTimeoutModal .timeout-icon i {
+    animation: pulse-warning 2s ease-in-out infinite;
+}
+
+@keyframes pulse-warning {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.8;
+    }
+}
+
+/* Countdown Display */
+#sessionCountdown {
+    font-family: 'Courier New', Courier, monospace;
+    letter-spacing: 2px;
+    display: inline-block;
+    min-width: 60px;
+    text-align: center;
+}
+
+/* Alert Box Styling */
+#sessionTimeoutModal .alert-warning {
+    border: 2px solid #ffc107;
+    border-radius: 8px;
+    background-color: #fff3cd;
+}
+
+/* Button Styling */
+#sessionTimeoutModal .modal-footer .btn {
+    font-weight: 500;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    min-width: 130px;
+}
+
+#sessionTimeoutModal .modal-footer .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+#continueSessionBtn {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+#continueSessionBtn:hover {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+}
+
+#continueSessionBtn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#logoutSessionBtn {
+    color: #6c757d;
+    border-color: #6c757d;
+}
+
+#logoutSessionBtn:hover {
+    background-color: #6c757d;
+    color: white;
+    border-color: #6c757d;
+}
+
+/* Modal Body Styling */
+#sessionTimeoutModal .modal-body {
+    background-color: #ffffff;
+}
+
+#sessionTimeoutModal .modal-body p {
+    line-height: 1.6;
+}
+
+/* Responsive Design */
+@media (max-width: 576px) {
+    #sessionTimeoutModal .modal-dialog {
+        margin: 1rem;
+    }
+
+    #sessionTimeoutModal .modal-footer .btn {
+        min-width: 110px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    #sessionTimeoutModal .timeout-icon i {
+        font-size: 2.5rem !important;
+    }
+}
+
+/* Loading Spinner in Continue Button */
+#continueSessionBtn .spinner-border {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.15em;
+}
+
+/* Backdrop Enhancement */
+.modal-backdrop.show {
+    opacity: 0.7;
+}

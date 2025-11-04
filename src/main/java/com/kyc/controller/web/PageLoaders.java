@@ -63,7 +63,10 @@ public class PageLoaders {
     @RequestMapping("index")
     public String getIndex(HttpServletRequest request) {
         HttpSession session = request.getSession(true);
-        session.invalidate();
+        String tokenToConsider = (String) session.getAttribute("tokenToConsider");
+        if(tokenToConsider == null || tokenToConsider.isBlank()){
+            session.invalidate();
+        }
         return "common-pages/index";
     }
 

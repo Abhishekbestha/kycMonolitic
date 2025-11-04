@@ -1100,6 +1100,93 @@ textarea.form-control::placeholder {
 .timeline-status .badge {
     font-size: 0.75rem;
 }
+
+/*  ------------------ Progress Bar ------------------ */
+
+.progress-container {
+    display: flex;
+    width: 100%;
+    gap: 2px;
+}
+
+.step-one-subSteps {
+    width: 14.285%;
+    height: 6px;
+}
+
+.step-one-subSteps.active {
+    background-color: var(--ei-color-primary);
+}
+
+.step-two-subSteps {
+    width: 33.33%;
+    height: 6px;
+}
+
+.step-two-subSteps.active {
+    background-color: var(--ei-color-primary);
+}
+
+.step-three-subSteps {
+    width: 50%;
+    height: 6px;
+}
+
+.step-three-subSteps.active {
+    background-color: var(--elp-color-primary);
+}
+
+.progress-segment {
+    flex: 1;
+    height: 6px;
+    background-color: var(--elp-bg-progress-bar);
+    transition: background-color 0.3s ease;
+}
+
+.progress-segment.active {
+    background-color: var(--elp-color-primary);
+}
+
+.progress-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 6px;
+    background: var(--elp-color-primary);
+    width: 0;
+    transition: width 0.4s ease;
+    z-index: 1;
+}
+
+.progress-segment::after {
+    content: "";
+    display: block;
+    height: 6px;
+    width: 2px;
+    background-color: #fff;
+    position: relative;
+    z-index: 100;
+}
+
+.reupload-btn {
+    border: 1px solid #d0d7e2;
+    background: #f8faff;
+    color: #0d6efd;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all .25s ease;
+}
+
+.reupload-btn:hover {
+    background: #eaf3ff;
+    border-color: #0d6efd;
+}
+
 /* ---------------- Media Queries  --------------- */
 
 @media(min-width: 768px) {

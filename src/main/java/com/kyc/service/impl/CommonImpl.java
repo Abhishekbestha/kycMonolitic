@@ -223,4 +223,71 @@ public class CommonImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
+    public static ResponseEntity<?> refreshSession(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+        int kycId = 0;
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
+        try {
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
+
+            // Refresh the session by accessing it
+            if (httpServletRequest.getSession(false) != null) {
+                httpServletRequest.getSession(false).setMaxInactiveInterval(600); // 10 minutes in seconds
+                log.debug("Session refreshed successfully for kycId: " + kycId + " from IP: " + ipAddress, kycId);
+                response.setStatus(true);
+                response.setMessage("Session refreshed successfully.");
+            } else {
+                response.setStatus(false);
+                response.setMessage("Session expired.");
+            }
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-001");
+            response.setMessage("Failed to refresh session.");
+            log.error("refreshSession", kycId, e);
+        }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
+    public static ResponseEntity<?> logout(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+        int kycId = 0;
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
+        try {
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                // Session already invalid, consider it a successful logout
+                response.setStatus(true);
+                response.setMessage("Session ended.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
+
+            // Invalidate the session
+            if (httpServletRequest.getSession(false) != null) {
+                httpServletRequest.getSession(false).invalidate();
+                log.debug("Session invalidated successfully for kycId: " + kycId + " from IP: " + ipAddress, kycId);
+            }
+
+            response.setStatus(true);
+            response.setMessage("Logged out successfully.");
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-001");
+            response.setMessage("Failed to logout.");
+            log.error("logout", kycId, e);
+        }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
 }

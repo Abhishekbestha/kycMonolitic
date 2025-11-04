@@ -56,4 +56,14 @@ public class CommonControllers {
     public ResponseEntity<?> updateEmail(@RequestAttribute("Authorization") String txn, @RequestBody String json, HttpServletRequest httpServletRequest) {
         return CommonImpl.updateEmail(txn, json, httpServletRequest, log);
     }
+
+    @PostMapping("web/refreshSession")
+    public ResponseEntity<?> refreshSession(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
+        return CommonImpl.refreshSession(txn, httpServletRequest, log);
+    }
+
+    @PostMapping("web/logoutSession")
+    public ResponseEntity<?> logout(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
+        return CommonImpl.logout(txn, httpServletRequest, log);
+    }
 }

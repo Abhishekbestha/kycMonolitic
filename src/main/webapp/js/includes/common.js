@@ -408,3 +408,152 @@ function updateProgressBar(totalSteps, currentStep) {
         $(this).toggleClass("active", index < currentStep);
     });
 }
+
+// ============================================================================
+// Session Timeout Management - Automatically initialized on authenticated pages
+// ============================================================================
+$(document).ready(function() {
+    // Initialize session timeout monitoring
+    initializeSessionTimeout();
+});
+
+/**
+ * Initialize session timeout monitoring for authenticated pages
+ */
+function initializeSessionTimeout() {
+    // Check if we're on a page that requires session timeout monitoring
+    const currentPage = window.location.pathname.toLowerCase();
+
+    // Pages that should NOT have session timeout
+    const skipPages = [
+        '/index',
+        '/login',
+        '/reset-pin',
+        '/pin-reset-success',
+        '/email-verified',
+        '/contact-admin-page',
+        '/error-'
+    ];
+
+    // Check if current page should be skipped
+    const shouldSkip = skipPages.some(page => currentPage.includes(page));
+
+    // Only initialize if:
+    // 1. Not on a skip page
+    // 2. Transaction token exists and has value
+    if (!shouldSkip && $('#txn').length && $('#txn').val()) {
+        // Load session timeout modal if not already present
+        if ($('#sessionTimeoutModal').length === 0) {
+            loadSessionTimeoutModal();
+        }
+
+        // Load session timeout script if not already loaded
+        loadSessionTimeoutScript();
+    }
+}
+
+/**
+ * Dynamically load session timeout modal into the page
+ */
+function loadSessionTimeoutModal() {
+    const modalHtml = `
+    <!-- Session Timeout Modal (Loaded by common.js) -->
+    <div class="modal fade" id="sessionTimeoutModal" tabindex="-1" aria-labelledby="sessionTimeoutModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow-lg border-0">
+                <div class="modal-header bg-warning bg-opacity-10 border-0 pb-0">
+                    <h5 class="modal-title d-flex align-items-center text-warning" id="sessionTimeoutModalLabel">
+                        <i class="fa fa-exclamation-triangle me-2 fs-4"></i>
+                        <span>Session Timeout Warning</span>
+                    </h5>
+                </div>
+                <div class="modal-body px-4 py-4">
+                    <div class="text-center mb-3">
+                        <div class="timeout-icon mb-3">
+                            <i class="fa fa-clock-o text-warning" style="font-size: 3rem;"></i>
+                        </div>
+                        <p class="mb-2 text-dark fw-medium">Your session is about to expire due to inactivity.</p>
+                        <p class="text-muted mb-3">Would you like to continue your session?</p>
+                        <div class="alert alert-warning d-inline-block px-4 py-2 mb-0">
+                            <span class="fw-bold">Time remaining: </span>
+                            <span id="sessionCountdown" class="fw-bold text-danger fs-5">2:00</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4 justify-content-center">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2" id="logoutSessionBtn">
+                        <i class="fa fa-sign-out me-1"></i> No, Logout
+                    </button>
+                    <button type="button" class="btn btn-primary px-4 py-2" id="continueSessionBtn">
+                        <i class="fa fa-refresh me-1"></i> Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    // Append modal to body
+    $('body').append(modalHtml);
+
+    // Load CSS if not already loaded
+    loadSessionTimeoutCSS();
+}
+
+/**
+ * Load session timeout CSS dynamically
+ */
+function loadSessionTimeoutCSS() {
+    // Check if CSS is already loaded
+    if ($('link[href*="session-timeout.css"]').length === 0) {
+        // Get the context path from any existing script tag
+        let contextPath = '';
+        const commonJsScript = $('script[src*="common.js"]');
+        if (commonJsScript.length > 0) {
+            contextPath = commonJsScript.attr('src').replace('/js/includes/common.js', '');
+        } else {
+            // Fallback: try to get from other resources
+            const anyScript = $('script[src]').first();
+            if (anyScript.length > 0) {
+                const src = anyScript.attr('src');
+                contextPath = src.substring(0, src.indexOf('/js/') || src.indexOf('/plugins/'));
+            }
+        }
+
+        // Append CSS link
+        $('head').append('<link rel="stylesheet" type="text/css" href="' + contextPath + '/css/session-timeout.css">');
+    }
+}
+
+/**
+ * Load and initialize session timeout JavaScript
+ */
+function loadSessionTimeoutScript() {
+    // Check if SessionTimeout is already defined
+    if (typeof SessionTimeout !== 'undefined') {
+        // Already loaded, just initialize
+        if (SessionTimeout.init) {
+            SessionTimeout.init();
+        }
+        return;
+    }
+
+    // Get context path
+    let contextPath = '';
+    const commonJsScript = $('script[src*="common.js"]');
+    if (commonJsScript.length > 0) {
+        contextPath = commonJsScript.attr('src').replace('/js/includes/common.js', '');
+    }
+
+    // Load the script dynamically
+    $.getScript(contextPath + '/js/includes/session-timeout.js')
+        .done(function() {
+            // Script loaded successfully, initialize
+            if (typeof SessionTimeout !== 'undefined' && SessionTimeout.init) {
+                SessionTimeout.init();
+                console.log('Session timeout monitoring initialized');
+            }
+        })
+        .fail(function(jqxhr, settings, exception) {
+            console.error('Failed to load session-timeout.js:', exception);
+        });
+}
