@@ -81,7 +81,7 @@
             </div>
         </nav>
     </header>
-    <main class="elp-main-section mb-0 container-fluid pt-4">
+    <main class="elp-main-section mb-0 container-fluid p-4">
         <div class="row justify-content-center">
             <div class="col-12 col-md-9 col-lg-7">
                 <div class="row">
@@ -189,9 +189,9 @@
                                                 </div>
                                             </div>
                                             <span class="fs-7 text-danger text-center display-none" id="errCommonMsg"></span>
-                                            <div class="col-12 d-flex justify-content-end px-6px">
-                                                <a type="submit" id="pin_submit_btn" class="btn btn-primary px-5 w-100">Submit</a>
-                                            </div>
+<%--                                            <div class="col-12 d-flex justify-content-end px-6px">--%>
+<%--                                                <a type="submit" id="pin_submit_btn" class="btn btn-primary px-5 w-100">Submit</a>--%>
+<%--                                            </div>--%>
                                         </div>
                                     </form>
                                 </div>
@@ -214,7 +214,7 @@
                 <div class="col-12 d-flex justify-content-between align-items-center">
                     <a href="existing-org-applicant-video-recording" class="text-decoration-underline font-medium fs-7">Back</a>
                     <div class="d-flex align-items-center gap-2">
-                        <a class="btn btn-primary px-4 fs-7" id="proceedInfo">Next</a>
+                        <a class="btn btn-primary px-4 fs-7" id="pin_submit_btn">Next</a>
                     </div>
                 </div>
             </div>

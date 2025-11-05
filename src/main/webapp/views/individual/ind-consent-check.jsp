@@ -79,13 +79,13 @@
 </header>
 <main class="elp-main-section container-fluid pt-4">
     <div class="row justify-content-center">
-        <div class="col-12 col-md-10 col-xl-9 mb-3 text-center">
-            <h2 class="elp-stepsTitle">Complete your Identity Verification</h2>
+        <div class="col-12 col-md-10 col-xl-9 text-center">
+        <h2 class="elp-stepsTitle">Complete your Identity Verification</h2>
             <p>Help us maintain a secure platform by confirming your identity information</p>
         </div>
         <div class="col-12 col-md-10 col-xl-9 bg-light rounded-4 p-3"
              id="consent_area">
-            <iframe id="pdf_viewer" width="100%" height="400px"></iframe>
+            <iframe id="pdf_viewer" width="100%" height="260px"></iframe>
         </div>
         <div class="col-12 col-md-10 col-xl-9 form-check my-3">
             <input class="form-check-input" type="checkbox" value="" id="consentCheck">

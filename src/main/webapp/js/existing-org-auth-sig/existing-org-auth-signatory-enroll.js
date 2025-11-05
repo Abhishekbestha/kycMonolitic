@@ -3,6 +3,10 @@ $(document).ready(function () {
     getlogos();
     loadProvinces();
 
+    $(document).on("click", ".fa-calendar", function () {
+        $(this).siblings("input").focus().trigger("click");
+    });
+
     // Date of Birth Initialisation
     $("#txtDateOfBirth_1").datepicker({
         dateFormat: "dd-mm-yy",

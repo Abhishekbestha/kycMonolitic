@@ -7,6 +7,10 @@ allowNumericInput('#txtDateOfBirth_1');
 $(document).ready(function () {
     initProgressBar(5, 1);
     loadProvinces();
+
+    $(document).on("click", ".fa-calendar", function () {
+        $(this).siblings("input").focus().trigger("click");
+    });
     // Cascading dropdown event handlers
     $('#state_slt').on('change', function() {
         const province = $(this).val();

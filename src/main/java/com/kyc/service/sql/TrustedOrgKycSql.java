@@ -160,7 +160,7 @@ public class TrustedOrgKycSql {
                 }
             }
         } catch (SQLException e) {
-            throw e; // you can log or rethrow
+            throw e;
         }
 
         return count;

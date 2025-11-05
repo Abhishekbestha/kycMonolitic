@@ -4,6 +4,11 @@ $(document).ready(function () {
     getlogos();
     loadProvinces();
     prePopulateData();
+
+    $(document).on("click", ".fa-calendar", function () {
+        $(this).siblings("input").focus().trigger("click");
+    });
+
     // Cascading dropdown event handlers
     $('#state_slt').on('change', function () {
         const province = $(this).val();

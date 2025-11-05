@@ -315,18 +315,6 @@ public class CommonSql {
         return kycId;
     }
 
-    public static void updateKycSource(int kycSource, int kycID) {
-        String procedureCall = "{CALL SP_UpdateKycSource(?, ?)}";
-        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
-             CallableStatement stmt = conn.prepareCall(procedureCall)) {
-            stmt.setInt(1, kycSource);
-            stmt.setInt(2, kycID);
-            stmt.execute();
-        } catch (Exception e) {
-            CommonUtils.errorStackTrace("KYC", e);
-        }
-    }
-
     public static Map<String, Object> getBaseData(String transactionNumber) {
         Map<String, Object> result = new HashMap<>();
         String query = """

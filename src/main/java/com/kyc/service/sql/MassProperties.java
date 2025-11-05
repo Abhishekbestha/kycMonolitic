@@ -32,7 +32,6 @@ public class MassProperties {
     private String COMMSERVER_EMAIL_AUTHKEY;
     private String COMMSERVER_EMAIL_APPLICATIONID;
     private String COMMSERVER_EMAIL_APPCODE;
-    private String LOGSERVER_API_URL;
     private String VIDEO_LIVENESS_URL;
     private String VIDEO_LIVENESS_TOKEN;
     private String VIDEO_LIVENESS_BUCKET_NAME;
@@ -100,7 +99,6 @@ public class MassProperties {
             this.COMMSERVER_EMAIL_AUTHKEY = map.get("COMMSERVER_EMAIL_AUTHKEY");
             this.COMMSERVER_EMAIL_APPLICATIONID = map.get("COMMSERVER_EMAIL_APPLICATIONID");
             this.COMMSERVER_EMAIL_APPCODE = map.get("COMMSERVER_EMAIL_APPCODE");
-            this.LOGSERVER_API_URL = map.get("LOGSERVER_API_URL");
             this.VIDEO_LIVENESS_URL = map.get("VIDEO_LIVENESS_URL");
             this.VIDEO_LIVENESS_TOKEN = map.get("VIDEO_LIVENESS_TOKEN");
             this.VIDEO_LIVENESS_BUCKET_NAME = map.get("VIDEO_LIVENESS_BUCKET_NAME");

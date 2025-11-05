@@ -1,4 +1,5 @@
 function toastrmessg(Type, msg, url = null) {
+    $(".msgBox, .msgBoxBackGround").remove();
     if (Type == "confirm") {
         $.msgBox({
             title: Type,
