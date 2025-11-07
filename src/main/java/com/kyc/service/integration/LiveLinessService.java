@@ -3,9 +3,9 @@ package com.kyc.service.integration;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.reflect.TypeToken;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.utils.ApiClient;
 import com.kyc.model.liveness.LivelinessResponse;
-import com.kyc.service.sql.MassProperties;
-import com.kyc.utils.ApiClient;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -19,9 +19,9 @@ public class LiveLinessService {
     public static LivelinessResponse livenessCheckForVideo(String id, String awsRefId) {
         LivelinessResponse livelinessResponse = new LivelinessResponse();
         try {
-            MassProperties massProperties = MassProperties.getConfigurations();
-            String url = massProperties.getVIDEO_LIVENESS_URL();
-            String token = massProperties.getVIDEO_LIVENESS_TOKEN();
+
+            String url = AppProperties.masProps().getVIDEO_LIVENESS_URL();
+            String token = AppProperties.masProps().getVIDEO_LIVENESS_TOKEN();
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -58,8 +58,8 @@ public class LiveLinessService {
     public static Map<String, Object> livenessCheckForImage(String imgBase64) {
         Map<String, Object> response = new HashMap<>();
         try {
-            MassProperties massProperties = MassProperties.getConfigurations();
-            String url = massProperties.getIMAGE_LIVENESS_URL();
+
+            String url = AppProperties.masProps().getIMAGE_LIVENESS_URL();
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);

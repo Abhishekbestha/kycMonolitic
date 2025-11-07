@@ -1,16 +1,20 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
-import com.kyc.model.kyc.InternalJson;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.enums.Status;
+import com.kyc.core.enums.StorageType;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
+import com.kyc.core.utils.FileHandler;
 import com.kyc.model.api.WebResponse;
-import com.kyc.service.sql.*;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.FileHandler;
-import com.kyc.utils.enums.Status;
-import com.kyc.utils.enums.StorageType;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.model.kyc.InternalJson;
+import com.kyc.service.sql.CommonSql;
+import com.kyc.service.sql.DocsSql;
+import com.kyc.service.sql.OrganizationSql;
+import com.kyc.service.sql.SubscriberSql;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,11 +33,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.kyc.utils.CommonUtils.getClientIpAddr;
+import static com.kyc.core.utils.CommonUtils.getClientIpAddr;
 
 public class OrgEnrollImpl {
 
-    public static ResponseEntity<?> loadOrgEnroll(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadOrgEnroll(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
@@ -64,7 +68,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> proceedOrgEnroll(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> proceedOrgEnroll(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -243,7 +247,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> loadOrgTypes(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadOrgTypes(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
@@ -273,7 +277,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> saveOrgType(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> saveOrgType(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
@@ -318,7 +322,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> loadOrgDocTypes(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadOrgDocTypes(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
@@ -374,7 +378,7 @@ public class OrgEnrollImpl {
                 .body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> uploadOrgDocs(String txn, HttpServletRequest httpServletRequest, Map<String, String> textFields, Map<String, MultipartFile> files, LoggerFactory<?> log) {
+    public static ResponseEntity<?> uploadOrgDocs(String txn, HttpServletRequest httpServletRequest, Map<String, String> textFields, Map<String, MultipartFile> files, Logger<Class<?>> log) {
         int kycId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -534,7 +538,7 @@ public class OrgEnrollImpl {
         }
     }
 
-    public static ResponseEntity<?> loadOrgMandateDoc(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadOrgMandateDoc(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
@@ -554,8 +558,8 @@ public class OrgEnrollImpl {
             Map<String, String> getMandateDocsTemplates = OrganizationSql.getMandateDocsTemplates(organizationTypeId);
             String boardResolutionTemplate = getMandateDocsTemplates.getOrDefault("board_resolution_doc", "");
 
-            MassProperties massProperties = MassProperties.getConfigurations();
-            String templatePath = massProperties.getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "docs" + File.separator + boardResolutionTemplate + ".pdf";
+
+            String templatePath = AppProperties.masProps().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "docs" + File.separator + boardResolutionTemplate + ".pdf";
             byte[] fileBytes = Files.readAllBytes(Paths.get(templatePath));
 
             additionalResp.put("boardResolutionTemplate", Base64.toBase64String(fileBytes));
@@ -571,7 +575,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> submitOrgMandateDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, LoggerFactory<?> log) {
+    public static ResponseEntity<?> submitOrgMandateDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, Logger<Class<?>> log) {
         int kycId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -683,7 +687,7 @@ public class OrgEnrollImpl {
         }
     }
 
-    public static ResponseEntity<?> loadOrgTermsConditionsDoc(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadOrgTermsConditionsDoc(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
@@ -703,8 +707,8 @@ public class OrgEnrollImpl {
             Map<String, String> getMandateDocsTemplates = OrganizationSql.getMandateDocsTemplates(organizationTypeId);
             String termsConditionsTemplate = getMandateDocsTemplates.getOrDefault("terms_conditions_doc", "");
 
-            MassProperties massProperties = MassProperties.getConfigurations();
-            String templatePath = massProperties.getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "docs" + File.separator + termsConditionsTemplate + ".pdf";
+
+            String templatePath = AppProperties.masProps().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "docs" + File.separator + termsConditionsTemplate + ".pdf";
             byte[] fileBytes = Files.readAllBytes(Paths.get(templatePath));
 
             additionalResp.put("termsConditionsTemplate", Base64.toBase64String(fileBytes));
@@ -720,7 +724,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> submitOrgTermsConditionsDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, LoggerFactory<?> log) {
+    public static ResponseEntity<?> submitOrgTermsConditionsDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, Logger<Class<?>> log) {
         int kycId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -831,7 +835,7 @@ public class OrgEnrollImpl {
         }
     }
 
-    public static ResponseEntity<?> proceedAuthSigInfo(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> proceedAuthSigInfo(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -969,7 +973,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> uploadAuthSigDocs(String transactionNumber, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> uploadAuthSigDocs(String transactionNumber, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
@@ -991,7 +995,7 @@ public class OrgEnrollImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> authSigProofDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, LoggerFactory<?> log) {
+    public static ResponseEntity<?> authSigProofDoc(String txn, HttpServletRequest httpServletRequest, Map<String, MultipartFile> files, Logger<Class<?>> log) {
         int kycId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -1057,7 +1061,7 @@ public class OrgEnrollImpl {
         }
     }
 
-    public static ResponseEntity<?> proceedVideoRecordingForOrgAuth(String txn, Map<String, String> json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> proceedVideoRecordingForOrgAuth(String txn, Map<String, String> json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         String ipAddress = getClientIpAddr(httpServletRequest);
@@ -1065,7 +1069,7 @@ public class OrgEnrollImpl {
             String videoData = json.getOrDefault("data", "");
             String videoOtp = json.getOrDefault("videoOtp", "");
             String encVideoCode = json.getOrDefault("encVideoCode", "");
-            String decryptCode = CodecUtils.AesDecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
+            String decryptCode = CodecUtils.AesDecrypt(encVideoCode, AppProperties.masProps().getAES_KEY());
             if (!videoOtp.equalsIgnoreCase(decryptCode)) {
                 response.setStatus(false);
                 response.setMessage("Invalid video Code.");
@@ -1121,7 +1125,7 @@ public class OrgEnrollImpl {
         }
     }
 
-    public static ResponseEntity<?> generatePinForAuthSig(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> generatePinForAuthSig(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -1164,7 +1168,7 @@ public class OrgEnrollImpl {
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
 
             boolean usernameAvailable = CommonSql.isUsernameAvailable(username);
-            if(!usernameAvailable){
+            if (!usernameAvailable) {
                 response.setStatus(false);
                 response.setMessage("Username already exists. Please enter a different one.");
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
@@ -1204,37 +1208,37 @@ public class OrgEnrollImpl {
     }
 
     public static ResponseEntity<?> getConsentPdfForOrg(String txn, HttpServletRequest httpServletRequest) {
-            Gson gson = new Gson();
-            WebResponse response = new WebResponse();
-            Map<String, Object> additionalDetails = new HashMap<>();
-            String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
-            try {
-                Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
-                int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
-                if (fetchBaseDataStatus == 0) {
-                    response.setStatus(false);
-                    response.setMessage("Invalid session.");
-                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
-                }
-                int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
-//            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/LPPL_Privacy_Notice_LankaSign_V1.0.pdf");
-                Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
-                String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
-                String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
-                byte[] array_1 = Files.readAllBytes(new File(pdfB64Path).toPath());
-                String pdfB64 = Base64.toBase64String(array_1);
-                response.setStatus(true);
-                additionalDetails.put("pdfB64", pdfB64);
-                response.getDetails().setAdditionalDetails(additionalDetails);
-            } catch (Exception e) {
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        Map<String, Object> additionalDetails = new HashMap<>();
+        String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
+        try {
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
                 response.setStatus(false);
-                response.setErrorCode("ERR-007");
-                response.setMessage("Contact Admin Support");
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
-            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
+//            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/LPPL_Privacy_Notice_LankaSign_V1.0.pdf");
+            Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
+            String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
+            String pdfB64Path = AppProperties.masProps().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            byte[] array_1 = Files.readAllBytes(new File(pdfB64Path).toPath());
+            String pdfB64 = Base64.toBase64String(array_1);
+            response.setStatus(true);
+            additionalDetails.put("pdfB64", pdfB64);
+            response.getDetails().setAdditionalDetails(additionalDetails);
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-007");
+            response.setMessage("Contact Admin Support");
         }
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
 
-    public static ResponseEntity<?> submitConsentPageForOrg(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> submitConsentPageForOrg(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -1263,7 +1267,7 @@ public class OrgEnrollImpl {
             int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
             Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
             String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
-            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            String pdfB64Path = AppProperties.masProps().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
             String link = CommonUtils.generateLink(httpServletRequest, pdfB64Path, StorageType.FILE_SYSTEM);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setConsentPdf(link);
             CommonSql.setKycJson(kycId, gson.toJson(internalJson));

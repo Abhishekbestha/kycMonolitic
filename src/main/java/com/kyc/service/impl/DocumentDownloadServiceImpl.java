@@ -1,11 +1,12 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.logs.Logger;
 import com.kyc.model.api.WebResponse;
-import com.kyc.service.sql.MassProperties;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.ByteArrayResource;
@@ -21,13 +22,13 @@ import java.util.Map;
 
 public class DocumentDownloadServiceImpl {
 
-    public static ResponseEntity<?> documentDownload(String token, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> documentDownload(String token, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         String type, value;
         HttpHeaders headers = new HttpHeaders();
         try {
-            MassProperties massProperties = MassProperties.getConfigurations();
+            
             /* SESSION CHECK */
             HttpSession session = httpServletRequest.getSession(false);
             if (session == null) {
@@ -42,7 +43,7 @@ public class DocumentDownloadServiceImpl {
             }
             String urlDecodedStr = CodecUtils.urlDecodeIfEncoded(token);
             token = new String(Base64.getDecoder().decode(urlDecodedStr.getBytes(StandardCharsets.UTF_8)));
-            String decodePath = CodecUtils.AesDecrypt(token, massProperties.getAES_KEY());
+            String decodePath = CodecUtils.AesDecrypt(token, AppProperties.masProps().getAES_KEY());
             assert decodePath != null;
             if (decodePath.isEmpty()) {
                 response.setStatus(false);

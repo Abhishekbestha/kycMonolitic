@@ -1,18 +1,19 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.enums.Status;
+import com.kyc.core.enums.StorageType;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
+import com.kyc.core.utils.FileHandler;
 import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.sql.CommonSql;
-import com.kyc.service.sql.MassProperties;
 import com.kyc.service.sql.SubscriberSql;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.FileHandler;
-import com.kyc.utils.enums.Status;
-import com.kyc.utils.enums.StorageType;
-import com.kyc.utils.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,11 +29,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.kyc.utils.CommonUtils.getClientIpAddr;
+import static com.kyc.core.utils.CommonUtils.getClientIpAddr;
 
 public class IndividualImpl {
 
-    public static ResponseEntity<?> proceedApplicantInfo(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> proceedApplicantInfo(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -143,7 +144,7 @@ public class IndividualImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> uploadApplicantDocs(String transactionNumber, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> uploadApplicantDocs(String transactionNumber, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
@@ -164,7 +165,7 @@ public class IndividualImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> proceedVideoRecordingForInd(String txn, Map<String, String> json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> proceedVideoRecordingForInd(String txn, Map<String, String> json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         String ipAddress = getClientIpAddr(httpServletRequest);
@@ -197,7 +198,7 @@ public class IndividualImpl {
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
 
-            String decryptCode = CodecUtils.AesDecrypt(encVideoCode, MassProperties.getConfigurations().getAES_KEY());
+            String decryptCode = CodecUtils.AesDecrypt(encVideoCode, AppProperties.masProps().getAES_KEY());
             if (!videoOtp.equalsIgnoreCase(decryptCode)) {
                 response.setStatus(false);
                 response.setMessage("Invalid video Code.");
@@ -253,7 +254,7 @@ public class IndividualImpl {
         }
     }
 
-    public static ResponseEntity<?> generatePinForInd(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> generatePinForInd(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -352,7 +353,7 @@ public class IndividualImpl {
 //            String pdfB64 = CommonUtils.loadPdfTemplate("pdf_templates/LPPL_Privacy_Notice_LankaSign_V1.0.pdf");
             Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
             String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
-            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            String pdfB64Path = AppProperties.masProps().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
             byte[] array_1 = Files.readAllBytes(new File(pdfB64Path).toPath());
             String pdfB64 = Base64.toBase64String(array_1);
             response.setStatus(true);
@@ -366,7 +367,7 @@ public class IndividualImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> submitConsentPageForInd(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> submitConsentPageForInd(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -385,7 +386,7 @@ public class IndividualImpl {
             int workflowId = (int) fetchBaseData.getOrDefault("workflowId", 0);
             Map<String, Object> configInfo = CommonSql.fetchWorkFlowConfigData(workflowId);
             String consentPdf = (String) configInfo.getOrDefault("consent_check_pdf", "");
-            String pdfB64Path = MassProperties.getConfigurations().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
+            String pdfB64Path = AppProperties.masProps().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "consent_pdfs" + File.separator + consentPdf;
             String link = CommonUtils.generateLink(httpServletRequest, pdfB64Path, StorageType.FILE_SYSTEM);
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);

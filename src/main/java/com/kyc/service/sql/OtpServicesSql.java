@@ -1,6 +1,7 @@
 package com.kyc.service.sql;
 
-import com.kyc.utils.CommonUtils;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.utils.CommonUtils;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,9 +16,9 @@ public class OtpServicesSql {
      * Unified block check
      */
     public static String isBlockedResendOtps(int txnId, String contactValue, String verificationType) {
-        MassProperties massProperties = MassProperties.getConfigurations();
-        int MAX_RESEND = CommonUtils.safeParseInt(massProperties.getMAX_OTP_RESEND());
-        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(massProperties.getOTP_BLOCK_WINDOW_MINUTES());
+
+        int MAX_RESEND = CommonUtils.safeParseInt(AppProperties.masProps().getMAX_OTP_RESEND());
+        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(AppProperties.masProps().getOTP_BLOCK_WINDOW_MINUTES());
         int resendCount = getResendCount(txnId, contactValue, verificationType);
         if (resendCount >= MAX_RESEND) {
             return "You have exceeded the maximum OTP resend attempts. Please try again after " + BLOCK_WINDOW_MINUTES + " minutes.";
@@ -26,9 +27,9 @@ public class OtpServicesSql {
     }
 
     public static String isBlockedFailedAttempts(int txnId, String contactValue, String verificationType) {
-        MassProperties massProperties = MassProperties.getConfigurations();
-        int MAX_WRONG_ATTEMPTS = CommonUtils.safeParseInt(massProperties.getMAX_OTP_WRONG_ATTEMPTS());
-        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(massProperties.getOTP_BLOCK_WINDOW_MINUTES());
+
+        int MAX_WRONG_ATTEMPTS = CommonUtils.safeParseInt(AppProperties.masProps().getMAX_OTP_WRONG_ATTEMPTS());
+        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(AppProperties.masProps().getOTP_BLOCK_WINDOW_MINUTES());
         int failedAttempts = getFailedAttempts(txnId, contactValue, verificationType);
         if (failedAttempts >= MAX_WRONG_ATTEMPTS) {
             return "Too many wrong OTP attempts. Please try again after " + BLOCK_WINDOW_MINUTES + " minutes.";
@@ -37,7 +38,7 @@ public class OtpServicesSql {
     }
 
     private static int getResendCount(int txnId, String contactValue, String verificationType) {
-        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(MassProperties.getConfigurations().getOTP_BLOCK_WINDOW_MINUTES());
+        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(AppProperties.masProps().getOTP_BLOCK_WINDOW_MINUTES());
         String query = "SELECT COUNT(*) FROM otp_details " +
                 "WHERE txn_id = ? AND contact_value = ? AND verification_type = ? " +
                 "AND createddate >= NOW() - INTERVAL " + BLOCK_WINDOW_MINUTES + " MINUTE";
@@ -56,7 +57,7 @@ public class OtpServicesSql {
     }
 
     private static int getFailedAttempts(int txnId, String contactValue, String verificationType) {
-        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(MassProperties.getConfigurations().getOTP_BLOCK_WINDOW_MINUTES());
+        int BLOCK_WINDOW_MINUTES = CommonUtils.safeParseInt(AppProperties.masProps().getOTP_BLOCK_WINDOW_MINUTES());
         String query = "SELECT COUNT(*) FROM otp_attempts " +
                 "WHERE txn_id = ? AND contact_value = ? AND verification_type = ? " +
                 "AND success = 0 AND attempt_time >= NOW() - INTERVAL " + BLOCK_WINDOW_MINUTES + " MINUTE";

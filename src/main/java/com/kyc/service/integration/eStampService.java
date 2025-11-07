@@ -7,7 +7,7 @@ import com.itextpdf.text.pdf.BadPdfFormatException;
 import com.itextpdf.text.pdf.PdfCopy;
 import com.itextpdf.text.pdf.PdfReader;
 import com.kyc.model.estamp.*;
-import com.kyc.utils.ApiClient;
+import com.kyc.core.utils.ApiClient;
 import lombok.Data;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;

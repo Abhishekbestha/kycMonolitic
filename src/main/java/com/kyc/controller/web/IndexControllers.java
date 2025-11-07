@@ -1,8 +1,9 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.logs.Logger;
 import com.kyc.service.impl.IndexImpl;
 import com.kyc.service.impl.OtpTriggerServiceImpl;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -13,12 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class IndexControllers {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public IndexControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(IndexControllers.class);
 
     @PostMapping("loadIndexPage")
     public ResponseEntity<?> loadIndexPage(@RequestBody String txn, HttpServletRequest httpServletRequest) {

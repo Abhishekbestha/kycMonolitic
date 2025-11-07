@@ -3,14 +3,14 @@ package com.kyc.service.impl;
 import com.google.gson.Gson;
 import com.kyc.controller.api.GenerateToken;
 import com.kyc.controller.api.TransactionInit;
-import com.kyc.model.kyc.InternalJson;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
 import com.kyc.model.api.*;
+import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.sql.CommonSql;
-import com.kyc.service.sql.MassProperties;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,7 +21,7 @@ import java.util.Map;
 
 public class CommonImpl {
 
-    public static ResponseEntity<?> loadUserData(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadUserData(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -49,13 +49,13 @@ public class CommonImpl {
             map.put("applicantName", nameFromDb);
             map.put("applicantMobile", mobileNoFromDb);
 //            map.put("applicantEmail", CommonUtils.maskEmail(emailFromDb));
-            map.put("applicantEmail",emailFromDb);
+            map.put("applicantEmail", emailFromDb);
             map.put("applicantNIC", tinFromDb);
             map.put("applicantDob", internalJson.getKycDetails().getIndividualApplicantDetails().getDateOfBirth());
 
             String videoOtp = CommonUtils.videoGenerateOtp();
             map.put("videoOtp", videoOtp);
-            map.put("encVideoCode", CodecUtils.AesEncrypt(videoOtp, MassProperties.getConfigurations().getAES_KEY()));
+            map.put("encVideoCode", CodecUtils.AesEncrypt(videoOtp, AppProperties.masProps().getAES_KEY()));
 
             response.setStatus(true);
             response.getDetails().setAdditionalDetails(map);
@@ -137,7 +137,7 @@ public class CommonImpl {
         return response;
     }
 
-    public static ResponseEntity<?> checkEmail(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> checkEmail(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0, txnId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -161,7 +161,7 @@ public class CommonImpl {
             Map<String, Object> map = new HashMap<>();
             // emailVerifyStatus = true means email is verified (cannot edit)
             // emailVerifyStatus = false means email is NOT verified (can edit)
-            if(emailValidationRequired && internalJson.getVerificationDetails().getEmail().getStatus() == 0){
+            if (emailValidationRequired && internalJson.getVerificationDetails().getEmail().getStatus() == 0) {
                 map.put("emailVerifyStatus", false);  // Email NOT verified - can edit
             } else {
                 map.put("emailVerifyStatus", true);   // Email IS verified - cannot edit
@@ -177,7 +177,7 @@ public class CommonImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> updateEmail(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> updateEmail(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0, txnId;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -204,7 +204,7 @@ public class CommonImpl {
 
             Map<String, Object> fetchSubscriberDetails = CommonSql.fetchSubscriberDetails(subscriberId);
             String emailFromDb = (String) fetchSubscriberDetails.getOrDefault("email", "");
-            if(emailValidationRequired && internalJson.getVerificationDetails().getEmail().getStatus() == 0){
+            if (emailValidationRequired && internalJson.getVerificationDetails().getEmail().getStatus() == 0) {
                 OtpTriggerServiceImpl.sendEmailLink(txnId, kycId, subscriberId, emailId, httpServletRequest, log);
                 response.setStatus(true);
                 response.setMessage("Verify your email address.");
@@ -223,7 +223,7 @@ public class CommonImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> refreshSession(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> refreshSession(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -257,7 +257,7 @@ public class CommonImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> logout(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> logout(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();

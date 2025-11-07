@@ -1,7 +1,7 @@
 package com.kyc.model;
 
 import com.google.gson.annotations.SerializedName;
-import com.kyc.utils.enums.Verification;
+import com.kyc.core.enums.Verification;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

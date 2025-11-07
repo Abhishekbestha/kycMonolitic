@@ -1,12 +1,13 @@
 package com.kyc.controller.api;
 
 import com.google.gson.Gson;
+import com.kyc.core.logs.Logger;
 import com.kyc.model.api.eSignQtyReq;
 import com.kyc.model.api.eSignQtyResp;
 import com.kyc.service.impl.ApiVerifyClient;
 import com.kyc.service.sql.ApiSql;
-import com.kyc.utils.config.ApiErrorProperties;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.config.ApiErrorProperties;
+import com.kyc.core.logs.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,12 +21,7 @@ import java.util.Map;
 @RestController
 public class eSignQtyUpdate {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public eSignQtyUpdate(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(eSignQtyUpdate.class);
 
     @PostMapping("/api/eSignQtyUpdate")
     public static ResponseEntity<?> updateEsignQty(@RequestBody String request) {

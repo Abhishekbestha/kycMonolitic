@@ -2,14 +2,15 @@ package com.kyc.service.impl;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.kyc.core.logs.Logger;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.model.api.WebResponse;
 import com.kyc.service.sql.CommonSql;
 import com.kyc.service.sql.DocsSql;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.FileHandler;
-import com.kyc.utils.enums.Status;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.FileHandler;
+import com.kyc.core.enums.Status;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,7 +25,7 @@ import java.util.Map;
 
 public class ProofOfDocsImpl {
 
-    public static ResponseEntity<?> handleProofOfIdentity(int kycId, WebResponse response, String kycGetJson, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, LoggerFactory<?> log) throws Exception {
+    public static ResponseEntity<?> handleProofOfIdentity(int kycId, WebResponse response, String kycGetJson, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, Logger<Class<?>> log) throws Exception {
         String fileStorageType, identifier = "";
         Gson gson = new Gson();
         InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);

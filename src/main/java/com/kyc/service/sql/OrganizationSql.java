@@ -2,7 +2,7 @@ package com.kyc.service.sql;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.kyc.utils.CommonUtils;
+import com.kyc.core.utils.CommonUtils;
 
 import java.sql.*;
 import java.time.LocalDate;

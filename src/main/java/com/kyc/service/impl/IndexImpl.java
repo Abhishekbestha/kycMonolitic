@@ -3,15 +3,16 @@ package com.kyc.service.impl;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
 import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.model.telcomm.EmailDetails;
 import com.kyc.service.integration.SmtpServer;
 import com.kyc.service.sql.*;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,18 +30,18 @@ import java.util.Map;
 
 public class IndexImpl {
 
-    public static ResponseEntity<?> proceedVerificationInfo(String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> proceedVerificationInfo(String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
-        MassProperties massProperties = MassProperties.getConfigurations();
+
         try {
             Map<String, Object> data = gson.fromJson(json, Map.class);
             String mobileNumber = (String) data.getOrDefault("mobileNumber", "");
             String emailId = (String) data.getOrDefault("emailId", "");
             String mobileOtp = (String) data.getOrDefault("mobileOtp", "");
             String txn = (String) data.getOrDefault("txn", "");
-            String transactionNumber = CodecUtils.AesDecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
+            String transactionNumber = CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY());
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(transactionNumber);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
             if (fetchBaseDataStatus == 0) {
@@ -170,7 +171,7 @@ public class IndexImpl {
 
                 case "h38ah1o1" -> {  // Individual Flow
                     Map<String, String> result = handleIndividualFlow(txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
-                            response, additionalResp, massProperties, internalJson, jsonForHeader, redirectionUrl);
+                            response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
                     if (result.containsKey("earlyReturn")) {
@@ -181,7 +182,7 @@ public class IndexImpl {
 
                 case "d90re4s1" -> { // Organization AuthSig Flow
                     Map<String, String> result = handleOrgAuthSigFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
-                            response, additionalResp, massProperties, internalJson, jsonForHeader, redirectionUrl);
+                            response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
                     if (result.containsKey("earlyReturn")) {
@@ -192,7 +193,7 @@ public class IndexImpl {
 
                 case "688fcb77" -> { // Existing Org AuthSig Flow
                     Map<String, String> result = handleExistingOrgAuthSigFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
-                            response, additionalResp, massProperties, internalJson, jsonForHeader, redirectionUrl);
+                            response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
                     if (result.containsKey("earlyReturn")) {
@@ -203,7 +204,7 @@ public class IndexImpl {
 
                 case "2fdfga1c" -> { // Existing Org Applicant Flow
                     Map<String, String> result = handleExistingOrgApplicantFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
-                            response, additionalResp, massProperties, internalJson, jsonForHeader, redirectionUrl);
+                            response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
                     if (result.containsKey("earlyReturn")) {
@@ -214,12 +215,12 @@ public class IndexImpl {
 
                 case "a92ce30c" -> { // Track or Explicit Flow
                     return handleTrackAndExplicitFlow(mobileNumber, txn, gson, httpServletRequest,
-                            response, additionalResp, jsonForHeader, internalJson, massProperties);
+                            response, additionalResp, jsonForHeader, internalJson);
                 }
 
                 case "51aa13d8" -> { // Pin generation or Reset Pin Flow
                     Map<String, Object> result = handlePinGenerationFlow(mobileNumber, username, txn, gson, httpServletRequest,
-                            response, additionalResp, jsonForHeader, internalJson, massProperties);
+                            response, additionalResp, jsonForHeader, internalJson);
                     kycId = (String) result.get("kycId");
                     subscriberId = (String) result.get("subscriberId");
                     if (result.containsKey("earlyReturn")) {
@@ -252,9 +253,9 @@ public class IndexImpl {
                 response.setMessage(apiMessage);
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
-            String txnref = massProperties.getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
+            String txnref = AppProperties.masProps().getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
 
-            if(triggerInitiateMail) {
+            if (triggerInitiateMail) {
                 StringBuilder mailBody = new StringBuilder();
                 mailBody.append(CommonUtils.loadHtmlTemplate("/mailcontent/KycInitiateNotify.html"));
                 String mailBodyStr = mailBody.toString();
@@ -285,7 +286,7 @@ public class IndexImpl {
     private static Map<String, String> handleIndividualFlow(String txn, int txnId, String emailId, String mobileNumber, String ipAddress,
                                                             Gson gson, HttpServletRequest httpServletRequest,
                                                             WebResponse response, Map<String, Object> additionalResp,
-                                                            MassProperties massProperties, InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
+                                                            InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
         Map<String, String> result = new HashMap<>();
         String kycId = "", subscriberId = "";
         Map<String, Object> individualCheck = SubscriberSql.checkSubscriberEnrolmentState(mobileNumber, "0", "1", null);
@@ -304,7 +305,7 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             additionalResp.put("rawTxn", subscriberTxn);
@@ -312,7 +313,7 @@ public class IndexImpl {
             String kycStatusValue = (String) individualCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) individualCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
-            if(kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")){
+            if (kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")) {
                 additionalResp.put("infoEnable", true);
             }
             response.setMessage(kycStatusValue);
@@ -323,7 +324,7 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             additionalResp.put("showKycStatusInfoModal", true);
@@ -345,10 +346,10 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage("ind-applicant-information");
             CommonSql.setKycJson(CommonUtils.safeParseLongToInt(saveAndGetKycId), gson.toJson(internalJson));
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
-            map.put("rawTxn", CodecUtils.AesDecrypt(txn, massProperties.getAES_KEY()));
+            map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
         }
@@ -360,7 +361,7 @@ public class IndexImpl {
     private static Map<String, String> handleOrgAuthSigFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
                                                             String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                             WebResponse response, Map<String, Object> additionalResp,
-                                                            MassProperties massProperties, InternalJson internalJson, Map<String, Object> map,
+                                                            InternalJson internalJson, Map<String, Object> map,
                                                             String redirectionUrl) throws Exception {
         Map<String, String> result = new HashMap<>();
         String kycId, subscriberId;
@@ -370,10 +371,10 @@ public class IndexImpl {
             response.setStatus(true);
             additionalResp.put("orgMsg", "Organization is already enrolled.");
             response.getDetails().setAdditionalDetails(additionalResp);
-            map.put("rawTxn", CodecUtils.AesDecrypt(txn, massProperties.getAES_KEY()));
+            map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             result.put("earlyReturn", gson.toJson(response));
@@ -395,14 +396,14 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
         } else if (eligibleToEnroll.equalsIgnoreCase("0")) {
             String kycStatusValue = (String) orgSubCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) orgSubCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
-            if(kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")){
+            if (kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")) {
                 additionalResp.put("infoEnable", true);
             }
             response.setMessage(kycStatusValue);
@@ -413,7 +414,7 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             additionalResp.put("showKycStatusInfoModal", true);
@@ -435,10 +436,10 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage("org-enroll");
             CommonSql.setKycJson(CommonUtils.safeParseLongToInt(saveAndGetKycId), gson.toJson(internalJson));
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
-            map.put("rawTxn", CodecUtils.AesDecrypt(txn, massProperties.getAES_KEY()));
+            map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
         }
@@ -450,7 +451,7 @@ public class IndexImpl {
     private static Map<String, String> handleExistingOrgAuthSigFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
                                                                     String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                                     WebResponse response, Map<String, Object> additionalResp,
-                                                                    MassProperties massProperties, InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
+                                                                    InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
         Map<String, String> result = new HashMap<>();
         String kycId = "", subscriberId = "";
         Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
@@ -468,10 +469,10 @@ public class IndexImpl {
             response.setStatus(true);
             additionalResp.put("orgMsg", "Invalid Organization.");
             response.getDetails().setAdditionalDetails(additionalResp);
-            map.put("rawTxn", CodecUtils.AesDecrypt(txn, massProperties.getAES_KEY()));
+            map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             result.put("earlyReturn", gson.toJson(response));
@@ -493,14 +494,14 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
         } else if (eligibleToEnroll.equalsIgnoreCase("0")) {
             String kycStatusValue = (String) orgSubCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) orgSubCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
-            if(kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")){
+            if (kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")) {
                 additionalResp.put("infoEnable", true);
             }
             response.setMessage(kycStatusValue);
@@ -511,7 +512,7 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             additionalResp.put("showKycStatusInfoModal", true);
@@ -536,10 +537,10 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage("existing-org-auth-signatory-enroll");
             CommonSql.setKycJson(CommonUtils.safeParseLongToInt(saveAndGetKycId), gson.toJson(internalJson));
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
-            map.put("rawTxn", CodecUtils.AesDecrypt(txn, massProperties.getAES_KEY()));
+            map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
         }
@@ -551,7 +552,7 @@ public class IndexImpl {
     private static Map<String, String> handleExistingOrgApplicantFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
                                                                       String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                                       WebResponse response, Map<String, Object> additionalResp,
-                                                                      MassProperties massProperties, InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
+                                                                      InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
         Map<String, String> result = new HashMap<>();
         String kycId = "", subscriberId = "";
         Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
@@ -569,10 +570,10 @@ public class IndexImpl {
             response.setStatus(true);
             additionalResp.put("orgMsg", "Invalid Organization.");
             response.getDetails().setAdditionalDetails(additionalResp);
-            map.put("rawTxn", CodecUtils.AesDecrypt(txn, massProperties.getAES_KEY()));
+            map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             result.put("earlyReturn", gson.toJson(response));
@@ -594,14 +595,14 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
         } else if (eligibleToEnroll.equalsIgnoreCase("0")) {
             String kycStatusValue = (String) orgSubCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) orgSubCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
-            if(kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")){
+            if (kycStatus.equalsIgnoreCase("4") || kycStatus.equalsIgnoreCase("8") || kycStatus.equalsIgnoreCase("12") || kycStatus.equalsIgnoreCase("16")) {
                 additionalResp.put("infoEnable", true);
             }
             response.setMessage(kycStatusValue);
@@ -612,7 +613,7 @@ public class IndexImpl {
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
             additionalResp.put("showKycStatusInfoModal", true);
@@ -637,10 +638,10 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage("existing-org-applicant-info");
             CommonSql.setKycJson(CommonUtils.safeParseLongToInt(saveAndGetKycId), gson.toJson(internalJson));
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
-            map.put("rawTxn", CodecUtils.AesDecrypt(txn, massProperties.getAES_KEY()));
+            map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
             additionalResp.put("txnToSendRedirect", txn);
             String verificationValue = gson.toJson(map);
-            String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
             assert encValue != null;
             additionalResp.put("txn", encValue);
         }
@@ -652,11 +653,11 @@ public class IndexImpl {
     private static ResponseEntity<?> handleTrackAndExplicitFlow(String mobileNumber, String txn,
                                                                 Gson gson, HttpServletRequest httpServletRequest,
                                                                 WebResponse response, Map<String, Object> additionalResp, Map<String, Object> map,
-                                                                InternalJson internalJson, MassProperties massProperties) throws Exception {
-        String kycId = "", subscriberId = "";
+                                                                InternalJson internalJson) throws Exception {
+        String kycId = "";
         Map<String, Object> subscriberCheck = SubscriberSql.checkSubscriberEnrolmentState(mobileNumber, "0", "", null);
         String kycStatus = (String) subscriberCheck.getOrDefault("kyc_status", "0");
-        String decryptedTxn = CodecUtils.AesDecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
+        String decryptedTxn = CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY());
         if (!kycStatus.equalsIgnoreCase("1")) {
             response.setStatus(true);
             response.getDetails().getRedirectionDetails().setNextPage("track-application");
@@ -667,7 +668,7 @@ public class IndexImpl {
         map.put("rawTxn", decryptedTxn);
         additionalResp.put("txnToSendRedirect", txn);
         String verificationValue = gson.toJson(map);
-        String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+        String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
         assert encValue != null;
         additionalResp.put("txn", encValue);
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
@@ -677,7 +678,7 @@ public class IndexImpl {
     private static Map<String, Object> handlePinGenerationFlow(String mobileNumber, String username, String txn,
                                                                Gson gson, HttpServletRequest httpServletRequest,
                                                                WebResponse response, Map<String, Object> additionalResp, Map<String, Object> map,
-                                                               InternalJson internalJson, MassProperties massProperties) throws Exception {
+                                                               InternalJson internalJson) throws Exception {
         String kycId = "", subscriberId = "";
         Map<String, Object> result = new HashMap<>();
         if (username == null || username.isBlank()) {
@@ -722,7 +723,7 @@ public class IndexImpl {
         map.put("rawTxn", subscriberTxn);
         additionalResp.put("txnToSendRedirect", txn);
         String verificationValue = gson.toJson(map);
-        String encValue = CodecUtils.AesEncrypt(verificationValue, massProperties.getAES_KEY());
+        String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
         assert encValue != null;
         additionalResp.put("txn", encValue);
         result.put("kycId", kycId);
@@ -730,7 +731,7 @@ public class IndexImpl {
         return result;
     }
 
-    public static ResponseEntity<?> loadIndexPage(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadIndexPage(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         try {
@@ -743,7 +744,7 @@ public class IndexImpl {
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
             String base64DecodeToken = new String(Base64.decode(tokenToConsider));
-            String decryptTxnref = CodecUtils.AesDecrypt(base64DecodeToken, MassProperties.getConfigurations().getAES_KEY());
+            String decryptTxnref = CodecUtils.AesDecrypt(base64DecodeToken, AppProperties.masProps().getAES_KEY());
             assert decryptTxnref != null;
             String[] parts = decryptTxnref.split("\\|");
             if (parts.length == 2) {
@@ -760,14 +761,13 @@ public class IndexImpl {
                     String orgName = (String) fetchTxnConfig.getOrDefault("org_name", "");
                     String userName = (String) fetchTxnConfig.getOrDefault("user_name", "");
                     boolean mobileValidationRequired = (boolean) fetchTxnConfig.getOrDefault("mobile_validation_required", "");
-                    boolean emailValidationRequired = (boolean) fetchTxnConfig.getOrDefault("email_validation_required", "");
 
                     String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
                     CommonSql.subscriberActivity(txnId, "index", ipAddress, "INSERT");
 
                     response.setStatus(true);
                     Map<String, Object> additionalDetails = new HashMap<>();
-                    additionalDetails.put("txn", CodecUtils.AesEncrypt(transactionNumber, MassProperties.getConfigurations().getAES_KEY()));
+                    additionalDetails.put("txn", CodecUtils.AesEncrypt(transactionNumber, AppProperties.masProps().getAES_KEY()));
                     additionalDetails.put("mobileNumber", mobileNumber);
                     additionalDetails.put("emailId", emailId);
 
@@ -783,7 +783,7 @@ public class IndexImpl {
                         byPassOtpReqForProceed.put("mobileNumber", mobileNumber);
                         byPassOtpReqForProceed.put("emailId", emailId);
                         byPassOtpReqForProceed.put("orgName", orgName);
-                        byPassOtpReqForProceed.put("txn", CodecUtils.AesEncrypt(transactionNumber, MassProperties.getConfigurations().getAES_KEY()));
+                        byPassOtpReqForProceed.put("txn", CodecUtils.AesEncrypt(transactionNumber, AppProperties.masProps().getAES_KEY()));
                         return proceedVerificationInfo(gson.toJson(byPassOtpReqForProceed), httpServletRequest, log);
                     }
                     if (workflowCode.equalsIgnoreCase("a92ce30c")) {

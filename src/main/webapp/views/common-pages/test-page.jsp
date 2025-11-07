@@ -1,4 +1,4 @@
-<%@ page import="com.kyc.utils.config.PropertyInputs" %>
+<%@ page import="com.kyc.core.config.AppProperties" %>
 <%@ page contentType="text/html; charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
 <html lang="en">
@@ -291,11 +291,8 @@
     </form>
 </div>
 
-<%
-    PropertyInputs propertyInputs = new PropertyInputs();
-%>
 <script>
-    let baseURL = "<%= propertyInputs.getDEMO_URL()%>";
+    let baseURL = "<%=AppProperties.props().getDEMO_URL()%>";
 </script>
 </body>
 </html>

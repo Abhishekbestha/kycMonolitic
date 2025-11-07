@@ -1,13 +1,13 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
 import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.sql.CommonSql;
 import com.kyc.service.sql.SubscriberSql;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,7 +20,7 @@ import java.util.Map;
 
 public class UserCredentialsImpl {
 
-    public static ResponseEntity<?> loadUserDataForPin(String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadUserDataForPin(String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -64,7 +64,7 @@ public class UserCredentialsImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> updateUserPin(String jsonRequest, String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> updateUserPin(String jsonRequest, String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -108,7 +108,7 @@ public class UserCredentialsImpl {
 
             // Update the PIN in the database
             boolean updateSuccess = SubscriberSql.updateUserPin(username, encryptedPin, subscriberId);
-            if(updateSuccess){
+            if (updateSuccess) {
                 response.setStatus(true);
                 response.getDetails().getRedirectionDetails().setNextPage("pin-reset-success");
             } else {

@@ -3,15 +3,19 @@ package com.kyc.service.impl;
 import com.google.gson.Gson;
 import com.kyc.controller.api.GenerateToken;
 import com.kyc.controller.api.TransactionInit;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.enums.Status;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
+import com.kyc.core.utils.FileHandler;
 import com.kyc.model.api.*;
 import com.kyc.model.kyc.InternalJson;
-import com.kyc.service.sql.*;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.FileHandler;
-import com.kyc.utils.enums.Status;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.service.sql.CommonSql;
+import com.kyc.service.sql.SubscriberSql;
+import com.kyc.service.sql.TrackApplicationSql;
+import com.kyc.service.sql.TransactionsSql;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -25,7 +29,7 @@ import java.util.Map;
 
 public class TrackApplicationImpl {
 
-    public static ResponseEntity<?> getApplicantActiveList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getApplicantActiveList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -59,7 +63,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getTrackApplicantInfo(String txn, String mobileNumber, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getTrackApplicantInfo(String txn, String mobileNumber, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -81,7 +85,7 @@ public class TrackApplicationImpl {
             String encId = (String) data.getOrDefault("encId", "");
 
             if (encId != null && !encId.isBlank()) {
-                String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+                String decryptedId = CodecUtils.AesDecrypt(encId, AppProperties.masProps().getAES_KEY());
                 if (decryptedId == null || decryptedId.isBlank()) {
                     response.setStatus(false);
                     response.setMessage("Invalid Record.");
@@ -104,7 +108,7 @@ public class TrackApplicationImpl {
                 Map<String, Object> getKycDetails = TrackApplicationSql.getKycDetailsForTackApplication(mobileNumber, orgName);
                 kycId = CommonUtils.safeParseInt((String) getKycDetails.getOrDefault("kyc_id", ""));
                 String txnIdStr = (String) getKycDetails.getOrDefault("txn_id", "");
-                responseBody.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobileNumber + "|" + txnIdStr, MassProperties.getConfigurations().getAES_KEY()));
+                responseBody.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobileNumber + "|" + txnIdStr, AppProperties.masProps().getAES_KEY()));
             }
             // Fetch KYC JSON
             String kycGetJson = CommonSql.getKycJson(kycId);
@@ -234,7 +238,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> reUploadDocument(String txn, String type, MultipartFile file, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> reUploadDocument(String txn, String type, MultipartFile file, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -376,7 +380,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> reUploadMultipleDocuments(String txn, List<MultipartFile> files, List<String> docIds, String encId, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> reUploadMultipleDocuments(String txn, List<MultipartFile> files, List<String> docIds, String encId, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -393,7 +397,7 @@ public class TrackApplicationImpl {
             }
 
             // Decrypt encId to get kycId (following getTrackApplicantInfo pattern)
-            String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+            String decryptedId = CodecUtils.AesDecrypt(encId, AppProperties.masProps().getAES_KEY());
             if (decryptedId == null || decryptedId.isBlank()) {
                 response.setStatus(false);
                 response.setMessage("Invalid Record.");
@@ -523,7 +527,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> loadUserDataRedoVideo(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> loadUserDataRedoVideo(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -539,7 +543,7 @@ public class TrackApplicationImpl {
             Map<String, Object> data = gson.fromJson(json, Map.class);
             String encId = (String) data.getOrDefault("encId", "");
 
-            String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+            String decryptedId = CodecUtils.AesDecrypt(encId, AppProperties.masProps().getAES_KEY());
             if (decryptedId == null || decryptedId.isBlank()) {
                 response.setStatus(false);
                 response.setMessage("Invalid Record.");
@@ -586,7 +590,7 @@ public class TrackApplicationImpl {
 
             String videoOtp = CommonUtils.videoGenerateOtp();
             map.put("videoOtp", videoOtp);
-            map.put("encVideoCode", CodecUtils.AesEncrypt(videoOtp, MassProperties.getConfigurations().getAES_KEY()));
+            map.put("encVideoCode", CodecUtils.AesEncrypt(videoOtp, AppProperties.masProps().getAES_KEY()));
 
             response.setStatus(true);
             response.getDetails().setAdditionalDetails(map);
@@ -599,7 +603,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> reUploadVideoRecording(String txn, MultipartFile file, String encId, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> reUploadVideoRecording(String txn, MultipartFile file, String encId, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         int kycId = 0;
@@ -613,7 +617,7 @@ public class TrackApplicationImpl {
 
             // Decrypt encId to get kycId (following getTrackApplicantInfo pattern)
             try {
-                String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+                String decryptedId = CodecUtils.AesDecrypt(encId, AppProperties.masProps().getAES_KEY());
                 assert decryptedId != null;
                 String[] idParts = decryptedId.split("\\|");
                 kycId = Integer.parseInt(idParts[0]);
@@ -711,7 +715,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> continueKyc(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> continueKyc(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -730,7 +734,7 @@ public class TrackApplicationImpl {
             Map<String, Object> data = gson.fromJson(json, Map.class);
             String encId = (String) data.getOrDefault("encId", "");
 
-            String decryptedId = CodecUtils.AesDecrypt(encId, MassProperties.getConfigurations().getAES_KEY());
+            String decryptedId = CodecUtils.AesDecrypt(encId, AppProperties.masProps().getAES_KEY());
             if (decryptedId == null || decryptedId.isBlank()) {
                 response.setStatus(false);
                 response.setMessage("Invalid Record.");
@@ -779,7 +783,7 @@ public class TrackApplicationImpl {
             jsonHeaderForFlow.put("mobileNumber", mobileNumber);
             jsonHeaderForFlow.put("rawTxn", txnNoStr);
             String jsonValue = gson.toJson(jsonHeaderForFlow);
-            String encJsonValue = CodecUtils.AesEncrypt(jsonValue, MassProperties.getConfigurations().getAES_KEY());
+            String encJsonValue = CodecUtils.AesEncrypt(jsonValue, AppProperties.masProps().getAES_KEY());
             assert encJsonValue != null;
             additionalDetails.put("txn", encJsonValue);
             response.getDetails().setAdditionalDetails(additionalDetails);
@@ -796,7 +800,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> logout(String txn, String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> logout(String txn, String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -861,7 +865,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getActivePlansList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getActivePlansList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -895,7 +899,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getHistoricalPlansList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getHistoricalPlansList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -929,7 +933,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getHistoricalKycAccountsList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getHistoricalKycAccountsList(String txn, String mobileNumber, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
@@ -963,7 +967,7 @@ public class TrackApplicationImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> getApplicationCounts(String txn, String mobileNumber, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getApplicationCounts(String txn, String mobileNumber, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         int kycId = 0;
         Gson gson = new Gson();
         WebResponse response = new WebResponse();

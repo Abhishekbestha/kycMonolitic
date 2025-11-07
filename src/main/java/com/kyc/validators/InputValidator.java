@@ -1,7 +1,7 @@
 package com.kyc.validators;
 
 import com.kyc.model.api.TrustedOrgKycEnrollReq;
-import com.kyc.utils.config.ApiErrorProperties;
+import com.kyc.core.config.ApiErrorProperties;
 
 import java.util.regex.Pattern;
 

@@ -1,10 +1,9 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.service.impl.ExistingOrgAuthImpl;
-import com.kyc.service.impl.IndividualImpl;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,12 +15,7 @@ import java.util.Map;
 @RequestMapping(value = "/web")
 public class ExistingOrgAuthSigControllers {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public ExistingOrgAuthSigControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(ExistingOrgAuthSigControllers.class);
 
     @RequestMapping(value = "existingProceedAuthSigInfo", method = {RequestMethod.POST})
     public ResponseEntity<?> existingProceedAuthSigInfo(@RequestAttribute("Authorization") String txn, @RequestBody String json, HttpServletRequest httpServletRequest) {

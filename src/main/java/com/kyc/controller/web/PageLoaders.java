@@ -1,8 +1,11 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.config.PropertyInputs;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
@@ -54,7 +57,7 @@ public class PageLoaders {
 
 
     @RequestMapping(value = {"test", "/"})
-    public String getTest(HttpServletRequest request) {
+    public String getTest(HttpServletRequest request, Model model) {
         HttpSession session = request.getSession(true);
         session.invalidate();
         return "common-pages/test-page";

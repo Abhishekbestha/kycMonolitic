@@ -1,9 +1,9 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.service.impl.UserCredentialsImpl;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
@@ -13,12 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class UserCredentialsControllers {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public UserCredentialsControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(UserCredentialsControllers.class);
 
 
     @PostMapping("web/loadUserDataForPin")

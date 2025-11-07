@@ -1,21 +1,16 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.service.impl.*;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class CommonControllers {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public CommonControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(CommonControllers.class);
 
     @RequestMapping(value = "web/getLogos", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseEntity<?> getLogos(@RequestAttribute("Authorization") String txn) {

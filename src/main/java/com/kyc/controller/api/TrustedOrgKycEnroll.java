@@ -1,6 +1,13 @@
 package com.kyc.controller.api;
 
 import com.google.gson.Gson;
+import com.kyc.core.config.ApiErrorProperties;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
 import com.kyc.model.api.TrustedOrgKycEnrollReq;
 import com.kyc.model.api.TrustedOrgKycEnrollResp;
 import com.kyc.model.kyc.InternalJson;
@@ -9,15 +16,12 @@ import com.kyc.service.impl.CommonImpl;
 import com.kyc.service.integration.DigitalSigning;
 import com.kyc.service.integration.SmtpServer;
 import com.kyc.service.integration.XmlSigner;
-import com.kyc.service.sql.*;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.config.ApiErrorProperties;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.service.sql.CommonSql;
+import com.kyc.service.sql.OrganizationSql;
+import com.kyc.service.sql.SubscriberSql;
+import com.kyc.service.sql.TrustedOrgKycSql;
 import com.kyc.validators.InputValidator;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,18 +39,14 @@ import java.util.logging.Level;
 
 @RestController
 public class TrustedOrgKycEnroll {
-    private static LoggerFactory<?> log = null;
 
-    @Autowired
-    public TrustedOrgKycEnroll(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(TrustedOrgKycEnroll.class);
 
     @PostMapping(value = "/api/trustedOrgKycEnroll", consumes = MediaType.APPLICATION_XML_VALUE, produces = MediaType.APPLICATION_XML_VALUE)
     public static ResponseEntity<?> enrollKycXml(@RequestBody String request, HttpServletRequest httpServletRequest) {
         TrustedOrgKycEnrollReq requestData = null;
         TrustedOrgKycEnrollResp response = new TrustedOrgKycEnrollResp();
-        MassProperties massProperties = MassProperties.getConfigurations();
+
         try {
             if (request == null || request.isEmpty()) {
                 log.error("Request is empty", "", new ApiErrorProperties("API-001"));
@@ -67,9 +67,9 @@ public class TrustedOrgKycEnroll {
             String xmlResponse = CodecUtils.marshalXml(resp);
             String signedXML;
             try {
-                String pfx = massProperties.getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "certificates" + File.separator + massProperties.getCOMMON_PFX();
-                String alias = massProperties.getCOMMON_PFX_ALIAS();
-                String password = massProperties.getCOMMON_PFX_PWD();
+                String pfx = AppProperties.masProps().getBASE_PATH_KYC() + File.separator + "contents" + File.separator + "certificates" + File.separator + AppProperties.masProps().getCOMMON_PFX();
+                String alias = AppProperties.masProps().getCOMMON_PFX_ALIAS();
+                String password = AppProperties.masProps().getCOMMON_PFX_PWD();
                 char[] ch = new char[password.length()];
                 for (int i = 0; i < password.length(); i++) {
                     ch[i] = password.charAt(i);
@@ -111,7 +111,7 @@ public class TrustedOrgKycEnroll {
 
     private static TrustedOrgKycEnrollResp processKycEnrollment(TrustedOrgKycEnrollReq requestData, String requestXML, HttpServletRequest httpServletRequest) throws ApiErrorProperties {
         TrustedOrgKycEnrollResp response = new TrustedOrgKycEnrollResp();
-        MassProperties massProperties = MassProperties.getConfigurations();
+
         String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
         Gson gson = new Gson();
         InternalJson internalJson = new InternalJson();
@@ -142,7 +142,7 @@ public class TrustedOrgKycEnroll {
                 return response;
             }
             String certPath = TrustedOrgKycSql.getCertPathByOrgId(orgId);
-            String decodeCertPath = CodecUtils.AesDecrypt(certPath, massProperties.getAES_KEY());
+            String decodeCertPath = CodecUtils.AesDecrypt(certPath, AppProperties.masProps().getAES_KEY());
             if (certPath == null || certPath.isEmpty() || decodeCertPath == null || decodeCertPath.isEmpty()) {
                 ApiErrorProperties error = new ApiErrorProperties("API-020");
                 response.setTxn(txn);
@@ -173,7 +173,7 @@ public class TrustedOrgKycEnroll {
             int txnId = verifyTxn.containsKey("txnId") ? (int) verifyTxn.get("txnId") : 0;
             boolean transactionStatus = (boolean) verifyTxn.get("status");
             if (transactionStatus) {
-                String txnref = CodecUtils.AesEncrypt(txn + "|" + ts, massProperties.getAES_KEY());
+                String txnref = CodecUtils.AesEncrypt(txn + "|" + ts, AppProperties.masProps().getAES_KEY());
                 TrustedOrgKycSql.insertTxnConfig(requestData, txnId, ipAddress);
             } else {
                 String errorMessage = (String) verifyTxn.get("message");
@@ -216,7 +216,7 @@ public class TrustedOrgKycEnroll {
                     response.setErrorMessage(error.getErrorMessage());
                     return response;
                 }
-                String txnref = MassProperties.getConfigurations().getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
+                String txnref = AppProperties.masProps().getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
                 enrollmentInfo.setMessage(txnref);
                 response.setEnrollmentInfo(enrollmentInfo);
 
@@ -307,7 +307,7 @@ public class TrustedOrgKycEnroll {
                     response.setErrorMessage(error.getErrorMessage());
                     return response;
                 }
-                String txnref = MassProperties.getConfigurations().getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
+                String txnref = AppProperties.masProps().getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
                 enrollmentInfo.setMessage(txnref);
                 enrollmentInfo.setUsername(generatedUsername);
                 response.setEnrollmentInfo(enrollmentInfo);

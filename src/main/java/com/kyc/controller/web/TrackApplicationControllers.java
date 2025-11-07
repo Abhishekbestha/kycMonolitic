@@ -1,9 +1,9 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.service.impl.TrackApplicationImpl;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,11 +16,11 @@ import java.util.Map;
 @RequestMapping(value = "/web")
 public class TrackApplicationControllers {
 
-    private static LoggerFactory<?> log = null;
+    private static final Logger<Class<?>> log = new LoggerFactory<>(TrackApplicationControllers.class);
 
-    @Autowired
-    public TrackApplicationControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
+    @RequestMapping(value = "loadUserDataRedoVideo", method = {RequestMethod.POST})
+    public static ResponseEntity<?> loadUserDataRedoVideo(@RequestAttribute("Authorization") String txn, @RequestBody String json, HttpServletRequest httpServletRequest) {
+        return TrackApplicationImpl.loadUserDataRedoVideo(txn, json, httpServletRequest, log);
     }
 
     @RequestMapping(value = "loadTrackApplicationList", method = {RequestMethod.POST})
@@ -35,18 +35,18 @@ public class TrackApplicationControllers {
 
     @RequestMapping(value = "reUploadDocument", method = {RequestMethod.POST})
     public ResponseEntity<?> reUploadDocument(@RequestAttribute("Authorization") String txn,
-                                            @RequestParam("type") String type,
-                                            @RequestParam("file") MultipartFile file,
-                                            HttpServletRequest httpServletRequest) {
+                                              @RequestParam("type") String type,
+                                              @RequestParam("file") MultipartFile file,
+                                              HttpServletRequest httpServletRequest) {
         return TrackApplicationImpl.reUploadDocument(txn, type, file, httpServletRequest, log);
     }
 
     @RequestMapping(value = "reUploadMultipleDocuments", method = {RequestMethod.POST})
     public ResponseEntity<?> reUploadMultipleDocuments(@RequestAttribute("Authorization") String txn,
-                                                     @RequestParam Map<String, MultipartFile> files,
-                                                     @RequestParam("docIds") String[] docIdsArray,
-                                                     @RequestParam("encId") String encId,
-                                                     HttpServletRequest httpServletRequest) {
+                                                       @RequestParam Map<String, MultipartFile> files,
+                                                       @RequestParam("docIds") String[] docIdsArray,
+                                                       @RequestParam("encId") String encId,
+                                                       HttpServletRequest httpServletRequest) {
         // Convert map values to list and array to list
         List<MultipartFile> filesList = new ArrayList<>(files.values());
         List<String> docIds = docIdsArray != null ? List.of(docIdsArray) : List.of();
@@ -54,16 +54,11 @@ public class TrackApplicationControllers {
         return TrackApplicationImpl.reUploadMultipleDocuments(txn, filesList, docIds, encId, httpServletRequest, log);
     }
 
-    @RequestMapping(value = "loadUserDataRedoVideo", method = {RequestMethod.POST})
-    public static ResponseEntity<?> loadUserDataRedoVideo(@RequestAttribute("Authorization")String txn, @RequestBody String json, HttpServletRequest httpServletRequest) {
-        return TrackApplicationImpl.loadUserDataRedoVideo(txn, json, httpServletRequest, log);
-    }
-
     @RequestMapping(value = "reuploadVideoRecording", method = {RequestMethod.POST})
     public ResponseEntity<?> reUploadVideoRecording(@RequestAttribute("Authorization") String txn,
-                                                   @RequestParam("file") MultipartFile file,
-                                                   @RequestParam("encId") String encId,
-                                                   HttpServletRequest httpServletRequest) {
+                                                    @RequestParam("file") MultipartFile file,
+                                                    @RequestParam("encId") String encId,
+                                                    HttpServletRequest httpServletRequest) {
         return TrackApplicationImpl.reUploadVideoRecording(txn, file, encId, httpServletRequest, log);
     }
 

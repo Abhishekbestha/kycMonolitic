@@ -1,10 +1,9 @@
 package com.kyc.controller.web;
 
-import com.kyc.service.impl.IndividualImpl;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.service.impl.OrgEnrollImpl;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,12 +16,7 @@ import java.util.Map;
 @RequestMapping(value = "/web")
 public class OrganizationControllers {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public OrganizationControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(OrganizationControllers.class);
 
     @PostMapping("loadOrgEnroll")
     public ResponseEntity<?> loadOrgEnroll(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
@@ -51,9 +45,9 @@ public class OrganizationControllers {
 
     @PostMapping("uploadOrgDocs")
     public ResponseEntity<?> uploadOrgDocs(@RequestAttribute("Authorization") String txn,
-            HttpServletRequest httpServletRequest,
-            @RequestParam(required = false) Map<String, String> textFields,
-            @RequestParam(required = false) Map<String, MultipartFile> uploadFields
+                                           HttpServletRequest httpServletRequest,
+                                           @RequestParam(required = false) Map<String, String> textFields,
+                                           @RequestParam(required = false) Map<String, MultipartFile> uploadFields
     ) {
         return OrgEnrollImpl.uploadOrgDocs(txn, httpServletRequest, textFields, uploadFields, log);
     }
@@ -86,12 +80,12 @@ public class OrganizationControllers {
 
     @RequestMapping(value = "uploadAuthSigDocs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadAuthSigDocs(@RequestPart(value = "files", required = false) List<MultipartFile> files,
-                                                       @RequestParam("fileDetails") List<String> fileDetails,
-                                                       @RequestParam("documentType") String documentType,
-                                                       @RequestParam("identityNumber") String identityNumber,
-                                                       @RequestParam("expiryDate") String expiryDate,
-                                                       @RequestAttribute("Authorization") String txn,
-                                                       HttpServletRequest httpServletRequest) {
+                                               @RequestParam("fileDetails") List<String> fileDetails,
+                                               @RequestParam("documentType") String documentType,
+                                               @RequestParam("identityNumber") String identityNumber,
+                                               @RequestParam("expiryDate") String expiryDate,
+                                               @RequestAttribute("Authorization") String txn,
+                                               HttpServletRequest httpServletRequest) {
         return OrgEnrollImpl.uploadAuthSigDocs(txn, files, fileDetails, documentType,
                 identityNumber, expiryDate, httpServletRequest,
                 log);

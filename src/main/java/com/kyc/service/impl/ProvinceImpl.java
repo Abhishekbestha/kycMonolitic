@@ -1,7 +1,7 @@
 package com.kyc.service.impl;
 
 import com.kyc.service.sql.ProvinceSql;
-import com.kyc.utils.CommonUtils;
+import com.kyc.core.utils.CommonUtils;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 

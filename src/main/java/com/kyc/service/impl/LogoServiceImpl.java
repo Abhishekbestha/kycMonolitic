@@ -1,9 +1,10 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
+import com.kyc.core.logs.Logger;
 import com.kyc.model.api.WebResponse;
 import com.kyc.service.sql.CommonSql;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.logs.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +15,7 @@ import java.util.Objects;
 
 public class LogoServiceImpl {
 
-    public static ResponseEntity<?> getLogos(String txn, LoggerFactory<?> log) {
+    public static ResponseEntity<?> getLogos(String txn, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalDetails = new HashMap<>();

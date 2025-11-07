@@ -1,13 +1,14 @@
 package com.kyc.controller.api;
 
 import com.google.gson.Gson;
+import com.kyc.core.logs.Logger;
 import com.kyc.model.api.GenerateTokenReq;
 import com.kyc.model.api.GenerateTokenResp;
 import com.kyc.model.api.Meta;
 import com.kyc.service.impl.ApiVerifyClient;
-import com.kyc.utils.TokenGenerator;
-import com.kyc.utils.config.ApiErrorProperties;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.utils.TokenGenerator;
+import com.kyc.core.config.ApiErrorProperties;
+import com.kyc.core.logs.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,12 +22,7 @@ import java.util.logging.Level;
 @RestController
 public class GenerateToken {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public GenerateToken(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(GenerateToken.class);
 
     @PostMapping("/api/generateToken")
     public static ResponseEntity<?> createToken(@RequestBody String request) {

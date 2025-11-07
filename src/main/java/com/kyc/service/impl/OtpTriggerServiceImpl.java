@@ -1,6 +1,12 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
 import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.model.telcomm.CommSmsDetails;
@@ -11,13 +17,8 @@ import com.kyc.service.integration.CommServer;
 import com.kyc.service.integration.SmsServer;
 import com.kyc.service.integration.SmtpServer;
 import com.kyc.service.sql.CommonSql;
-import com.kyc.service.sql.MassProperties;
 import com.kyc.service.sql.OtpServicesSql;
 import com.kyc.service.sql.SubscriberSql;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +35,7 @@ import java.util.Map;
 
 public class OtpTriggerServiceImpl {
 
-    public static ResponseEntity<?> sendSmsOTP(String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> sendSmsOTP(String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         try {
@@ -44,7 +45,7 @@ public class OtpTriggerServiceImpl {
             String mobileNo = (String) data.getOrDefault("mobileNo", "");
             String username = (String) data.getOrDefault("username", "");
 
-            if(!username.isBlank()){
+            if (!username.isBlank()) {
                 boolean checkUsername = SubscriberSql.isValidMobileUsername(mobileNo, username);
                 if (!checkUsername) {
                     response.setStatus(false);
@@ -64,7 +65,7 @@ public class OtpTriggerServiceImpl {
             // Sanitize mobile number
             mobileNo = InputValidator.sanitizeMobileNumber(mobileNo);
 
-            String transactionNumber = CodecUtils.AesDecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
+            String transactionNumber = CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY());
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(transactionNumber);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
             if (fetchBaseDataStatus == 0) {
@@ -97,24 +98,24 @@ public class OtpTriggerServiceImpl {
             smsBody.replace(smsBody.indexOf("##CurrentTime##"), smsBody.indexOf("##CurrentTime##") + "##CurrentTime##".length(), otpValidTill);
 
             /* SEND SMS */
-            MassProperties massProperties = MassProperties.getConfigurations();
-            boolean commServerEnable = CommonUtils.safeParseBoolean(massProperties.getCOMM_SERVER_ENABLE());
+
+            boolean commServerEnable = CommonUtils.safeParseBoolean(AppProperties.masProps().getCOMM_SERVER_ENABLE());
             String sendSMS;
             if (commServerEnable) {
                 CommSmsDetails commSmsDetails = new CommSmsDetails();
-                commSmsDetails.setCommServerSendSmsURL(MassProperties.getConfigurations().getCOMMSERVER_SENDSMS_URL());
+                commSmsDetails.setCommServerSendSmsURL(AppProperties.masProps().getCOMMSERVER_SENDSMS_URL());
                 if (isdCode.isEmpty() || isdCode.equals("91") || isdCode.equals("+91")) {
-                    commSmsDetails.setCommServerSmsAccountID(MassProperties.getConfigurations().getCOMMSERVER_SMS_ACCOUNT_ID());
+                    commSmsDetails.setCommServerSmsAccountID(AppProperties.masProps().getCOMMSERVER_SMS_ACCOUNT_ID());
                 } else {
-                    commSmsDetails.setCommServerSmsAccountID(MassProperties.getConfigurations().getCOMMSERVER_SMS_ACCOUNT_ID_FOREIGN());
+                    commSmsDetails.setCommServerSmsAccountID(AppProperties.masProps().getCOMMSERVER_SMS_ACCOUNT_ID_FOREIGN());
 //                if (mobileNo.length() <= 10) {
 //                    internalJson.getLankaPayKycDetails().setMobile("00" + mobileNo);
 //                }
                 }
-                commSmsDetails.setCommServerSmsAppCode(MassProperties.getConfigurations().getCOMMSERVER_SMS_APPCODE());
-                commSmsDetails.setCommServerSmsApplicationID(MassProperties.getConfigurations().getCOMMSERVER_SMS_APPLICATION_ID());
-                commSmsDetails.setCommServerSmsAuthKey(MassProperties.getConfigurations().getCOMMSERVER_SMS_AUTHKEY());
-                commSmsDetails.setCommServerSmsRequestVer(MassProperties.getConfigurations().getCOMMSERVER_SMS_REQUESTVER());
+                commSmsDetails.setCommServerSmsAppCode(AppProperties.masProps().getCOMMSERVER_SMS_APPCODE());
+                commSmsDetails.setCommServerSmsApplicationID(AppProperties.masProps().getCOMMSERVER_SMS_APPLICATION_ID());
+                commSmsDetails.setCommServerSmsAuthKey(AppProperties.masProps().getCOMMSERVER_SMS_AUTHKEY());
+                commSmsDetails.setCommServerSmsRequestVer(AppProperties.masProps().getCOMMSERVER_SMS_REQUESTVER());
                 commSmsDetails.setMobileNumber(isdCode + mobileNo);
 //            commSmsDetails.setIsdCode(applicantInfo.getIsdCode());
                 commSmsDetails.setPurpose("KYC authentication");
@@ -129,11 +130,11 @@ public class OtpTriggerServiceImpl {
                 sendSMS = CommServer.sendSms(commSmsDetails);
             } else {
                 SmsDetails.Message msg = new SmsDetails.Message();
-                msg.setClientRef(massProperties.getRICH_COMMUNICATION_SMS_CLIENT_REF());
+                msg.setClientRef(AppProperties.masProps().getRICH_COMMUNICATION_SMS_CLIENT_REF());
                 msg.setNumber(mobileNo);
-                msg.setMask(massProperties.getRICH_COMMUNICATION_SMS_CLIENT_MASK());
+                msg.setMask(AppProperties.masProps().getRICH_COMMUNICATION_SMS_CLIENT_MASK());
                 msg.setText(smsBody.toString());
-                msg.setCampaignName(massProperties.getRICH_COMMUNICATION_SMS_CAMPAIGN_NAME());
+                msg.setCampaignName(AppProperties.masProps().getRICH_COMMUNICATION_SMS_CAMPAIGN_NAME());
                 SmsDetails smsDetailsReq = new SmsDetails();
                 smsDetailsReq.setMessages(List.of(msg));
                 sendSMS = SmsServer.sendSms(smsDetailsReq);
@@ -162,7 +163,7 @@ public class OtpTriggerServiceImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> sendEmailOTP(String json, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> sendEmailOTP(String json, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         try {
@@ -181,7 +182,7 @@ public class OtpTriggerServiceImpl {
             // Sanitize email
             emailId = InputValidator.sanitizeEmail(emailId);
 
-            String transactionNumber = CodecUtils.AesDecrypt(txn, MassProperties.getConfigurations().getAES_KEY());
+            String transactionNumber = CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY());
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(transactionNumber);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
             if (fetchBaseDataStatus == 0) {
@@ -214,20 +215,6 @@ public class OtpTriggerServiceImpl {
             mailBody = new StringBuilder(mailBodyStr);
 
             /* SEND EMAIL OTP */
-//            CommEmailDetails commEmailDetails = new CommEmailDetails();
-//            commEmailDetails.setEmailBody(mailBody.toString());
-//            commEmailDetails.setEmailSubject("OTP Verification");
-//            commEmailDetails.setOtp(Otp);
-//            commEmailDetails.setToEmailId(emailId);
-//            commEmailDetails.setCommServerEmailAppCode(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_APPCODE());
-//            commEmailDetails.setCommServerEmailApplicationID(Integer.parseInt(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_APPLICATIONID()));
-//            commEmailDetails.setCommServerEmailAuthKey(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_AUTHKEY());
-//            commEmailDetails.setCommServerEmailRequestVer(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_REQUESTVER());
-//            commEmailDetails.setCommServerSendEmailURL(MassProperties.getConfigurations().getCOMMSERVER_SENDEMAIL_URL());
-//            commEmailDetails.setFromEmailId(MassProperties.getConfigurations().getCOMMSERVER_FROMEMAILID());
-//            commEmailDetails.setFromName(MassProperties.getConfigurations().getCOMMSERVER_FROMEMAILNAME());
-//            String sendEmail = CommServer.sendEmail(commEmailDetails);
-
             EmailDetails emailDetails = new EmailDetails();
             emailDetails.setMailBody(mailBody.toString());
             emailDetails.setMailSubject("OTP Verification");
@@ -253,7 +240,7 @@ public class OtpTriggerServiceImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static void sendEmailLink(int txnId, int kycId, int subscriberId, String emailId, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static void sendEmailLink(int txnId, int kycId, int subscriberId, String emailId, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         try {
@@ -270,19 +257,6 @@ public class OtpTriggerServiceImpl {
             mailBody = new StringBuilder(mailBodyStr);
 
             /* SEND EMAIL OTP */
-//            CommEmailDetails commEmailDetails = new CommEmailDetails();
-//            commEmailDetails.setEmailBody(mailBody.toString());
-//            commEmailDetails.setEmailSubject("OTP Verification");
-//            commEmailDetails.setToEmailId(emailId);
-//            commEmailDetails.setCommServerEmailAppCode(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_APPCODE());
-//            commEmailDetails.setCommServerEmailApplicationID(Integer.parseInt(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_APPLICATIONID()));
-//            commEmailDetails.setCommServerEmailAuthKey(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_AUTHKEY());
-//            commEmailDetails.setCommServerEmailRequestVer(MassProperties.getConfigurations().getCOMMSERVER_EMAIL_REQUESTVER());
-//            commEmailDetails.setCommServerSendEmailURL(MassProperties.getConfigurations().getCOMMSERVER_SENDEMAIL_URL());
-//            commEmailDetails.setFromEmailId(MassProperties.getConfigurations().getCOMMSERVER_FROMEMAILID());
-//            commEmailDetails.setFromName(MassProperties.getConfigurations().getCOMMSERVER_FROMEMAILNAME());
-//            String sendEmail = CommServer.sendEmail(commEmailDetails);
-
             EmailDetails emailDetails = new EmailDetails();
             emailDetails.setMailBody(mailBody.toString());
             emailDetails.setMailSubject("OTP Verification");
@@ -308,7 +282,7 @@ public class OtpTriggerServiceImpl {
         ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> handleEmailVerifyViaMail(String x, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> handleEmailVerifyViaMail(String x, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalDetails = new HashMap<>();
@@ -317,7 +291,7 @@ public class OtpTriggerServiceImpl {
         try {
             String urlDecodedStr = CodecUtils.urlDecodeIfEncoded(x);
             String base64DecodeStr = new String(Base64.getDecoder().decode(urlDecodedStr));
-            String decryptValue = CodecUtils.AesDecrypt(base64DecodeStr, MassProperties.getConfigurations().getAES_KEY());
+            String decryptValue = CodecUtils.AesDecrypt(base64DecodeStr, AppProperties.masProps().getAES_KEY());
             assert decryptValue != null;
             decryptValue = new String(Base64.getDecoder().decode(decryptValue));
             String[] params = decryptValue.split("&");

@@ -1,9 +1,9 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.service.impl.ExistingOrgApplicantImpl;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,12 +15,8 @@ import java.util.Map;
 @RestController
 @RequestMapping(value = "/web")
 public class ExistingOrgApplicantControllers {
-    private static LoggerFactory<?> log = null;
 
-    @Autowired
-    public ExistingOrgApplicantControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(ExistingOrgApplicantControllers.class);
 
     @RequestMapping(value = "existingApplicantInfoProceed", method = {RequestMethod.POST})
     public ResponseEntity<?> existingApplicantInfoProceed(@RequestAttribute("Authorization") String txn, @RequestBody String json, HttpServletRequest httpServletRequest) {

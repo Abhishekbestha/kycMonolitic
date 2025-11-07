@@ -1,18 +1,19 @@
 package com.kyc.controller.api;
 
 import com.google.gson.Gson;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.logs.Logger;
 import com.kyc.model.api.InitTxnResponse;
 import com.kyc.model.api.InitiateTxnReq;
 import com.kyc.service.impl.ApiVerifyClient;
 import com.kyc.service.sql.ApiSql;
-import com.kyc.service.sql.MassProperties;
 import com.kyc.service.sql.OrganizationSql;
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.TokenGenerator;
-import com.kyc.utils.config.ApiErrorProperties;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
+import com.kyc.core.utils.TokenGenerator;
+import com.kyc.core.config.ApiErrorProperties;
+import com.kyc.core.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,16 +29,10 @@ import java.util.Map;
 @RestController
 public class TransactionInit {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public TransactionInit(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(TransactionInit.class);
 
     @PostMapping("/api/initiateTxn")
     public static ResponseEntity<?> initiateTxn(@RequestBody String request, HttpServletRequest httpServletRequest) {
-        MassProperties massProperties = MassProperties.getConfigurations();
         Gson gson = new Gson();
         InitiateTxnReq requestData;
         InitTxnResponse response = new InitTxnResponse();
@@ -128,7 +123,7 @@ public class TransactionInit {
                     int txnId = (int) verifyTxn.get("txnId");
                     String txn = requestData.getMeta().getTxn();
                     String timeStamp = DateTimeUtils.getCurrentDateTime();
-                    String txnref = CodecUtils.AesEncrypt(txn + "|" + timeStamp, massProperties.getAES_KEY());
+                    String txnref = CodecUtils.AesEncrypt(txn + "|" + timeStamp, AppProperties.masProps().getAES_KEY());
 
                     ApiSql.insertTxnConfig(requestData, txnId, workFlowId, ipAddress);
                     response.setStatus(true);

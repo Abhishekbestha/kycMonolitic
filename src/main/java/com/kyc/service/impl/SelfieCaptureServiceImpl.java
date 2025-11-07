@@ -1,15 +1,16 @@
 package com.kyc.service.impl;
 
 import com.google.gson.Gson;
+import com.kyc.core.logs.Logger;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.model.api.WebResponse;
 import com.kyc.service.integration.LiveLinessService;
 import com.kyc.service.sql.CommonSql;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.DateTimeUtils;
-import com.kyc.utils.FileHandler;
-import com.kyc.utils.enums.Status;
-import com.kyc.utils.logs.LoggerFactory;
+import com.kyc.core.utils.CommonUtils;
+import com.kyc.core.utils.DateTimeUtils;
+import com.kyc.core.utils.FileHandler;
+import com.kyc.core.enums.Status;
+import com.kyc.core.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,7 +23,7 @@ import java.util.Map;
 
 public class SelfieCaptureServiceImpl {
 
-    public static ResponseEntity<?> captureSelfie(String txn, String imgBase64, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> captureSelfie(String txn, String imgBase64, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalDetails = new HashMap<>();
@@ -98,7 +99,7 @@ public class SelfieCaptureServiceImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    public static ResponseEntity<?> livenessSelfieCapture(String txn, String imgBase64, HttpServletRequest httpServletRequest, LoggerFactory<?> log) {
+    public static ResponseEntity<?> livenessSelfieCapture(String txn, String imgBase64, HttpServletRequest httpServletRequest, Logger<Class<?>> log) {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalDetails = new HashMap<>();
@@ -189,4 +190,5 @@ public class SelfieCaptureServiceImpl {
         }
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
+
 }

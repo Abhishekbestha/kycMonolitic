@@ -1,9 +1,9 @@
 package com.kyc.controller.web;
 
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
 import com.kyc.service.impl.IndividualImpl;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,12 +16,7 @@ import java.util.Map;
 @RequestMapping(value = "/web")
 public class IndividualApplicantControllers {
 
-    private static LoggerFactory<?> log = null;
-
-    @Autowired
-    public IndividualApplicantControllers(LoggerFactory<?> loggerFactory) {
-        log = loggerFactory;
-    }
+    private static final Logger<Class<?>> log = new LoggerFactory<>(IndividualApplicantControllers.class);
 
     @RequestMapping(value = "proceedApplicantInfo", method = {RequestMethod.POST})
     public ResponseEntity<?> proceedApplicantInfo(@RequestAttribute("Authorization") String txn, @RequestBody String json, HttpServletRequest httpServletRequest) {
@@ -30,12 +25,12 @@ public class IndividualApplicantControllers {
 
     @RequestMapping(value = "uploadApplicantDocs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadApplicantDocs(@RequestPart(value = "files", required = false) List<MultipartFile> files,
-                                                         @RequestParam("fileDetails") List<String> fileDetails,
-                                                         @RequestParam("documentType") String documentType,
-                                                         @RequestParam("identityNumber") String identityNumber,
-                                                         @RequestParam("expiryDate") String expiryDate,
-                                                         @RequestAttribute("Authorization") String txn,
-                                                         HttpServletRequest httpServletRequest) {
+                                                 @RequestParam("fileDetails") List<String> fileDetails,
+                                                 @RequestParam("documentType") String documentType,
+                                                 @RequestParam("identityNumber") String identityNumber,
+                                                 @RequestParam("expiryDate") String expiryDate,
+                                                 @RequestAttribute("Authorization") String txn,
+                                                 HttpServletRequest httpServletRequest) {
         return IndividualImpl.uploadApplicantDocs(txn, files, fileDetails, documentType,
                 identityNumber, expiryDate, httpServletRequest,
                 log);

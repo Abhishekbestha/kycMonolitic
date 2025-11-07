@@ -3,16 +3,16 @@ package com.kyc.service.impl;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.logs.Logger;
+import com.kyc.core.logs.LoggerFactory;
+import com.kyc.core.utils.*;
+import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.ExternalJson;
 import com.kyc.model.kyc.InternalJson;
-import com.kyc.model.api.WebResponse;
 import com.kyc.model.telcomm.EmailDetails;
 import com.kyc.service.integration.SmtpServer;
 import com.kyc.service.sql.CommonSql;
-import com.kyc.service.sql.MassProperties;
-import com.kyc.service.sql.SubscriberSql;
-import com.kyc.utils.*;
-import com.kyc.utils.logs.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,7 +23,7 @@ import java.util.Map;
 
 public class SuccessServiceImpl {
 
-    public static ResponseEntity<?> handleSuccessInit(@RequestParam("txn") String txn, HttpServletRequest httpServletRequest, LoggerFactory<?> log) throws Exception {
+    public static ResponseEntity<?> handleSuccessInit(@RequestParam("txn") String txn, HttpServletRequest httpServletRequest, Logger<Class<?>> log) throws Exception {
         Gson gson = new Gson();
         WebResponse response = new WebResponse();
         Map<String, Object> additionalDetails = new HashMap<>();
@@ -49,7 +49,7 @@ public class SuccessServiceImpl {
             internalJson.getVerificationDetails().getDocument().setStatus(0);
         } else {
             boolean allFilesActive = internalJson.getFileDetails().stream()
-                .allMatch(fileObject -> "1".equals(fileObject.getIsActiveStatus()));
+                    .allMatch(fileObject -> "1".equals(fileObject.getIsActiveStatus()));
             internalJson.getVerificationDetails().getDocument().setStatus(allFilesActive ? 1 : 0);
             internalJson.getVerificationDetails().getDocument().setIpAddress(ipAddress);
             internalJson.getVerificationDetails().getDocument().setValidatedTime(DateTimeUtils.getIstTimeStamp());
@@ -71,7 +71,7 @@ public class SuccessServiceImpl {
         // UPDATE KYC STATUS BASED ON WORKFLOW
         Map<String, Object> fetchWorkflowDetails = CommonSql.getWorkflowDetailsById(workflowId);
         String workflowCode = (String) fetchWorkflowDetails.getOrDefault("code", "");
-        if(workflowCode.equalsIgnoreCase("h38ah1o1")){
+        if (workflowCode.equalsIgnoreCase("h38ah1o1")) {
             CommonSql.updateKycStatus(kycId, 7, ipAddress); // Update to "Pending for CA Approval" status
 //            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 7, "Pending for CA Approval", ipAddress);
         } else if (workflowCode.equalsIgnoreCase("d90re4s1")) {
@@ -84,7 +84,7 @@ public class SuccessServiceImpl {
             Map<String, Object> fetchSubscriberDetails = CommonSql.fetchSubscriberDetails(subscriberId);
             String mobileNoFromDb = (String) fetchSubscriberDetails.getOrDefault("mobile", "");
             boolean checkApplicant = CommonSql.validateApplicantIsAuthSig(mobileNoFromDb, orgId);
-            if(checkApplicant){
+            if (checkApplicant) {
                 CommonSql.updateKycStatus(kycId, 3, ipAddress); // Update to "Pending For Authorised Signatory Approval" status
 //                SubscriberSql.updateSubscriberKycStatusHistory(kycId, 3, "Pending For Authorised Signatory Approval", ipAddress);
             } else {
@@ -105,7 +105,7 @@ public class SuccessServiceImpl {
         String redirectionUrl = fetchTxnConfig.get("redirect_url") == null ? "" : (String) fetchTxnConfig.get("redirect_url");
         response.setStatus(true);
         response.setMessage(redirectionUrl);
-        additionalDetails.put("txnToShare", CodecUtils.AesEncrypt(txn, MassProperties.getConfigurations().getAES_KEY()));
+        additionalDetails.put("txnToShare", CodecUtils.AesEncrypt(txn, AppProperties.masProps().getAES_KEY()));
         response.getDetails().setAdditionalDetails(additionalDetails);
 
         Map<String, Object> fetchSubscriberDetails = CommonSql.fetchSubscriberDetails(subscriberId);
@@ -114,13 +114,13 @@ public class SuccessServiceImpl {
 
         Map<String, Object> callApi = CommonImpl.generateTxnrefViaApi(httpServletRequest, "a92ce30c", "", "");
         boolean apiStatus = (boolean) callApi.getOrDefault("status", false);
-        if(!apiStatus){
+        if (!apiStatus) {
             String apiMessage = (String) callApi.getOrDefault("message", "");
             response.setStatus(false);
             response.setMessage(apiMessage);
             return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
         }
-        String txnref = MassProperties.getConfigurations().getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
+        String txnref = AppProperties.masProps().getBASE_URL_KYC() + callApi.getOrDefault("txnref", "");
 
         /* MANAGE EMAIL CONTENT */
         StringBuilder mailBody = new StringBuilder();

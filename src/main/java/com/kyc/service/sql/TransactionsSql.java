@@ -1,6 +1,6 @@
 package com.kyc.service.sql;
 
-import com.kyc.utils.CommonUtils;
+import com.kyc.core.utils.CommonUtils;
 
 import java.sql.*;
 import java.util.HashMap;

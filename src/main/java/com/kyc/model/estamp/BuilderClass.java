@@ -1,6 +1,6 @@
 package com.kyc.model.estamp;
 
-import com.kyc.utils.enums.StampingType;
+import com.kyc.core.enums.StampingType;
 
 import java.util.List;
 

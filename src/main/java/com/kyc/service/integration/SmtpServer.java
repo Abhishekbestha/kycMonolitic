@@ -1,7 +1,7 @@
 package com.kyc.service.integration;
 
+import com.kyc.core.config.AppProperties;
 import com.kyc.model.telcomm.EmailDetails;
-import com.kyc.service.sql.MassProperties;
 
 import javax.mail.*;
 import javax.mail.internet.InternetAddress;
@@ -12,12 +12,12 @@ public class SmtpServer {
 
     public static boolean sendEmail(EmailDetails emailDetails) {
         try {
-            MassProperties massProperties = MassProperties.getConfigurations();
+
             // SMTP server properties
-            String smtpHost = massProperties.getSMTP_HOST();
-            String smtpPort = massProperties.getSMTP_PORT();
-            String mailUsername = massProperties.getSMTP_USERNAME();
-            String mailPassword = massProperties.getSMTP_PASSWORD();
+            String smtpHost = AppProperties.masProps().getSMTP_HOST();
+            String smtpPort = AppProperties.masProps().getSMTP_PORT();
+            String mailUsername = AppProperties.masProps().getSMTP_USERNAME();
+            String mailPassword = AppProperties.masProps().getSMTP_PASSWORD();
 
             // Set the properties
             Properties props = new Properties();
@@ -52,11 +52,8 @@ public class SmtpServer {
 
             // Send the message
             Transport.send(message);
-
             return true; // ✅ success
-
         } catch (Exception e) {
-
             return false; // ❌ failure
         }
     }

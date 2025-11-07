@@ -1,195 +1,148 @@
 package com.kyc.service.sql;
 
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.CommonUtils;
-import com.kyc.utils.config.PropertyInputs;
+import com.kyc.core.config.PropertyInputs;
+import com.kyc.core.utils.CodecUtils;
+import com.kyc.core.utils.CommonUtils;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.DependsOn;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.util.Objects;
-import java.util.Properties;
 
 @Component
+@DependsOn({"propertyInputs", "loggerFactory"})
+@Order(3)  // Third: Initialize MySQL DataSource (needs PropertyInputs for DB config)
 public class MySqlAccess {
 
-    public static Properties property = null;
-    public static DataSource dataSourcePoolForKyc = getDataSourceForKyc();
-    public static DataSource dataSourcePoolForDigital = getDataSourceForDigital();
     public static String currentClassName = "MySqlAccess";
-    private static Boolean initialized = false;
-    static MassProperties properties = null;
+    public static DataSource dataSourcePoolForKyc;
+    public static DataSource dataSourcePoolForDigital;
+    private static PropertyInputs propertyInputs;
 
-    static {
+    @Autowired
+    public MySqlAccess(PropertyInputs propertyInputs) {
+        MySqlAccess.propertyInputs = propertyInputs;
+    }
+
+    private static DataSource createDataSourceForKyc() {
         try {
-            initialize();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+            String host = propertyInputs.getMYSQL_DB_HOST();
+            String port = propertyInputs.getMYSQL_DB_PORT();
+            String schema = propertyInputs.getMYSQL_DB_SCHEMA_KYC();
+            String idleTime = propertyInputs.getMYSQL_DB_IDLE_TIME();
+            String poolSize = propertyInputs.getMYSQL_DB_MAX_POOL_SIZE();
+            String user = Objects.requireNonNull(CodecUtils.emDecrypt(propertyInputs.getMYSQL_DB_USERNAME())).trim();
+            String password = Objects.requireNonNull(CodecUtils.emDecrypt(propertyInputs.getMYSQL_DB_PASSWORD())).trim();
 
-    public MySqlAccess() throws Exception {
-        if (!initialized) {
-            initialize();
-        }
-    }
+            String url = "jdbc:mysql://" + host + ":" + port + "/" + schema + "?tcpKeepAlive=true&autoReconnect=true&useSSL=false&connectionAttributes=program_name:lankapay";
 
-    public MySqlAccess(Boolean forceUpdate) throws Exception {
-        if (forceUpdate) {
-            initialize();
-        }
-    }
+            HikariConfig config = new HikariConfig();
+            config.setDriverClassName("com.mysql.cj.jdbc.Driver");
+            config.setJdbcUrl(url);
+            config.setUsername(user);
+            config.setPassword(password);
 
-    private static void initialize() {
-        try {
-            properties = MassProperties.getConfigurations();
-            initialized = true;
-        } catch (Exception ex) {
-            CommonUtils.errorStackTrace(currentClassName, ex);
-        }
+            // Connection pool sizing
+            config.setMinimumIdle(CommonUtils.safeParseInt(idleTime));
+            config.setMaximumPoolSize(CommonUtils.safeParseInt(poolSize));
 
-    }
+            // Connection timeout settings (CRITICAL FOR PREVENTING CONNECTION LEAKS)
+            config.setConnectionTimeout(30000);          // 30 seconds - wait time for getting connection from pool
+            config.setIdleTimeout(600000);               // 10 minutes - idle connection timeout
+            config.setMaxLifetime(1800000);              // 30 minutes - maximum connection lifetime
+            config.setLeakDetectionThreshold(60000);     // 60 seconds - connection leak detection
 
-    public static DataSource getDataSourceForKyc() {
-        try {
-            PropertyInputs props = new PropertyInputs();
-            String user = Objects.requireNonNull(CodecUtils.emDecrypt(props.getMYSQL_DB_USERNAME())).trim();
-            String password = Objects.requireNonNull(CodecUtils.emDecrypt(props.getMYSQL_DB_PASSWORD())).trim();
-            String host = props.getMYSQL_DB_HOST();
-            String port = props.getMYSQL_DB_PORT();
-            String schema = props.getMYSQL_DB_SCHEMA_KYC();
-            String idleTime = props.getMYSQL_DB_IDLE_TIME();
-            String poolSize = props.getMYSQL_DB_MAX_POOL_SIZE();
-            String url = "jdbc:mysql://" + host + ":" + port + "/" + schema + "?tcpKeepAlive=true&autoReconnect=true&useSSL=false&connectionAttributes=program_name:kycsystem";
+            // Connection validation (PREVENTS BROKEN CONNECTIONS)
+            config.setConnectionTestQuery("SELECT 1");   // Validate connections before use
+            config.setAutoCommit(true);                  // Auto-commit by default
 
-            if (dataSourcePoolForKyc == null) {
-                HikariConfig config = new HikariConfig();
-                config.setDriverClassName("com.mysql.cj.jdbc.Driver");
-                config.setJdbcUrl(url);
-                config.setUsername(user);
-                config.setPassword(password);
+            // Performance optimization
+            config.addDataSourceProperty("cachePrepStmts", "true");
+            config.addDataSourceProperty("prepStmtCacheSize", "250");
+            config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
+            config.addDataSourceProperty("useServerPrepStmts", "true");
 
-                // Connection pool sizing
-                config.setMinimumIdle(CommonUtils.safeParseInt(idleTime));
-                config.setMaximumPoolSize(CommonUtils.safeParseInt(poolSize));
+            // Pool naming for monitoring
+            config.setPoolName("KYC-MySQL-Pool");
 
-                // Connection timeout settings (CRITICAL FOR PREVENTING CONNECTION LEAKS)
-                config.setConnectionTimeout(30000);          // 30 seconds - wait time for getting connection from pool
-                config.setIdleTimeout(600000);               // 10 minutes - idle connection timeout
-                config.setMaxLifetime(1800000);              // 30 minutes - maximum connection lifetime
-                config.setLeakDetectionThreshold(60000);     // 60 seconds - connection leak detection
-
-                // Connection validation (PREVENTS BROKEN CONNECTIONS)
-                config.setConnectionTestQuery("SELECT 1");   // Validate connections before use
-                config.setAutoCommit(true);                  // Auto-commit by default
-
-                // Performance optimization
-                config.addDataSourceProperty("cachePrepStmts", "true");
-                config.addDataSourceProperty("prepStmtCacheSize", "250");
-                config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
-                config.addDataSourceProperty("useServerPrepStmts", "true");
-
-                // Pool naming for monitoring
-                config.setPoolName("KYC-MySQL-Pool");
-
-                dataSourcePoolForKyc = new HikariDataSource(config);
-
-//                CommonUtils.log(currentClassName, "HikariCP Connection Pool initialized successfully");
-//                CommonUtils.log(currentClassName, "Pool Config - Min Idle: " + config.getMinimumIdle() +
-//                               ", Max Pool Size: " + config.getMaximumPoolSize() +
-//                               ", Connection Timeout: " + config.getConnectionTimeout() + "ms" +
-//                               ", Idle Timeout: " + config.getIdleTimeout() + "ms" +
-//                               ", Max Lifetime: " + config.getMaxLifetime() + "ms");
-            }
-            return dataSourcePoolForKyc;
+            return new HikariDataSource(config);
         } catch (Exception ex) {
             CommonUtils.errorStackTrace(currentClassName, ex);
             return null;
         }
     }
 
-    public static DataSource getDataSourceForDigital() {
+    private static DataSource createDataSourceForDigital() {
         try {
-            PropertyInputs props = new PropertyInputs();
-            String user = Objects.requireNonNull(CodecUtils.emDecrypt(props.getMYSQL_DB_USERNAME())).trim();
-            String password = Objects.requireNonNull(CodecUtils.emDecrypt(props.getMYSQL_DB_PASSWORD())).trim();
-            String host = props.getMYSQL_DB_HOST();
-            String port = props.getMYSQL_DB_PORT();
-            String schema = props.getMYSQL_DB_SCHEMA_DIGITAL();
-            String idleTime = props.getMYSQL_DB_IDLE_TIME();
-            String poolSize = props.getMYSQL_DB_MAX_POOL_SIZE();
+            String host = propertyInputs.getMYSQL_DB_HOST();
+            String port = propertyInputs.getMYSQL_DB_PORT();
+            String schema = propertyInputs.getMYSQL_DB_SCHEMA_DIGITAL();
+            String idleTime = propertyInputs.getMYSQL_DB_IDLE_TIME();
+            String poolSize = propertyInputs.getMYSQL_DB_MAX_POOL_SIZE();
+            String user = Objects.requireNonNull(CodecUtils.emDecrypt(propertyInputs.getMYSQL_DB_USERNAME())).trim();
+            String password = Objects.requireNonNull(CodecUtils.emDecrypt(propertyInputs.getMYSQL_DB_PASSWORD())).trim();
+
             String url = "jdbc:mysql://" + host + ":" + port + "/" + schema + "?tcpKeepAlive=true&autoReconnect=true&useSSL=false&connectionAttributes=program_name:digitalsystem";
 
-            if (dataSourcePoolForDigital == null) {
-                HikariConfig config = new HikariConfig();
-                config.setDriverClassName("com.mysql.cj.jdbc.Driver");
-                config.setJdbcUrl(url);
-                config.setUsername(user);
-                config.setPassword(password);
+            HikariConfig config = new HikariConfig();
+            config.setDriverClassName("com.mysql.cj.jdbc.Driver");
+            config.setJdbcUrl(url);
+            config.setUsername(user);
+            config.setPassword(password);
 
-                // Connection pool sizing
-                config.setMinimumIdle(CommonUtils.safeParseInt(idleTime));
-                config.setMaximumPoolSize(CommonUtils.safeParseInt(poolSize));
+            // Connection pool sizing
+            config.setMinimumIdle(CommonUtils.safeParseInt(idleTime));
+            config.setMaximumPoolSize(CommonUtils.safeParseInt(poolSize));
 
-                // Connection timeout settings (CRITICAL FOR PREVENTING CONNECTION LEAKS)
-                config.setConnectionTimeout(30000);          // 30 seconds - wait time for getting connection from pool
-                config.setIdleTimeout(600000);               // 10 minutes - idle connection timeout
-                config.setMaxLifetime(1800000);              // 30 minutes - maximum connection lifetime
-                config.setLeakDetectionThreshold(60000);     // 60 seconds - connection leak detection
+            // Connection timeout settings (CRITICAL FOR PREVENTING CONNECTION LEAKS)
+            config.setConnectionTimeout(30000);          // 30 seconds - wait time for getting connection from pool
+            config.setIdleTimeout(600000);               // 10 minutes - idle connection timeout
+            config.setMaxLifetime(1800000);              // 30 minutes - maximum connection lifetime
+            config.setLeakDetectionThreshold(60000);     // 60 seconds - connection leak detection
 
-                // Connection validation (PREVENTS BROKEN CONNECTIONS)
-                config.setConnectionTestQuery("SELECT 1");   // Validate connections before use
-                config.setAutoCommit(true);                  // Auto-commit by default
+            // Connection validation (PREVENTS BROKEN CONNECTIONS)
+            config.setConnectionTestQuery("SELECT 1");   // Validate connections before use
+            config.setAutoCommit(true);                  // Auto-commit by default
 
-                // Performance optimization
-                config.addDataSourceProperty("cachePrepStmts", "true");
-                config.addDataSourceProperty("prepStmtCacheSize", "250");
-                config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
-                config.addDataSourceProperty("useServerPrepStmts", "true");
+            // Performance optimization
+            config.addDataSourceProperty("cachePrepStmts", "true");
+            config.addDataSourceProperty("prepStmtCacheSize", "250");
+            config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
+            config.addDataSourceProperty("useServerPrepStmts", "true");
 
-                // Pool naming for monitoring
-                config.setPoolName("Digital-MySQL-Pool");
+            // Pool naming for monitoring
+            config.setPoolName("Digital-MySQL-Pool");
 
-                dataSourcePoolForDigital = new HikariDataSource(config);
-
-//                CommonUtils.log(currentClassName, "HikariCP Connection Pool initialized successfully");
-//                CommonUtils.log(currentClassName, "Pool Config - Min Idle: " + config.getMinimumIdle() +
-//                               ", Max Pool Size: " + config.getMaximumPoolSize() +
-//                               ", Connection Timeout: " + config.getConnectionTimeout() + "ms" +
-//                               ", Idle Timeout: " + config.getIdleTimeout() + "ms" +
-//                               ", Max Lifetime: " + config.getMaxLifetime() + "ms");
-            }
-            return dataSourcePoolForDigital;
+            return new HikariDataSource(config);
         } catch (Exception ex) {
             CommonUtils.errorStackTrace(currentClassName, ex);
             return null;
         }
+    }
+
+    @PostConstruct
+    public void initializeDataSources() {
+        dataSourcePoolForKyc = createDataSourceForKyc();
+        dataSourcePoolForDigital = createDataSourceForDigital();
     }
 
     @PreDestroy
     public void closeConnectionPools() {
         try {
-//            CommonUtils.log(currentClassName, "Application shutdown initiated - closing HikariCP connection pools...");
-
-            // Close KYC connection pool
             if (dataSourcePoolForKyc instanceof HikariDataSource hikariDS) {
                 if (!hikariDS.isClosed()) {
-                    // Log pool statistics before closing
                     try {
                         var poolMXBean = hikariDS.getHikariPoolMXBean();
-//                        CommonUtils.log(currentClassName, "KYC Pool Statistics before shutdown:");
-//                        CommonUtils.log(currentClassName, "  - Active Connections: " + poolMXBean.getActiveConnections());
-//                        CommonUtils.log(currentClassName, "  - Idle Connections: " + poolMXBean.getIdleConnections());
-//                        CommonUtils.log(currentClassName, "  - Total Connections: " + poolMXBean.getTotalConnections());
-//                        CommonUtils.log(currentClassName, "  - Threads Awaiting Connection: " + poolMXBean.getThreadsAwaitingConnection());
                     } catch (Exception logEx) {
-                        // Ignore logging errors
+                        logEx.printStackTrace();
                     }
-
                     hikariDS.close();
-//                    CommonUtils.log(currentClassName, "KYC HikariCP connection pool closed successfully");
                 }
                 dataSourcePoolForKyc = null;
             }
@@ -197,26 +150,17 @@ public class MySqlAccess {
             // Close Digital connection pool
             if (dataSourcePoolForDigital instanceof HikariDataSource hikariDS) {
                 if (!hikariDS.isClosed()) {
-                    // Log pool statistics before closing
                     try {
                         var poolMXBean = hikariDS.getHikariPoolMXBean();
-//                        CommonUtils.log(currentClassName, "Digital Pool Statistics before shutdown:");
-//                        CommonUtils.log(currentClassName, "  - Active Connections: " + poolMXBean.getActiveConnections());
-//                        CommonUtils.log(currentClassName, "  - Idle Connections: " + poolMXBean.getIdleConnections());
-//                        CommonUtils.log(currentClassName, "  - Total Connections: " + poolMXBean.getTotalConnections());
-//                        CommonUtils.log(currentClassName, "  - Threads Awaiting Connection: " + poolMXBean.getThreadsAwaitingConnection());
                     } catch (Exception logEx) {
-                        // Ignore logging errors
+                        logEx.printStackTrace();
                     }
-
                     hikariDS.close();
-//                    CommonUtils.log(currentClassName, "Digital HikariCP connection pool closed successfully");
                 }
                 dataSourcePoolForDigital = null;
             }
         } catch (Exception ex) {
             CommonUtils.errorStackTrace(currentClassName, ex);
-//            CommonUtils.log(currentClassName, "ERROR: Failed to close connection pools: " + ex.getMessage());
         }
     }
 

@@ -1,7 +1,8 @@
 package com.kyc.service.sql;
 
-import com.kyc.utils.CodecUtils;
-import com.kyc.utils.config.PropertyInputs;
+import com.kyc.core.config.AppProperties;
+import com.kyc.core.config.PropertyInputs;
+import com.kyc.core.utils.CodecUtils;
 
 import java.sql.*;
 import java.text.SimpleDateFormat;
@@ -126,7 +127,7 @@ public class TrackApplicationSql {
                     row.put("statusClass", statusClass);
                     String kycId = row.get("kyc_id");
                     String txnId = row.get("txn_id");
-                    row.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobile + "|" + txnId, MassProperties.getConfigurations().getAES_KEY()));
+                    row.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobile + "|" + txnId, AppProperties.masProps().getAES_KEY()));
                     row.remove("kyc_id");
                     results.add(row);
                 }
@@ -331,7 +332,7 @@ public class TrackApplicationSql {
                     row.put("statusClass", statusClass);
                     String kycId = row.get("kyc_id");
                     String txnId = row.get("txn_id");
-                    row.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobile + "|" + txnId, MassProperties.getConfigurations().getAES_KEY()));
+                    row.put("encId", CodecUtils.AesEncrypt(kycId + "|" + mobile + "|" + txnId, AppProperties.masProps().getAES_KEY()));
                     row.remove("kyc_id");
                     results.add(row);
                 }
