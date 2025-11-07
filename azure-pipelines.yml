@@ -1,0 +1,85 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+
+# ------------------ BUILD STAGE ------------------
+- stage: Build
+  displayName: 'Build and Package'
+  jobs:
+  - job: BuildJob
+    displayName: 'Build with Maven'
+    steps:
+    - task: Maven@3
+      inputs:
+        mavenPomFile: 'pom.xml'
+        mavenOptions: '-Xmx3072m'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '17'
+        jdkArchitectureOption: 'x64'
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+        goals: 'package'
+
+    # ✅ Publish only the WAR file
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish WAR Artifact'
+      inputs:
+        targetPath: '$(System.DefaultWorkingDirectory)/target/LankaPayKyc.war'
+        artifact: 'drop'
+        publishLocation: 'pipeline'
+
+
+
+# ------------------ DEPLOY STAGE ------------------
+- stage: Deploy
+  displayName: 'Deploy to Tomcat'
+  condition: succeeded()
+  jobs:
+  - deployment: DeployToTomcat
+    displayName: 'Deploy WAR to Tomcat Server'
+    environment: 'QA'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          - task: DownloadPipelineArtifact@2
+            displayName: 'Download Build Artifact'
+            inputs:
+              artifact: 'drop'
+              path: '$(Pipeline.Workspace)/drop'
+
+          # Debug step to confirm war exists
+          - script: |
+              echo "Listing downloaded artifact directory:"
+              ls -la $(Pipeline.Workspace)/drop
+            displayName: 'DEBUG: List Downloaded Files'
+
+          # ✅ Upload WAR to remote Tomcat server
+          - task: CopyFilesOverSSH@0
+            displayName: 'Upload WAR to /tmp'
+            inputs:
+                sshEndpoint: 'LankaPayTomcatSSH'
+                sourceFolder: '$(Pipeline.Workspace)/drop'
+                contents: 'LankaPayKyc.war'
+                targetFolder: '/tmp'
+                overwrite: true
+
+
+          # ✅ Finalize deployment (clean exploded folder + set permissions)
+          - task: SSH@0
+            displayName: 'Deploy WAR'
+            inputs:
+              sshEndpoint: 'LankaPayTomcatSSH'
+              runOptions: 'commands'
+              commands: |
+                sudo rm -rf /opt/tomcat/webapps/LankaPayKyc/
+                sudo mv /tmp/LankaPayKyc.war /opt/tomcat/webapps/
+                sudo chown tomcat:tomcat /opt/tomcat/webapps/LankaPayKyc.war
+
+              failOnStdErr: false
+              readyTimeout: '20000'
