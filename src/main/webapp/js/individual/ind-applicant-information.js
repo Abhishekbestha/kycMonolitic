@@ -6,6 +6,7 @@ allowNumericInput('#txtDateOfBirth_1');
 
 $(document).ready(function () {
     initProgressBar(5, 1);
+    loadCountries();
     loadProvinces();
 
     $(document).on("click", ".fa-calendar", function () {

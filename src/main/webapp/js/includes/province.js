@@ -1,5 +1,34 @@
 // Cascading dropdown functions for make-payment page
 
+/**
+ * Load countries from backend and populate the country dropdown
+ * Returns list of countries with countryId and countryName
+ */
+function loadCountries() {
+    $.ajax({
+        url: 'web/getCountries',
+        type: 'GET',
+        headers: {"Authorization": $('#txn').val()},
+        contentType: "application/json",
+        dataType: "json",
+        success: function(countries) {
+            $('#country_slt').empty().append('<option value="">Select Country</option>');
+
+            // Add all countries to dropdown
+            countries.forEach(function(country) {
+                $('#country_slt').append('<option value="' + country.countryId + '">' + country.countryName + '</option>');
+            });
+
+            // Set Sri Lanka (706) as default if available
+            $('#country_slt').val('706');
+        },
+        error: function(xhr, status, error) {
+            console.error("Error loading countries:", error);
+            toastrmessg("error", "Failed to load countries");
+        }
+    });
+}
+
 function loadProvinces() {
     $.ajax({
         url: 'web/getProvinces',

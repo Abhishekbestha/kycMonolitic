@@ -9,9 +9,11 @@ import com.kyc.core.utils.CodecUtils;
 import com.kyc.core.utils.CommonUtils;
 import com.kyc.core.utils.DateTimeUtils;
 import com.kyc.core.utils.FileHandler;
+import com.kyc.model.Country;
 import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.sql.CommonSql;
+import com.kyc.service.sql.ProvinceSql;
 import com.kyc.service.sql.SubscriberSql;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
@@ -123,12 +125,18 @@ public class ExistingOrgApplicantImpl {
                 applicantCity = InputValidator.sanitizeCity(applicantCity);
             }
 
+            // Fetch country details (name and code) from database using country ID
+            Country countryDetails = ProvinceSql.fetchCountryById(applicantCountry);
+            String countryName = countryDetails != null ? countryDetails.getCountryName() : applicantCountry;
+            String countryCode = countryDetails != null ? countryDetails.getCountryCode() : "";
+
             internalJson.getKycDetails().getOrganizationApplicantDetails().setName(applicantName);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setDateOfBirth(CommonUtils.formatDOB(applicantDOB));
             internalJson.getKycDetails().getOrganizationApplicantDetails().setGender(applicantGender);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setAddressLine1(applicantAddressLine1);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setAddressLine2(applicantAddressLine2);
-            internalJson.getKycDetails().getOrganizationApplicantDetails().setCountry(applicantCountry);
+            internalJson.getKycDetails().getOrganizationApplicantDetails().setCountry(countryName);
+            internalJson.getKycDetails().getOrganizationApplicantDetails().setCountryCode(countryCode);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setProvince(applicantProvince);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setCity(applicantCity);
             internalJson.getKycDetails().getOrganizationApplicantDetails().setPostalCode(applicantZipCode);

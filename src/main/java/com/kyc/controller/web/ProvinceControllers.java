@@ -11,6 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(value = "/web")
 public class ProvinceControllers {
 
+    @GetMapping("getCountries")
+    public ResponseEntity<?> getCountries() {
+        return ProvinceImpl.getCountries();
+    }
+
     @GetMapping("getProvinces")
     public ResponseEntity<?> getProvinces() {
         return ProvinceImpl.getProvinces();

@@ -9,9 +9,11 @@ import com.kyc.core.utils.CodecUtils;
 import com.kyc.core.utils.CommonUtils;
 import com.kyc.core.utils.DateTimeUtils;
 import com.kyc.core.utils.FileHandler;
+import com.kyc.model.Country;
 import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.InternalJson;
 import com.kyc.service.sql.CommonSql;
+import com.kyc.service.sql.ProvinceSql;
 import com.kyc.service.sql.SubscriberSql;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
@@ -147,12 +149,18 @@ public class ExistingOrgAuthImpl {
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setName(applicantName);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setEmpId(applicantEmployeeId);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setEmpDesignation(applicantEmployeeDesignation);
+            // Fetch country details (name and code) from database using country ID
+            Country countryDetails = ProvinceSql.fetchCountryById(applicantCountry);
+            String countryName = countryDetails != null ? countryDetails.getCountryName() : applicantCountry;
+            String countryCode = countryDetails != null ? countryDetails.getCountryCode() : "";
+
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setNic(applicantNIC);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setDateOfBirth(CommonUtils.formatDOB(applicantDOB));
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setGender(applicantGender);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setAddressLine1(applicantAddressLine1);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setAddressLine2(applicantAddressLine2);
-            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setCountry(applicantCountry);
+            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setCountry(countryName);
+            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setCountryCode(countryCode);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setProvince(applicantProvince);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setCity(applicantCity);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setPostalCode(applicantZipCode);

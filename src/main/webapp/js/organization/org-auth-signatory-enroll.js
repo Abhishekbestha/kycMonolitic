@@ -2,6 +2,7 @@ allowNumericInput('#txtDateOfBirth_1');
 $(document).ready(function () {
     initProgressBar(10, 6);
     getlogos();
+    loadCountries();
     loadProvinces();
     prePopulateData();
 

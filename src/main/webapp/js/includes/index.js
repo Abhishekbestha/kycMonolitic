@@ -75,7 +75,7 @@ $(document).on("click", "#btnResendOtp", function (e) {
 function Validate_MobileOTP() {
     var mobileNo = $.trim($('#txtPhoneNumber').val());
 
-    // Check if empty
+    // Check if mobile number is empty
     if (mobileNo === '') {
         toastrmessg("error", "Mobile number cannot be empty.");
         return false;
@@ -100,6 +100,25 @@ function Validate_MobileOTP() {
     if (!/^[6-9]/.test(cleanedMobileNumber)) {
         toastrmessg("error", "Mobile number must start with digits 6-9.");
         return false;
+    }
+
+    // Validate Email field if it's visible
+    // Email field is required for workflow codes: h38ah1o1, d90re4s1, 688fcb77, 2fdfga1c
+    if ($("#txtEmailId").is(":visible")) {
+        var email = $.trim($('#txtEmailId').val());
+
+        // Check if email is empty
+        if (email === '') {
+            toastrmessg("error", "Email ID cannot be empty.");
+            return false;
+        }
+
+        // Basic email format validation
+        var emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        if (!emailRegex.test(email)) {
+            toastrmessg("error", "Please enter a valid Email ID.");
+            return false;
+        }
     }
 
     return true;

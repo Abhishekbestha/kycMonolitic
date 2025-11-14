@@ -16,6 +16,7 @@ $(document).ready(function () {
     initProgressBar(10, 1);
     getlogos();
     prePopulateData();
+    loadCountries();
     loadProvinces();
 
     $('#org_regno').on('input', function () {

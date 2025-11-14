@@ -78,18 +78,32 @@ public class OtpServicesSql {
     public static void insertOtpDetails(int txnId, String contactValue, String verificationType,
                                         String otpValue, int isUsed, String expiresAt,
                                         String ipAddress) {
-        String query = "INSERT INTO otp_details (txn_id, contact_value, verification_type, otp_value, " +
-                "is_used, expires_at, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
-             PreparedStatement ps = conn.prepareStatement(query)) {
-            ps.setInt(1, txnId);
-            ps.setString(2, contactValue);
-            ps.setString(3, verificationType);
-            ps.setString(4, otpValue);
-            ps.setInt(5, isUsed);
-            ps.setString(6, expiresAt);
-            ps.setString(7, ipAddress);
-            ps.executeUpdate();
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection()) {
+
+            // Invalidate all previous OTPs for this transaction and contact before inserting new OTP
+            // This ensures only the latest OTP is valid when resend is used
+            String invalidateQuery = "UPDATE otp_details SET is_used = 1 " +
+                    "WHERE txn_id = ? AND contact_value = ? AND verification_type = ? AND is_used = 0";
+            try (PreparedStatement invalidatePs = conn.prepareStatement(invalidateQuery)) {
+                invalidatePs.setInt(1, txnId);
+                invalidatePs.setString(2, contactValue);
+                invalidatePs.setString(3, verificationType);
+                invalidatePs.executeUpdate();
+            }
+
+            // Insert the new OTP
+            String insertQuery = "INSERT INTO otp_details (txn_id, contact_value, verification_type, otp_value, " +
+                    "is_used, expires_at, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement insertPs = conn.prepareStatement(insertQuery)) {
+                insertPs.setInt(1, txnId);
+                insertPs.setString(2, contactValue);
+                insertPs.setString(3, verificationType);
+                insertPs.setString(4, otpValue);
+                insertPs.setInt(5, isUsed);
+                insertPs.setString(6, expiresAt);
+                insertPs.setString(7, ipAddress);
+                insertPs.executeUpdate();
+            }
         } catch (SQLException e) {
             CommonUtils.errorStackTrace("KYC", e);
         }

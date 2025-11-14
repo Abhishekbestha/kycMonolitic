@@ -255,7 +255,7 @@ public class ApiSql {
         Map<String, Object> result = new HashMap<>();
         result.put("status", false);
 
-        String checkUserSql = "SELECT subscriber_id FROM subscriber_master WHERE username = ? AND role IN (0,2)";
+        String checkUserSql = "SELECT subscriber_id FROM subscriber_master WHERE username = ?";
         String fetchKycSql = """
             SELECT sm.name, sm.mobile, sm.email, sm.application_no, sm.org_id,
                    sk.kyc_id, sk.kyc_status, mk.statusname,

@@ -1,5 +1,6 @@
 package com.kyc.service.impl;
 
+import com.kyc.model.Country;
 import com.kyc.service.sql.ProvinceSql;
 import com.kyc.core.utils.CommonUtils;
 import org.springframework.http.MediaType;
@@ -9,6 +10,21 @@ import java.util.HashMap;
 import java.util.List;
 
 public class ProvinceImpl {
+
+    public static ResponseEntity<?> getCountries() {
+        try {
+            List<Country> countries = ProvinceSql.fetchCountries();
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(countries);
+        } catch (Exception e) {
+            CommonUtils.errorStackTrace("ProvinceImpl", e);
+            return ResponseEntity.status(500).body(new HashMap<String, Object>() {{
+                put("status", false);
+                put("message", "Error fetching countries");
+            }});
+        }
+    }
 
     public static ResponseEntity<?> getProvinces() {
         try {

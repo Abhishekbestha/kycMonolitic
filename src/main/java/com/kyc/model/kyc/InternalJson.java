@@ -150,6 +150,8 @@ public class InternalJson {
             private String addressLine2 = "";
             @SerializedName("Country")
             private String country = "";
+            @SerializedName("CountryCode")
+            private String countryCode = "";
             @SerializedName("Province")
             private String province = "";
             @SerializedName("City")
@@ -180,6 +182,8 @@ public class InternalJson {
             private String addressLine2 = "";
             @SerializedName("Country")
             private String country = "";
+            @SerializedName("CountryCode")
+            private String countryCode = "";
             @SerializedName("Province")
             private String province = "";
             @SerializedName("City")
@@ -214,6 +218,8 @@ public class InternalJson {
             private String addressLine2 = "";
             @SerializedName("Country")
             private String country = "";
+            @SerializedName("CountryCode")
+            private String countryCode = "";
             @SerializedName("Province")
             private String province = "";
             @SerializedName("City")
@@ -248,6 +254,8 @@ public class InternalJson {
             private String addressLine2 = "";
             @SerializedName("Country")
             private String country = "";
+            @SerializedName("CountryCode")
+            private String countryCode = "";
             @SerializedName("Province")
             private String province = "";
             @SerializedName("City")

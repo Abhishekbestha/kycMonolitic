@@ -476,9 +476,6 @@ function resetUIAfterFailure() {
     $("#btnContinue_5VideoRecording").prop("disabled", true);
     initialize(); // Re-check camera and enable if available
 }
-function stopStream(stream) {
-    if (stream) stream.getTracks().forEach(track => track.stop());
-}
 
 function stopRecording() {
     mediaRecorder.stop();

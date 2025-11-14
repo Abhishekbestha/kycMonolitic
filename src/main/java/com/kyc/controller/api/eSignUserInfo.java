@@ -168,16 +168,22 @@ public class eSignUserInfo {
 
                         if (userRole == 1) {
                             additionalDetails.put("dateOfBirth", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getDateOfBirth()));
-                            additionalDetails.put("country", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getCountry()));
+                            additionalDetails.put("country", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getCountryCode()));
                             additionalDetails.put("city", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getCity()));
                             additionalDetails.put("postalCode", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getPostalCode()));
                             additionalDetails.put("province", CommonUtils.safeString(internalJson.getKycDetails().getIndividualApplicantDetails().getProvince()));
                         } else if (userRole == 2 && role == 2) {
                             additionalDetails.put("dateOfBirth", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getDateOfBirth()));
-                            additionalDetails.put("country", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getCountry()));
+                            additionalDetails.put("country", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getCountryCode()));
                             additionalDetails.put("city", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getCity()));
                             additionalDetails.put("postalCode", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getPostalCode()));
                             additionalDetails.put("province", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationApplicantDetails().getProvince()));
+                        } else if (userRole == 2 && role == 1) {
+                            additionalDetails.put("dateOfBirth", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().getDateOfBirth()));
+                            additionalDetails.put("country", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().getCountryCode()));
+                            additionalDetails.put("city", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().getCity()));
+                            additionalDetails.put("postalCode", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().getPostalCode()));
+                            additionalDetails.put("province", CommonUtils.safeString(internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().getProvince()));
                         }
                         response.setDetails(additionalDetails);
                     } else {
