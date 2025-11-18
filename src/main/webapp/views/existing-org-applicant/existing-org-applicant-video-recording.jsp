@@ -11,7 +11,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>Video Recording | LankaPay</title>
     <link href="${pageContext.request.contextPath}/plugins/jquery/css/jquery-ui.min.css" rel="stylesheet">
     <link href="${pageContext.request.contextPath}/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -28,7 +28,7 @@
     <nav class="navbar navbar-expand-lg bg-white border-bottom">
         <div class="container-fluid">
             <a class="navbar-brand p-0 m-0" href="#">
-                <img src="${pageContext.request.contextPath}/images/logotemplates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
+                <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
@@ -97,11 +97,31 @@
                                                     <div id="RecordedVideo_5" class="RecordedVideo media-wrapper overflow-hidden display-none">
                                                         <video id="recordedVideo_5" class="w-100 rounded elp-videoBlock" playsinline></video>
                                                     </div>
+<%--                                                    <div class="d-flex justify-content-center">--%>
+<%--                                                        <div class="glass-card display-none position-absolute top-5 p-2" id="elp-videoPlayCard">--%>
+<%--                                                            <p class="text-center fs-8 font-medium mb-0">Playing your recorded video</p>--%>
+<%--                                                        </div>--%>
+<%--                                                    </div>--%>
                                                     <div class="d-flex justify-content-center">
-                                                        <div class="glass-card display-none position-absolute top-5 p-2" id="elp-videoPlayCard">
-                                                            <p class="text-center fs-8 font-medium mb-0">Playing your recorded video</p>
+                                                        <div class="glass-card display-none position-absolute top-5 p-2 align-items-center"
+                                                             id="elp-videoPlayCard"
+                                                             style="gap: 6px;">
+
+                                                            <!-- Pause Icon -->
+                                                            <span id="pauseRecordedVideo_5"
+                                                                  style="cursor:pointer; font-size:18px; line-height:1;">
+            ⏸️
+        </span>
+
+                                                            <!-- Text -->
+                                                            <p class="fs-8 font-medium mb-0" style="line-height:1;">
+                                                                Playing your recorded video
+                                                            </p>
+
                                                         </div>
                                                     </div>
+
+
                                                     <div class="position-absolute top-50 translate-middle-y w-100" id="elp-videoInstructionCard">
                                                         <div class="d-flex justify-content-center">
                                                             <div class="glass-card">
@@ -142,20 +162,27 @@
                                                                         <i class="fa-solid fa-play"></i>
                                                                         Play
                                                                     </button>
+                                                                    <button type="button" id="recordAgainBtn" class="glass-button display-none mt-3 text-nowrap">
+                                                                        <i class="fa-solid fa-video-camera"></i>
+                                                                        Record Again
+                                                                    </button>
+                                                                    <button type="button" id="stopButton_5" class="glass-button display-none mt-3 text-nowrap" disabled="disabled">
+                                                                        <i class="fa-solid fa-stop"></i>
+                                                                    </button>
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div>
-                                                        <button type="button" id="recordAgainBtn" class="btn btn-outline-tertiary border-white bg-white text-muted text-nowrap display-none">
-                                                            <i class="fa-solid fa-video-camera"></i>
-                                                            Record Again
-                                                        </button>
+<%--                                                    <div>--%>
+<%--                                                        <button type="button" id="recordAgainBtn" class="btn btn-outline-tertiary border-white bg-white text-muted text-nowrap display-none">--%>
+<%--                                                            <i class="fa-solid fa-video-camera"></i>--%>
+<%--                                                            Record Again--%>
+<%--                                                        </button>--%>
 
-                                                    </div>
-                                                    <button type="button" id="stopButton_5" class="btn btn-orange display-none" disabled="disabled">
-                                                        <i class="fa-solid fa-stop"></i>
-                                                    </button>
+<%--                                                    </div>--%>
+<%--                                                    <button type="button" id="stopButton_5" class="btn btn-orange display-none" disabled="disabled">--%>
+<%--                                                        <i class="fa-solid fa-stop"></i>--%>
+<%--                                                    </button>--%>
                                                 </div>
                                             </div>
                                             <div class="col-12">

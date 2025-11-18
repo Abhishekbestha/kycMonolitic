@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="eMudhra Limited">
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>User Credentials | LankaPay</title>
     <link href="${pageContext.request.contextPath}/plugins/jquery/css/jquery-ui.min.css" rel="stylesheet">
     <link href="${pageContext.request.contextPath}/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -30,7 +30,7 @@
     <nav class="navbar navbar-expand-lg bg-white border-bottom">
         <div class="container-fluid">
             <a class="navbar-brand p-0 m-0" href="#">
-                <img src="${pageContext.request.contextPath}/images/logotemplates/e4a1efd2760249b79b08d014cbcb8d9c.svg"
+                <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg"
                      id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar"

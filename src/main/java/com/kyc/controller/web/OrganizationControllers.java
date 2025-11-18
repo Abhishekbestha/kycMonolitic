@@ -47,8 +47,7 @@ public class OrganizationControllers {
     public ResponseEntity<?> uploadOrgDocs(@RequestAttribute("Authorization") String txn,
                                            HttpServletRequest httpServletRequest,
                                            @RequestParam(required = false) Map<String, String> textFields,
-                                           @RequestParam(required = false) Map<String, MultipartFile> uploadFields
-    ) {
+                                           @RequestParam(required = false) Map<String, MultipartFile> uploadFields) {
         return OrgEnrollImpl.uploadOrgDocs(txn, httpServletRequest, textFields, uploadFields, log);
     }
 

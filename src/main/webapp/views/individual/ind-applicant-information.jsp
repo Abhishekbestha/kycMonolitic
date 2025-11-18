@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="eMudhra Limited">
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>Applicant Info | LankaPay</title>
     <link href="${pageContext.request.contextPath}/plugins/jquery/css/jquery-ui.min.css" rel="stylesheet">
     <link href="${pageContext.request.contextPath}/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -32,12 +32,15 @@
     <nav class="navbar navbar-expand-lg bg-white border-bottom">
         <div class="container-fluid">
             <a class="navbar-brand p-0 m-0" href="#">
-                <img src="${pageContext.request.contextPath}/images/logotemplates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
+                <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg"
+                     id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
+            <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar"
+                    aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+            <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasNavbar"
+                 aria-labelledby="offcanvasNavbarLabel">
                 <div class="offcanvas-header">
                     <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Lankapay</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -49,24 +52,28 @@
                                 <div>
                                     <ul class="navbar-nav justify-content-end flex-grow-1 pe-3">
                                         <li class="nav-item">
-                                            <a class="nav-link text-dark-subtle font-medium" target="_blank" href="https://www.lankapay.net/en/for-you">Personal</a>
+                                            <a class="nav-link text-dark-subtle font-medium" target="_blank"
+                                               href="https://www.lankapay.net/en/for-you">Personal</a>
                                         </li>
                                         <span class="px-1 d-none d-lg-block">
                                             <sup class="mt-12px d-block fs-5 lh-1">.</sup>
                                         </span>
                                         <li class="nav-item">
-                                            <a class="nav-link text-dark-subtle font-medium" target="_blank" href="https://www.lankapay.net/en/for-business">Business</a>
+                                            <a class="nav-link text-dark-subtle font-medium" target="_blank"
+                                               href="https://www.lankapay.net/en/for-business">Business</a>
                                         </li>
                                         <span class="px-1 d-none d-lg-block">
                                             <sup class="mt-12px d-block fs-5 lh-1">.</sup>
                                         </span>
                                         <li class="nav-item">
-                                            <a class="nav-link text-dark-subtle font-medium" target="_blank" href="https://www.lankapay.net/en/about-us">About Us</a>
+                                            <a class="nav-link text-dark-subtle font-medium" target="_blank"
+                                               href="https://www.lankapay.net/en/about-us">About Us</a>
                                         </li>
                                     </ul>
                                 </div>
                                 <div>
-                                    <a type="button" class="btn btn-outline-tertiary py-2 fs-8" href="https://www.lankapay.net/en/contact-us">
+                                    <a type="button" class="btn btn-outline-tertiary py-2 fs-8"
+                                       href="https://www.lankapay.net/en/contact-us">
                                         Contact us
                                     </a>
                                 </div>
@@ -91,14 +98,16 @@
                         Name
                         <span class="text-danger">*</span>
                     </label>
-                    <input class="form-control" type="text" name="Name" value="" id="txt_name" maxlength="80" placeholder="Enter your name" required>
+                    <input class="form-control" type="text" name="Name" value="" id="txt_name" maxlength="80"
+                           placeholder="Enter your name" required>
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px display-none">
                     <label for="txt_nic" class="elp-form-label">
                         NIC
                         <span class="text-danger">*</span>
                     </label>
-                    <input class="form-control" type="text" value="" id="txt_nic" maxlength="8" placeholder="Enter your NIC" required>
+                    <input class="form-control" type="text" value="" id="txt_nic" maxlength="8"
+                           placeholder="Enter your NIC" required>
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                     <label class="elp-form-label">
@@ -107,20 +116,26 @@
                     </label>
                     <div class="d-flex p-2px elp-rounded-base elp-border">
                         <div class="col-4 form-check ps-0 text-center mb-0">
-                            <input class="form-check-input elp-radio-input d-none" type="radio" name="gender" id="male" value="Male" checked>
-                            <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0" for="male">
+                            <input class="form-check-input elp-radio-input d-none" type="radio" name="gender" id="male"
+                                   value="Male" checked>
+                            <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0"
+                                   for="male">
                                 Male
                             </label>
                         </div>
                         <div class="col-4 form-check ps-0 text-center mb-0">
-                            <input class="form-check-input elp-radio-input d-none" type="radio" name="gender" id="female" value="Female">
-                            <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0" for="female">
+                            <input class="form-check-input elp-radio-input d-none" type="radio" name="gender"
+                                   id="female" value="Female">
+                            <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0"
+                                   for="female">
                                 Female
                             </label>
                         </div>
                         <div class="col-4 form-check ps-0 text-center mb-0">
-                            <input class="form-check-input elp-radio-input d-none" type="radio" name="gender" id="others" value="Others">
-                            <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0" for="others">
+                            <input class="form-check-input elp-radio-input d-none" type="radio" name="gender"
+                                   id="others" value="Others">
+                            <label class="form-check-label h-100 d-block elp-rounded-base cursor-pointer py-12px mt-0"
+                                   for="others">
                                 Others
                             </label>
                         </div>
@@ -146,7 +161,8 @@
                         <span class="text-danger">*</span>
                     </label>
                     <div class="position-relative">
-                        <input id="txtAddressLine1_1" type="text" class="form-control" placeholder="Enter your address" maxlength="500" name="AddressLine1" required>
+                        <input id="txtAddressLine1_1" type="text" class="form-control" placeholder="Enter your address"
+                               maxlength="500" name="AddressLine1" required>
                     </div>
                 </div>
 
@@ -155,30 +171,10 @@
                         Address Line 2
                     </label>
                     <div class="position-relative">
-                        <input id="txtAddressLine2_1" type="text" class="form-control" placeholder="Enter your address" maxlength="500" name="AddressLine1" required>
+                        <input id="txtAddressLine2_1" type="text" class="form-control" placeholder="Enter your address"
+                               maxlength="500" name="AddressLine1" required>
                     </div>
                 </div>
-
-<%--                <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">--%>
-<%--                    <label for="correspondence_city" class="elp-form-label">--%>
-<%--                        City--%>
-<%--                        <span class="text-danger">*</span>--%>
-<%--                    </label>--%>
-<%--                    <input class="form-control" type="text" id="correspondence_city" placeholder="Enter your city" value="">--%>
-<%--                    <span class="fs-7 text-danger display-none" id="msgCorrespondenceCity"></span>--%>
-<%--                </div>--%>
-
-<%--                <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px display-none">--%>
-<%--                    <label for="correspondence_state" class="elp-form-label">State</label>--%>
-<%--                    <select class="form-select state-dropdown" id="correspondence_state" data-existing-state=""></select>--%>
-<%--                    <span class="fs-7 text-danger display-none" id="msgCorrespondenceState"></span>--%>
-<%--                </div>--%>
-
-<%--                <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px display-none">--%>
-<%--                    <label for="correspondence_country" class="elp-form-label">Country<span class="asterisk-danger">*</span></label>--%>
-<%--                    <select class="form-select country-dropdown" id="correspondence_country" data-existing-country=""></select>--%>
-<%--                    <span class="fs-7 text-danger display-none" id="msgCorrespondenceCountry"></span>--%>
-<%--                </div>--%>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                     <label for="country_slt" class="elp-form-label fields-font">
                         Country
@@ -224,6 +220,7 @@
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px display-none" id="billingCityDiv">
+                </div>
             </div>
         </div>
     </div>

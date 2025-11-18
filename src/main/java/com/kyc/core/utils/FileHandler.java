@@ -9,10 +9,10 @@ import com.itextpdf.text.pdf.PdfCopy;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.kyc.core.config.AppProperties;
-import com.kyc.model.kyc.InternalJson;
 import com.kyc.core.enums.FileType;
 import com.kyc.core.enums.Status;
 import com.kyc.core.enums.StorageType;
+import com.kyc.model.kyc.InternalJson;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.codec.binary.Base64;
 
@@ -26,7 +26,7 @@ import java.util.Map;
 public class FileHandler {
 
     public static Map<String, String> getFileb64(InputStream fileStream, String fileName, String password, String type) {
-        Map<String, String> response = new HashMap<String, String>();
+        Map<String, String> response = new HashMap<>();
         String fileb64 = "";
         try {
             if (fileStream == null) {
@@ -79,16 +79,17 @@ public class FileHandler {
                     }
                 }
             }
-            if (!fileExtension.equals(".pdf") && "PDF".equals(type)) {
-                byte[] pdfBytes = convertImageToPdf(new ByteArrayInputStream(bytes));
-                fileb64 = Base64.encodeBase64String(pdfBytes);
-                response.put("status", "1");
-                response.put("fileName", nameWithoutExtension);
-                response.put("fileExtension", fileExtension);
-            }
+//            if (!fileExtension.equals(".pdf") && "PDF".equals(type)) {
+//                byte[] pdfBytes = convertImageToPdf(new ByteArrayInputStream(bytes));
+//                fileb64 = Base64.encodeBase64String(pdfBytes);
+//                response.put("status", "1");
+//                response.put("fileName", nameWithoutExtension);
+//                response.put("fileExtension", fileExtension);
+//            }
             response.put("status", "1");
             response.put("fileName", nameWithoutExtension);
             response.put("fileb64", fileb64);
+            response.put("fileExtension", fileExtension);
             return response;
         } catch (Exception ex) {
             response.put("status", "0");
@@ -221,7 +222,7 @@ public class FileHandler {
     }
 
     public static File localFileStorage(String category, String fileName, byte[] data, String contentType) throws IOException {
-        
+
         String today = DateTimeUtils.getCurrentDateyyyyMMdd();
         if (!fileName.contains(".")) {
             try {
@@ -304,28 +305,107 @@ public class FileHandler {
     }
 
     public static void addFileDetailToJson(InternalJson finalJson, String type, String identifier, String displayName,
-            String value, String expiryDate, String frontId, String backId, String videoCode) {
+                                           String value, String expiryDate, String frontId, String backId, String videoCode, String identifierData, String identifierExpDate) {
         String currentTime = DateTimeUtils.getIstTimeStamp();
         List<InternalJson.FileObject> fileDetails = finalJson.getFileDetails();
 
-        boolean activeFound = false;
+        // Define all proof-of-identity identifiers
+        List<String> proofOfIdentityIdentifiers = Arrays.asList("passport", "nic_proof", "identity_card", "driving_license", "voters", "aadhaar");
 
-        for (InternalJson.FileObject existing : fileDetails) {
-            if (identifier.equals(existing.getIdentifier()) && "1".equals(existing.getIsActiveStatus())) {
-                // active record exists → override it
-                existing.setType(type != null ? type : existing.getType());
-                existing.setValue(value != null ? value : existing.getValue());
-                existing.setExpiryDate(expiryDate != null ? expiryDate : existing.getExpiryDate());
-                existing.setFrontID(frontId != null ? frontId : existing.getFrontID());
-                existing.setBackID(backId != null ? backId : existing.getBackID());
-                existing.setCreatedDate(currentTime);
-                activeFound = true;
-                break;
+        // Check if document verification status is 0 (not yet verified)
+        int documentVerificationStatus = 0;
+        try {
+            InternalJson.VerificationDetails.CommonVerifyDetails documentVerification = finalJson.getVerificationDetails().getDocument();
+            if (documentVerification != null) {
+                documentVerificationStatus = documentVerification.getStatus();
             }
+        } catch (Exception e) {
+            // Default to 0 if verification details not found
+            documentVerificationStatus = 0;
         }
 
-        if (!activeFound) {
-            // No active record → create new
+        // If document verification status is 0, override existing record instead of creating history
+        if (documentVerificationStatus == 0) {
+            // Find and override the existing active record
+            boolean recordFound = false;
+            for (InternalJson.FileObject existing : fileDetails) {
+                if ("1".equals(existing.getIsActiveStatus())) {
+                    // Check if this is the record to override
+                    boolean shouldOverride = false;
+
+                    if (proofOfIdentityIdentifiers.contains(identifier) && proofOfIdentityIdentifiers.contains(existing.getIdentifier())) {
+                        shouldOverride = true;
+                    } else if (identifier.equals(existing.getIdentifier())) {
+                        shouldOverride = true;
+                    }
+
+                    if (shouldOverride) {
+                        // Override the existing record
+                        existing.setType(type != null ? type : "");
+                        existing.setIdentifier(identifier != null ? identifier : "");
+                        existing.setDisplayName(displayName != null ? displayName : "");
+                        existing.setValue(value != null ? value : "");
+                        existing.setExpiryDate(expiryDate != null ? expiryDate : "");
+                        existing.setFrontID(frontId != null ? frontId : "");
+                        existing.setBackID(backId != null ? backId : "");
+                        existing.setIdentifierData(identifierData != null ? identifierData : "");
+                        existing.setIdentifierExpDate(identifierExpDate != null ? identifierExpDate : "");
+                        existing.setCreatedDate(currentTime);
+
+                        // Only set videoCode for video_recording identifier
+                        if ("video_recording".equals(identifier) && videoCode != null) {
+                            existing.setVideoCode(videoCode);
+                        }
+
+                        recordFound = true;
+                        break;
+                    }
+                }
+            }
+
+            // If no existing record found, create a new one
+            if (!recordFound) {
+                InternalJson.FileObject newFile = new InternalJson.FileObject();
+                newFile.setType(type != null ? type : "");
+                newFile.setIdentifier(identifier != null ? identifier : "");
+                newFile.setDisplayName(displayName != null ? displayName : "");
+                newFile.setStorageType(StorageType.FILE_SYSTEM.name());
+                newFile.setValue(value != null ? value : "");
+                newFile.setIsActiveStatus("1");
+                newFile.setCreatedDate(currentTime);
+                newFile.setExpiryDate(expiryDate != null ? expiryDate : "");
+                newFile.setFrontID(frontId != null ? frontId : "");
+                newFile.setBackID(backId != null ? backId : "");
+                newFile.setIdentifierData(identifierData != null ? identifierData : "");
+                newFile.setIdentifierExpDate(identifierExpDate != null ? identifierExpDate : "");
+                newFile.setDiscrepancyReason("");
+                newFile.setApprovalTime("");
+                newFile.setDiscrepancyTime("");
+                newFile.setReviewedBy("");
+                newFile.setRollbackReason("");
+
+                if ("video_recording".equals(identifier) && videoCode != null) {
+                    newFile.setVideoCode(videoCode);
+                }
+
+                finalJson.addFileDetail(newFile);
+            }
+        } else {
+            // Document is verified (status != 0), so create history by deactivating old records
+            for (InternalJson.FileObject existing : fileDetails) {
+                if ("1".equals(existing.getIsActiveStatus())) {
+                    // If we're adding a proof-of-identity document, deactivate all other proof-of-identity documents
+                    if (proofOfIdentityIdentifiers.contains(identifier) && proofOfIdentityIdentifiers.contains(existing.getIdentifier())) {
+                        existing.setIsActiveStatus("0");
+                    }
+                    // Or if it's the same identifier (for non-proof-of-identity documents like video_recording)
+                    else if (identifier.equals(existing.getIdentifier())) {
+                        existing.setIsActiveStatus("0");
+                    }
+                }
+            }
+
+            // Always create a new record with the new data
             InternalJson.FileObject newFile = new InternalJson.FileObject();
             newFile.setType(type != null ? type : "");
             newFile.setIdentifier(identifier != null ? identifier : "");
@@ -337,6 +417,8 @@ public class FileHandler {
             newFile.setExpiryDate(expiryDate != null ? expiryDate : "");
             newFile.setFrontID(frontId != null ? frontId : "");
             newFile.setBackID(backId != null ? backId : "");
+            newFile.setIdentifierData(identifierData != null ? identifierData : "");
+            newFile.setIdentifierExpDate(identifierExpDate != null ? identifierExpDate : "");
             newFile.setDiscrepancyReason("");
             newFile.setApprovalTime("");
             newFile.setDiscrepancyTime("");

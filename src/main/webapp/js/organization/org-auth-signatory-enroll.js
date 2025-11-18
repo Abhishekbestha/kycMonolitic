@@ -1,15 +1,16 @@
+// Removed unused regex patterns - validations are now in Validate_AppInfo() function
+
+allowNumericInput('#txtSerialNumber_1');
+allowNumericInput('#txtNationalID_1');
 allowNumericInput('#txtDateOfBirth_1');
 $(document).ready(function () {
     initProgressBar(10, 6);
-    getlogos();
     loadCountries();
     loadProvinces();
     prePopulateData();
-
     $(document).on("click", ".fa-calendar", function () {
         $(this).siblings("input").focus().trigger("click");
     });
-
     // Cascading dropdown event handlers
     $('#state_slt').on('change', function () {
         const province = $(this).val();
@@ -29,28 +30,6 @@ $(document).ready(function () {
             resetDistrictField();
         }
     });
-    $("#btn_proceed_org_auth_enroll").click(function () {
-        if (Validate_AppInfo()) {
-            submitAuthInfo(Assign_AppInfo());
-        }
-    });
-
-    // Real-time validation for full name - only allow alphabets, apostrophe, period, and space
-    $('#fullname').on('input', function () {
-        let value = $(this).val();
-        value = value.replace(/[^a-zA-Z'. ]/g, '');
-        $(this).val(value);
-    });
-
-    // Real-time validation for NIC field
-    $('#nic_number').on('input', function () {
-        let value = $(this).val().toUpperCase();
-        value = value.replace(/[^0-9A-Z]/g, '');
-        if (value.length > 12) {
-            value = value.slice(0, 12);
-        }
-        $(this).val(value);
-    });
 });
 
 // Date of Birth Initialisation
@@ -61,6 +40,30 @@ $("#txtDateOfBirth_1").datepicker({
     yearRange: "1900:" + new Date().getFullYear(),
     maxDate: 0, // Only allow dates up to today (no future dates)
     showAnim: "fadeIn",
+});
+
+$("#proceedInfo").off('click').on("click", function (e) {
+    if (Validate_AppInfo()) {
+        var appInfo = Assign_AppInfo();
+        Process_AppInfo(appInfo, this);
+    }
+});
+
+// Real-time validation for full name - only allow alphabets, apostrophe, period, and space
+$('#fullname').on('input', function () {
+    let value = $(this).val();
+    value = value.replace(/[^a-zA-Z'. ]/g, '');
+    $(this).val(value);
+});
+
+// Real-time validation for NIC field
+$('#nic_number').on('input', function () {
+    let value = $(this).val().toUpperCase();
+    value = value.replace(/[^0-9A-Z]/g, '');
+    if (value.length > 12) {
+        value = value.slice(0, 12);
+    }
+    $(this).val(value);
 });
 
 $('#txtDateOfBirth_1').on('input', function () {
@@ -256,7 +259,7 @@ function Assign_AppInfo() {
     return appInfo;
 }
 
-function submitAuthInfo(appInfo) {
+function Process_AppInfo(appInfo) {
     $(".action-back").addClass("disabled-link").css("pointer-events", "none");
     var originalText = $("#proceedInfo").html();
     $("#proceedInfo").html($.loadSpinner());
@@ -308,4 +311,132 @@ function prePopulateData() {
             showMsg($("#msgSubmit"), $("#errCommonMsg"), "Failed to verify.");
         }
     });
+}
+
+function prePopulate(response) {
+    try {
+        // Extract the finalJson from the response
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Get IndividualApplicantDetails
+        const OrganizationAuthSignatoryDetails = finalJson?.KycDetails?.OrganizationAuthSignatoryDetails;
+
+        if (!OrganizationAuthSignatoryDetails) {
+            console.warn("No IndividualApplicantDetails found in response");
+            return;
+        }
+
+        // Pre-populate Name
+        if (OrganizationAuthSignatoryDetails.Name) {
+            $('#fullname').val(OrganizationAuthSignatoryDetails.Name);
+        }
+
+        // Pre-populate Gender
+        if (OrganizationAuthSignatoryDetails.Gender) {
+            const genderValue = OrganizationAuthSignatoryDetails.Gender;
+            $(`input[name="gender"][value="${genderValue}"]`).prop('checked', true);
+            // Trigger the radio button UI update
+            $(`input[name="gender"][value="${genderValue}"]`).trigger('change');
+        }
+
+        // Pre-populate Date of Birth
+        if (OrganizationAuthSignatoryDetails.DateOfBirth) {
+            // Convert from DDMMYYYY to DD-MM-YYYY format
+            const dob = OrganizationAuthSignatoryDetails.DateOfBirth;
+            if (dob.length === 8) {
+                const formattedDOB = `${dob.substring(0, 2)}-${dob.substring(2, 4)}-${dob.substring(4, 8)}`;
+                $('#txtDateOfBirth_1').val(formattedDOB);
+            } else {
+                $('#txtDateOfBirth_1').val(dob);
+            }
+        }
+
+        // Pre-populate Address Line 1
+        if (OrganizationAuthSignatoryDetails.AddressLine1) {
+            $('#addressline1').val(OrganizationAuthSignatoryDetails.AddressLine1);
+        }
+
+        // Pre-populate Address Line 2
+        if (OrganizationAuthSignatoryDetails.AddressLine2) {
+            $('#addressline2').val(OrganizationAuthSignatoryDetails.AddressLine2);
+        }
+
+        // Pre-populate Country
+        if (OrganizationAuthSignatoryDetails.Country) {
+            // Wait for countries to load, then set the value by matching country name
+            const checkCountryLoaded = setInterval(() => {
+                const countryOptions = $('#country_slt option').length;
+                if (countryOptions > 1) { // More than just the "Loading..." option
+                    clearInterval(checkCountryLoaded);
+
+                    // Find the option with matching country name
+                    let countryFound = false;
+                    $('#country_slt option').each(function () {
+                        if ($(this).text().trim() === OrganizationAuthSignatoryDetails.Country) {
+                            $('#country_slt').val($(this).val()).trigger('change');
+                            countryFound = true;
+                            return false; // break the loop
+                        }
+                    });
+
+                    // If not found and we have CountryCode, try with that
+                    if (!countryFound && OrganizationAuthSignatoryDetails.CountryCode) {
+                        // Try to match by country code if name didn't work
+                        $('#country_slt option').each(function () {
+                            const optionText = $(this).text().trim();
+                            // Check if option text contains the country code
+                            if (optionText.includes(OrganizationAuthSignatoryDetails.CountryCode)) {
+                                $('#country_slt').val($(this).val()).trigger('change');
+                                return false;
+                            }
+                        });
+                    }
+                }
+            }, 100);
+        }
+
+        // Pre-populate Province/State
+        if (OrganizationAuthSignatoryDetails.Province) {
+            // Wait for provinces to load, then set the value
+            const checkProvinceLoaded = setInterval(() => {
+                const provinceOptions = $('#state_slt option').length;
+                if (provinceOptions > 1) { // More than just the "Select Province" option
+                    clearInterval(checkProvinceLoaded);
+                    $('#state_slt').val(OrganizationAuthSignatoryDetails.Province).trigger('change');
+
+                    // After province is set, pre-populate Postal Code
+                    if (OrganizationAuthSignatoryDetails.PostalCode) {
+                        const checkPostalCodeLoaded = setInterval(() => {
+                            const postalOptions = $('#pincode_slt option').length;
+                            if (postalOptions > 1 && !$('#pincode_slt').is(':disabled')) {
+                                clearInterval(checkPostalCodeLoaded);
+                                $('#pincode_slt').val(OrganizationAuthSignatoryDetails.PostalCode).trigger('change');
+                            }
+                        }, 100);
+                    }
+                }
+            }, 100);
+        }
+
+        // Pre-populate City
+        if (OrganizationAuthSignatoryDetails.City) {
+            // If city is auto-populated from postal code, wait for it, otherwise set directly
+            setTimeout(() => {
+                const currentCityValue = $('#city_txt').val();
+                if (!currentCityValue || currentCityValue === '') {
+                    $('#city_txt').val(OrganizationAuthSignatoryDetails.City);
+                }
+            }, 500);
+        }
+
+        console.log("Form pre-populated successfully");
+
+    } catch (error) {
+        console.error("Error pre-populating form:", error);
+    }
 }

@@ -2,9 +2,9 @@ $(document).ready(function () {
    initProgressBar(10, 9);
    getlogos();
    prePopulateData();
-   editEmail();
    setupPasswordToggle('pin', 'toggleSetupPin');
    setupPasswordToggle('confirm_pin', 'toggleSetupConfirmPin');
+   editEmail();
 });
 
 $("#pin_submit_btn").click(function () {
@@ -64,7 +64,9 @@ function prePopulateData(){
          if (response.status) {
             $("#applicant_name").text(getValueOrDash(response?.details?.additionalDetails?.applicantName));
             $("#applicant_mobile").text(getValueOrDash(response?.details?.additionalDetails?.applicantMobile));
-            $("#applicant_email").text(getValueOrDash(response?.details?.additionalDetails?.applicantEmail));
+            $("#applicant_email")
+                .text(getValueOrDash(response?.details?.additionalDetails?.applicantEmail))
+                .attr("title", getValueOrDash(response?.details?.additionalDetails?.applicantEmail));
             $("#applicant_nic").text(getValueOrDash(response?.details?.additionalDetails?.applicantNIC));
             $("#applicant_dob").text(getValueOrDash(response?.details?.additionalDetails?.applicantDob));
             preCheckEmailVerify(txnref);
@@ -77,6 +79,35 @@ function prePopulateData(){
          showMsg($("#msgSubmit"), $("#errCommonMsg"), "Failed to verify.");
       }
    });
+}
+
+function prePopulate(response) {
+   try {
+      // Extract the finalJson from the response
+      const finalJson = response?.details?.additionalDetails?.finalJson;
+
+      if (!finalJson) {
+         console.warn("No finalJson found in response");
+         return;
+      }
+
+      // Get AdditionalData
+      const additionalData = finalJson?.AdditionalData;
+
+      if (!additionalData) {
+         console.warn("No AdditionalData found in response");
+         return;
+      }
+
+      // Pre-populate Username
+      if (additionalData.Username && additionalData.Username.trim() !== '') {
+         $('#username').val(additionalData.Username);
+         console.log("Username pre-populated successfully:", additionalData.Username);
+      }
+
+   } catch (error) {
+      console.error("Error pre-populating username:", error);
+   }
 }
 
 function validatePinGeneration() {

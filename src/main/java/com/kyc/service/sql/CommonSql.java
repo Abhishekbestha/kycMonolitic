@@ -478,6 +478,28 @@ public class CommonSql {
         return false;
     }
 
+    public static boolean isUsernameAvailableExcludingSubscriber(String username, int subscriberId) {
+        String sql = "SELECT COUNT(*) FROM subscriber_master WHERE username = ? AND subscriber_id != ?";
+
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, username);
+            pstmt.setInt(2, subscriberId);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    int count = rs.getInt(1);
+                    return count == 0;
+                }
+            }
+        } catch (Exception e) {
+            CommonUtils.errorStackTrace("KYC", e);
+        }
+
+        return false;
+    }
+
     public static boolean validateApplicantIsAuthSig(String mobile, int orgId) throws SQLException {
         String sql = """
                     SELECT 1

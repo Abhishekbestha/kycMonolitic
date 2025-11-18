@@ -1,6 +1,6 @@
 <%--
   Created by IntelliJ IDEA.
-  User: 23596
+  User: 21701
   Date: 02-04-2025
   Time: 14:08
   To change this template use File | Settings | File Templates.
@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="eMudhra Limited">
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>Upload Documents | LankaPay</title>
 
     <link href="${pageContext.request.contextPath}/plugins/jquery/css/jquery-ui.min.css" rel="stylesheet">
@@ -34,7 +34,7 @@
         <nav class="navbar navbar-expand-lg bg-white border-bottom">
             <div class="container-fluid">
                 <a class="navbar-brand p-0 m-0" href="#">
-                    <img src="${pageContext.request.contextPath}/images/logotemplates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
+                    <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -54,14 +54,14 @@
                                                 <a class="nav-link text-dark-subtle font-medium" target="_blank" href="https://www.lankapay.net/en/for-you">Personal</a>
                                             </li>
                                             <span class="px-1 d-none d-lg-block">
-                                                        <sup class="mt-12px d-block fs-5 lh-1">.</sup>
-                                                    </span>
+                                                    <sup class="mt-12px d-block fs-5 lh-1">.</sup>
+                                                </span>
                                             <li class="nav-item">
                                                 <a class="nav-link text-dark-subtle font-medium" target="_blank" href="https://www.lankapay.net/en/for-business">Business</a>
                                             </li>
                                             <span class="px-1 d-none d-lg-block">
-                                                        <sup class="mt-12px d-block fs-5 lh-1">.</sup>
-                                                    </span>
+                                                    <sup class="mt-12px d-block fs-5 lh-1">.</sup>
+                                                </span>
                                             <li class="nav-item">
                                                 <a class="nav-link text-dark-subtle font-medium" target="_blank" href="https://www.lankapay.net/en/about-us">About Us</a>
                                             </li>
@@ -99,8 +99,6 @@
                                     <option value="" disabled>Select Proof Of Address</option>
                                     <option value="passport">Passport</option>
                                     <option value="nic_proof">NIC</option>
-                                    <option value="voters" class="display-none">Voters Identity Card</option>
-                                    <option value="aadhaar" class="display-none">Aadhaar Card</option>
                                 </select>
                                 <span class="fs-7 text-danger display-none" id="msgproofOfAddress"></span>
                             </div>
@@ -134,7 +132,7 @@
                                         <div class="alert bg-body-tertiary alert-dismissible border fade show pe-3" role="alert">
                                             <div class="border-bottom pb-2 mb-12px">
                                                 <p class="fs-7 mb-0 font-semibold">
-                                                    Aadhaar Upload Guidelines
+                                                    Upload Guidelines
                                                 </p>
                                             </div>
                                             <ol class="fs-8 mb-0 ps-3">
@@ -218,8 +216,8 @@
                                             <span class="text-danger">*</span>
                                         </label>
                                         <div
-                                                class="elp-box-shadow elp-border-dashed border-dark-subtle bg-light-subtle px-3 py-5 cursor-pointer elp-rounded-base display-flex flex-column justify-content-center align-items-center"
-                                                id="uploadBackImgUploadBox">
+                                            class="elp-box-shadow elp-border-dashed border-dark-subtle bg-light-subtle px-3 py-5 cursor-pointer elp-rounded-base display-flex flex-column justify-content-center align-items-center"
+                                             id="uploadBackImgUploadBox">
                                             <img src="${pageContext.request.contextPath}/images/icons/upload-documents-grey.svg" width="40">
                                             <span>Click to upload file</span>
                                             <input type="file" id="backImage" accept="image/jpeg,image/png" class="display-none">
@@ -295,7 +293,7 @@
             <div class="container-fluid container-xxxl">
                 <div class="row">
                     <div class="col-12 d-flex justify-content-between align-items-center">
-<%--                        <a href="" class="text-decoration-underline font-medium fs-7">Back</a>--%>
+                        <a href="existing-org-applicant-info" class="text-decoration-underline font-medium fs-7">Back</a>
                         <div class="d-flex align-items-center gap-2">
                             <a class="btn btn-primary fs-7 px-4" id="btnProcessProofOfAddrDetails">Next</a>
                         </div>
@@ -497,29 +495,19 @@
         ExpiryDate: ""
     };
     // console.log("existingDocuments:", existingDocuments);
-</script>
-
-<script>
     document.addEventListener("DOMContentLoaded", function () {
         const frontImgInput = document.getElementById("uploadFrontImgFile");
         const backImgInput = document.getElementById("hdnuploadBackImgFile");
 
         if (frontImgInput) {
             frontImgInput.value = existingDocuments.FrontImage || "";
-            // console.log("Updated Front Image:", frontImgInput.value);
-        } else {
-            // console.error("Element #uploadFrontImgFile not found.");
-        }
+        } else {}
 
         if (backImgInput) {
             backImgInput.value = existingDocuments.BackImage || "";
-            // console.log("Updated Back Image:", backImgInput.value);
-        } else {
-            // console.error("Element #hdnuploadBackImgFile not found.");
-        }
+        } else {}
     });
 </script>
-<script src="${pageContext.request.contextPath}/js/includes/common.js"></script>
 <script src="${pageContext.request.contextPath}/js/includes/image-viewer-plugin.js"></script>
 <script src="${pageContext.request.contextPath}/js/existing-org-applicant/existing-org-applicant-docs.js"></script>
 </body>

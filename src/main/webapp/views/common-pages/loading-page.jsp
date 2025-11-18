@@ -8,7 +8,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <html>
 <head>
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>KYC - LankaPay</title>
     <script src="${pageContext.request.contextPath}/plugins/jquery/js/jquery.min.js"></script>
     <script src="${pageContext.request.contextPath}/js/includes/toast.js"></script>

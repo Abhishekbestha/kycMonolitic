@@ -3,10 +3,9 @@ package com.kyc.service.impl;
 import com.google.gson.Gson;
 import com.kyc.core.config.AppProperties;
 import com.kyc.core.logs.Logger;
-import com.kyc.model.api.WebResponse;
 import com.kyc.core.utils.CodecUtils;
 import com.kyc.core.utils.CommonUtils;
-import com.kyc.core.logs.LoggerFactory;
+import com.kyc.model.api.WebResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.ByteArrayResource;
@@ -28,7 +27,7 @@ public class DocumentDownloadServiceImpl {
         String type, value;
         HttpHeaders headers = new HttpHeaders();
         try {
-            
+
             /* SESSION CHECK */
             HttpSession session = httpServletRequest.getSession(false);
             if (session == null) {
@@ -83,6 +82,113 @@ public class DocumentDownloadServiceImpl {
             response.setErrorCode("ERR-002");
             response.setMessage("Contact Admin Support");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        }
+    }
+
+    public static ResponseEntity<?> getImageBytes(String authorization, String imageUrl) {
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        String value;
+        try {
+            // Validate authorization token
+            if (authorization == null || authorization.isEmpty()) {
+                response.setStatus(false);
+                response.setErrorCode("ERR-AUTH-001");
+                response.setMessage("Authorization token cannot be empty.");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(gson.toJson(response));
+            }
+
+            // Validate image URL parameter
+            if (imageUrl == null || imageUrl.isEmpty()) {
+                response.setStatus(false);
+                response.setErrorCode("ERR-PARAM-001");
+                response.setMessage("Image URL parameter cannot be empty.");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(gson.toJson(response));
+            }
+
+            // Decode the image URL
+            String urlDecodedStr = CodecUtils.urlDecodeIfEncoded(imageUrl);
+            String encodedPath = new String(Base64.getDecoder().decode(urlDecodedStr.getBytes(StandardCharsets.UTF_8)));
+            String decodePath = CodecUtils.AesDecrypt(encodedPath, AppProperties.masProps().getAES_KEY());
+
+            if (decodePath == null || decodePath.isEmpty()) {
+                response.setStatus(false);
+                response.setErrorCode("ERR-DECRYPT-001");
+                response.setMessage("Failed to decrypt image path.");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(gson.toJson(response));
+            }
+
+            // Parse the decoded path
+            decodePath = new String(Base64.getDecoder().decode(decodePath));
+            String[] pairs = decodePath.split("&");
+            Map<String, String> queryMap = new HashMap<>();
+            for (String pair : pairs) {
+                String[] keyValue = pair.split("=");
+                queryMap.put(keyValue[0], keyValue.length > 1 ? keyValue[1] : "");
+            }
+
+            value = queryMap.get("value");
+            if (value == null || value.isEmpty()) {
+                response.setStatus(false);
+                response.setErrorCode("ERR-PATH-001");
+                response.setMessage("Invalid file path.");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(gson.toJson(response));
+            }
+
+            // Read the image file
+            Path path = Paths.get(value);
+            if (!Files.exists(path)) {
+                response.setStatus(false);
+                response.setErrorCode("ERR-FILE-001");
+                response.setMessage("File not found.");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(gson.toJson(response));
+            }
+
+            byte[] imageBytes = Files.readAllBytes(path);
+
+            // Detect MIME type
+            String mimeType = CommonUtils.detectMimeType(imageBytes);
+            if (mimeType == null || mimeType.isEmpty()) {
+                mimeType = Files.probeContentType(path);
+                if (mimeType == null) {
+                    mimeType = "application/octet-stream"; // Default fallback
+                }
+            }
+
+            // Set appropriate headers
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.parseMediaType(mimeType));
+            headers.setContentLength(imageBytes.length);
+            headers.setCacheControl("no-cache, no-store, must-revalidate");
+            headers.setPragma("no-cache");
+            headers.setExpires(0);
+
+            // Return the image bytes
+            return ResponseEntity.ok().headers(headers).body(imageBytes);
+        } catch (IllegalArgumentException e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-DECODE-001");
+            response.setMessage("Invalid encoding or decryption.");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(gson.toJson(response));
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("ERR-INTERNAL-001");
+            response.setMessage("Internal server error occurred.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(gson.toJson(response));
         }
     }
 

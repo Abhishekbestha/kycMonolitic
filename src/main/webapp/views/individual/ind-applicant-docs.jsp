@@ -1,6 +1,6 @@
 <%--
   Created by IntelliJ IDEA.
-  User: 23596
+  User: 21701
   Date: 02-04-2025
   Time: 14:08
   To change this template use File | Settings | File Templates.
@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="eMudhra Limited">
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>Upload Applicant Documents | LankaPay</title>
     <link href="${pageContext.request.contextPath}/plugins/jquery/css/jquery-ui.min.css" rel="stylesheet">
     <link href="${pageContext.request.contextPath}/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -33,7 +33,7 @@
         <nav class="navbar navbar-expand-lg bg-white border-bottom">
             <div class="container-fluid">
                 <a class="navbar-brand p-0 m-0" href="#">
-                    <img src="${pageContext.request.contextPath}/images/logotemplates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
+                    <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -98,8 +98,6 @@
                                     <option value="" disabled>Select Proof Of Identity</option>
                                     <option value="passport">Passport</option>
                                     <option value="nic_proof">NIC</option>
-                                    <option value="voters" class="display-none">Voters Identity Card</option>
-                                    <option value="aadhaar" class="display-none">Aadhaar Card</option>
                                 </select>
                                 <span class="fs-7 text-danger display-none" id="msgproofOfAddress"></span>
                             </div>
@@ -133,7 +131,7 @@
                                         <div class="alert bg-body-tertiary alert-dismissible border fade show pe-3" role="alert">
                                             <div class="border-bottom pb-2 mb-12px">
                                                 <p class="fs-7 mb-0 font-semibold">
-                                                    Aadhaar Upload Guidelines
+                                                    Upload Guidelines
                                                 </p>
                                             </div>
                                             <ol class="fs-8 mb-0 ps-3">

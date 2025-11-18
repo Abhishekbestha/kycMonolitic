@@ -5,7 +5,7 @@
 <html>
 
 <head>
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>Track Application | LankaPay</title>
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/plugins/font-awesome/css/font-awesome.min.css">
@@ -32,7 +32,7 @@
     <nav class="navbar navbar-expand-lg bg-white border-bottom fixed-top">
         <div class="container">
             <a class="navbar-brand p-0 m-0 d-inline-flex align-items-center" href="#">
-                <img src="${pageContext.request.contextPath}/images/logotemplates/e4a1efd2760249b79b08d014cbcb8d9c.svg"
+                <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg"
                      id="rightlogo" class="logoImg object-fit-contain me-2" width="40" height="40">
                 <span class="border-start border-secondary ps-2 font-medium elp-text-primary">
                                 Track Application Status

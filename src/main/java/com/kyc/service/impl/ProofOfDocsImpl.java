@@ -14,11 +14,13 @@ import com.kyc.core.logs.LoggerFactory;
 import com.kyc.validators.InputValidator;
 import com.kyc.validators.ValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
+import org.bouncycastle.util.encoders.Base64;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -106,20 +108,39 @@ public class ProofOfDocsImpl {
             }.getType());
             parsedFileDetails.add(detailMap);
         }
-        String frontFileUrl = "", backFileUrl = "", fileType = "", fileURL = "", frontPdfB64 = "", backPdfB64 = "";
+        String frontFileUrl = "", backFileUrl = "", fileType = "", fileURL = "", frontPdfB64 = "", backPdfB64 = "",
+                frontFileToPdf = "", backFileToPdf = "";
 
-//            // Process file details to get existing URLs
-//            for (Map<String, String> detail : parsedFileDetails) {
-//                String fileType = detail.get("fileType");
-//                String fileURL = detail.get("fileURL");
-//                if (fileURL != null && !fileURL.isEmpty()) {
-//                    if ("FrontImage".equals(fileType)) {
-//                        frontFileUrl = fileURL;
-//                    } else if ("BackImage".equals(fileType)) {
-//                        backFileUrl = fileURL;
-//                    }
-//                }
-//            }
+        // Check if user already has documents (pre-filled scenario)
+        boolean hasExistingFrontImage = false;
+        boolean hasExistingBackImage = false;
+        String existingMergedPdfUrl = "";
+
+        for (Map<String, String> detail : parsedFileDetails) {
+            fileType = detail.get("fileType");
+            fileURL = detail.get("fileURL");
+            if (fileURL != null && !fileURL.isEmpty()) {
+                if ("FrontImage".equals(fileType)) {
+                    hasExistingFrontImage = true;
+                    frontFileUrl = fileURL;
+                } else if ("BackImage".equals(fileType)) {
+                    hasExistingBackImage = true;
+                    backFileUrl = fileURL;
+                }
+            }
+        }
+
+        // Check if user already has a merged PDF in InternalJson for this identifier
+        if (hasExistingFrontImage && hasExistingBackImage) {
+            for (InternalJson.FileObject fileObj : internalJson.getFileDetails()) {
+                if (identifier.equals(fileObj.getIdentifier()) &&
+                    "1".equals(fileObj.getIsActiveStatus()) &&
+                    fileObj.getValue() != null && !fileObj.getValue().isEmpty()) {
+                    existingMergedPdfUrl = fileObj.getValue();
+                    break;
+                }
+            }
+        }
 
         int fileIndex = 0;
         if (files != null && !files.isEmpty()) {
@@ -163,9 +184,11 @@ public class ProofOfDocsImpl {
                                 category = "others";
                             }
                             if ("FrontImage".equals(fileType)) {
-                                Map<String, String> convertImgToPdf = FileHandler.getFileb64(file.getInputStream(), file.getOriginalFilename(), null, "PDF");
-                                frontPdfB64 = convertImgToPdf.getOrDefault("fileb64", "");
-                                Map<String, Object> storeFrontFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs", frontPdfB64, "application/pdf");
+                                Map<String, String> docBytesToB64 = FileHandler.getFileb64(file.getInputStream(), file.getOriginalFilename(), null, "PDF");
+                                frontPdfB64 = docBytesToB64.getOrDefault("fileb64", "");
+                                byte[] pdfBytes = FileHandler.convertImageToPdf(new ByteArrayInputStream(Base64.decode(frontPdfB64)));
+                                frontFileToPdf = Base64.toBase64String(pdfBytes);
+                                Map<String, Object> storeFrontFile = FileHandler.saveFileConfig(httpServletRequest, category, frontPdfB64, contentType);
                                 Object statusObj = storeFrontFile.get("status");
                                 if (Status.Success.equals(statusObj)) {
                                     frontFileUrl = String.valueOf(storeFrontFile.get("message"));
@@ -179,9 +202,11 @@ public class ProofOfDocsImpl {
                                 }
                             }
                             if ("BackImage".equals(fileType)) {
-                                Map<String, String> convertImgToPdf = FileHandler.getFileb64(file.getInputStream(), file.getOriginalFilename(), null, "PDF");
-                                backPdfB64 = convertImgToPdf.getOrDefault("fileb64", "");
-                                Map<String, Object> storeBackFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs", backPdfB64, "application/pdf");
+                                Map<String, String> docBytesToB64 = FileHandler.getFileb64(file.getInputStream(), file.getOriginalFilename(), null, "PDF");
+                                backPdfB64 = docBytesToB64.getOrDefault("fileb64", "");
+                                byte[] pdfBytes = FileHandler.convertImageToPdf(new ByteArrayInputStream(Base64.decode(backPdfB64)));
+                                backFileToPdf = Base64.toBase64String(pdfBytes);
+                                Map<String, Object> storeBackFile = FileHandler.saveFileConfig(httpServletRequest, category, backPdfB64, contentType);
                                 Object statusObj = storeBackFile.get("status");
                                 if (Status.Success.equals(statusObj)) {
                                     backFileUrl = String.valueOf(storeBackFile.get("message"));
@@ -201,21 +226,40 @@ public class ProofOfDocsImpl {
         }
 
         String finalPdfUrl;
-        String mergePdfs = FileHandler.mergePDFsToBase64(frontPdfB64, backPdfB64);
-        Map<String, Object> storeFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs", mergePdfs, "application/pdf");
-        Object statusObj = storeFile.get("status");
-        if (Status.Success.equals(statusObj)) {
-            finalPdfUrl = String.valueOf(storeFile.get("message"));
-            fileStorageType = String.valueOf(storeFile.get("type"));
+
+        // If user has existing documents and no new files were uploaded, reuse existing merged PDF
+        if (hasExistingFrontImage && hasExistingBackImage && !existingMergedPdfUrl.isEmpty() &&
+            (files == null || files.isEmpty() || frontFileToPdf.isEmpty() || backFileToPdf.isEmpty())) {
+            // User already has documents and merged PDF, just update the metadata
+            finalPdfUrl = existingMergedPdfUrl;
+            fileStorageType = "FILE_SYSTEM"; // Assuming existing files are in file system
         } else {
-            String error = String.valueOf(storeFile.get("error"));
-            log.debug(error, kycId);
-            response.setStatus(false);
-            response.setMessage("Failed to store Photo.");
-            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            // New files uploaded or need to create new merged PDF
+            if (frontFileToPdf.isEmpty() || backFileToPdf.isEmpty()) {
+                response.setStatus(false);
+                response.setMessage("Both front and back images are required.");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(gson.toJson(response));
+            }
+
+            String mergePdfs = FileHandler.mergePDFsToBase64(frontFileToPdf, backFileToPdf);
+            Map<String, Object> storeFile = FileHandler.saveFileConfig(httpServletRequest, "pdfs", mergePdfs, "application/pdf");
+            Object statusObj = storeFile.get("status");
+            if (Status.Success.equals(statusObj)) {
+                finalPdfUrl = String.valueOf(storeFile.get("message"));
+                fileStorageType = String.valueOf(storeFile.get("type"));
+            } else {
+                String error = String.valueOf(storeFile.get("error"));
+                log.debug(error, kycId);
+                response.setStatus(false);
+                response.setMessage("Failed to store Photo.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
         }
-        FileHandler.addFileDetailToJson(internalJson, "pdf", identifier, CommonUtils.toTitleCase(identifier), finalPdfUrl, "", "", "", "");
+
+        FileHandler.addFileDetailToJson(internalJson, "pdf", identifier, CommonUtils.toTitleCase(identifier), finalPdfUrl, "", frontFileUrl, backFileUrl, "", identityNumber, expiryDate);
         CommonSql.setKycJson(kycId, gson.toJson(internalJson));
+        response.setStatus(true);
+        response.setMessage("Document uploaded successfully.");
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 

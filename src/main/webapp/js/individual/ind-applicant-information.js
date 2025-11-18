@@ -303,5 +303,131 @@ function Process_AppInfo(appInfo) {
     });
 }
 
+function prePopulate(response) {
+    try {
+        // Extract the finalJson from the response
+        const finalJson = response?.details?.additionalDetails?.finalJson;
 
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Get IndividualApplicantDetails
+        const individualDetails = finalJson?.KycDetails?.IndividualApplicantDetails;
+
+        if (!individualDetails) {
+            console.warn("No IndividualApplicantDetails found in response");
+            return;
+        }
+
+        // Pre-populate Name
+        if (individualDetails.Name) {
+            $('#txt_name').val(individualDetails.Name);
+        }
+
+        // Pre-populate Gender
+        if (individualDetails.Gender) {
+            const genderValue = individualDetails.Gender;
+            $(`input[name="gender"][value="${genderValue}"]`).prop('checked', true);
+            // Trigger the radio button UI update
+            $(`input[name="gender"][value="${genderValue}"]`).trigger('change');
+        }
+
+        // Pre-populate Date of Birth
+        if (individualDetails.DateOfBirth) {
+            // Convert from DDMMYYYY to DD-MM-YYYY format
+            const dob = individualDetails.DateOfBirth;
+            if (dob.length === 8) {
+                const formattedDOB = `${dob.substring(0, 2)}-${dob.substring(2, 4)}-${dob.substring(4, 8)}`;
+                $('#txtDateOfBirth_1').val(formattedDOB);
+            } else {
+                $('#txtDateOfBirth_1').val(dob);
+            }
+        }
+
+        // Pre-populate Address Line 1
+        if (individualDetails.AddressLine1) {
+            $('#txtAddressLine1_1').val(individualDetails.AddressLine1);
+        }
+
+        // Pre-populate Address Line 2
+        if (individualDetails.AddressLine2) {
+            $('#txtAddressLine2_1').val(individualDetails.AddressLine2);
+        }
+
+        // Pre-populate Country
+        if (individualDetails.Country) {
+            // Wait for countries to load, then set the value by matching country name
+            const checkCountryLoaded = setInterval(() => {
+                const countryOptions = $('#country_slt option').length;
+                if (countryOptions > 1) { // More than just the "Loading..." option
+                    clearInterval(checkCountryLoaded);
+
+                    // Find the option with matching country name
+                    let countryFound = false;
+                    $('#country_slt option').each(function() {
+                        if ($(this).text().trim() === individualDetails.Country) {
+                            $('#country_slt').val($(this).val()).trigger('change');
+                            countryFound = true;
+                            return false; // break the loop
+                        }
+                    });
+
+                    // If not found and we have CountryCode, try with that
+                    if (!countryFound && individualDetails.CountryCode) {
+                        // Try to match by country code if name didn't work
+                        $('#country_slt option').each(function() {
+                            const optionText = $(this).text().trim();
+                            // Check if option text contains the country code
+                            if (optionText.includes(individualDetails.CountryCode)) {
+                                $('#country_slt').val($(this).val()).trigger('change');
+                                return false;
+                            }
+                        });
+                    }
+                }
+            }, 100);
+        }
+
+        // Pre-populate Province/State
+        if (individualDetails.Province) {
+            // Wait for provinces to load, then set the value
+            const checkProvinceLoaded = setInterval(() => {
+                const provinceOptions = $('#state_slt option').length;
+                if (provinceOptions > 1) { // More than just the "Select Province" option
+                    clearInterval(checkProvinceLoaded);
+                    $('#state_slt').val(individualDetails.Province).trigger('change');
+
+                    // After province is set, pre-populate Postal Code
+                    if (individualDetails.PostalCode) {
+                        const checkPostalCodeLoaded = setInterval(() => {
+                            const postalOptions = $('#pincode_slt option').length;
+                            if (postalOptions > 1 && !$('#pincode_slt').is(':disabled')) {
+                                clearInterval(checkPostalCodeLoaded);
+                                $('#pincode_slt').val(individualDetails.PostalCode).trigger('change');
+                            }
+                        }, 100);
+                    }
+                }
+            }, 100);
+        }
+
+        // Pre-populate City
+        if (individualDetails.City) {
+            // If city is auto-populated from postal code, wait for it, otherwise set directly
+            setTimeout(() => {
+                const currentCityValue = $('#city_txt').val();
+                if (!currentCityValue || currentCityValue === '') {
+                    $('#city_txt').val(individualDetails.City);
+                }
+            }, 500);
+        }
+
+        console.log("Form pre-populated successfully");
+
+    } catch (error) {
+        console.error("Error pre-populating form:", error);
+    }
+}
 

@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="eMudhra Limited">
-    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lankapaytitle.png">
+    <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <title>Organization Info | LankaPay</title>
     <link href="${pageContext.request.contextPath}/plugins/jquery/css/jquery-ui.min.css" rel="stylesheet">
     <link href="${pageContext.request.contextPath}/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -32,7 +32,7 @@
     <nav class="navbar navbar-expand-lg bg-white border-bottom">
         <div class="container-fluid">
             <a class="navbar-brand p-0 m-0" href="#">
-                <img src="${pageContext.request.contextPath}/images/logotemplates/e4a1efd2760249b79b08d014cbcb8d9c.svg"
+                <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg"
                      id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar"
@@ -56,15 +56,15 @@
                                                href="https://www.lankapay.net/en/for-you">Personal</a>
                                         </li>
                                         <span class="px-1 d-none d-lg-block">
-                                                <sup class="mt-12px d-block fs-5 lh-1">.</sup>
-                                            </span>
+                                            <sup class="mt-12px d-block fs-5 lh-1">.</sup>
+                                        </span>
                                         <li class="nav-item">
                                             <a class="nav-link text-dark-subtle font-medium" target="_blank"
                                                href="https://www.lankapay.net/en/for-business">Business</a>
                                         </li>
                                         <span class="px-1 d-none d-lg-block">
-                                                <sup class="mt-12px d-block fs-5 lh-1">.</sup>
-                                            </span>
+                                            <sup class="mt-12px d-block fs-5 lh-1">.</sup>
+                                        </span>
                                         <li class="nav-item">
                                             <a class="nav-link text-dark-subtle font-medium" target="_blank"
                                                href="https://www.lankapay.net/en/about-us">About Us</a>
@@ -226,7 +226,7 @@
         <div class="container-fluid container-xxxl">
             <div class="row">
                 <div class="col-12 d-flex justify-content-between align-items-center">
-<%--                    <a href="" class="text-decoration-underline font-medium fs-7">Back</a>--%>
+                    <a href="" class="text-decoration-underline font-medium fs-7">Back</a>
                     <div class="d-flex align-items-center gap-2">
                         <a class="btn btn-primary px-4 fs-7" id="proceedInfo">Next</a>
                     </div>

@@ -132,28 +132,6 @@ function showMsg(errorCTRL, focusCTRL, message) {
     return false;
 }
 
-function getDoc(imagePath, id) {
-    return $.ajax({
-        url: 'web/documentDownload',
-        method: 'POST',
-        headers: {"Authorization": $('#txn').val()},
-        data: {txn: $('#txn').val(), x: imagePath},
-        xhr: function () {
-            const xhr = new XMLHttpRequest();
-            xhr.responseType = 'blob';
-            return xhr;
-        },
-        success: function (blob) {
-            const imageObjectUrl = URL.createObjectURL(blob);
-            id.attr('src', imageObjectUrl);
-        },
-        error: function () {
-            console.error('Failed to load image');
-            id.attr('alt', 'Image not found or failed to load');
-        }
-    });
-}
-
 function getlogos() {
     $.ajax({
         url: 'web/getLogos',
@@ -163,8 +141,8 @@ function getlogos() {
         success: function (result) {
             // result = JSON.parse(result);
             if (result.status) {
-                $('#leftlogo').attr('src', 'images/logotemplates/' + result?.details?.additionalDetails?.leftLogoTemplateID + '.svg');
-                $('#rightlogo').attr('src', 'images/logotemplates/' + result?.details?.additionalDetails?.rightLogoTemplateID + '.svg');
+                $('#leftlogo').attr('src', 'images/logo-templates/' + result?.details?.additionalDetails?.leftLogoTemplateID + '.svg');
+                $('#rightlogo').attr('src', 'images/logo-templates/' + result?.details?.additionalDetails?.rightLogoTemplateID + '.svg');
             } else {
                 toastrmessg("error", result.message || "Failed to load logos");
             }
@@ -195,7 +173,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     txnInput.value = data.txn;
                 }
             }
-
+            getTxnDetails();
         } catch (e) {
             console.error("Unexpected error", e);
             window.location.href = 'contact-admin-page';
@@ -556,4 +534,63 @@ function loadSessionTimeoutScript() {
         .fail(function(jqxhr, settings, exception) {
             console.error('Failed to load session-timeout.js:', exception);
         });
+}
+
+
+function getTxnDetails() {
+    return new Promise((resolve, reject) => {
+        $.ajax({
+            url: "web/fetchTxnDetails",
+            type: "POST",
+            headers: { "Authorization": $('#txn').val() },
+            success: function (response) {
+                if (response.status) {
+                    // $('#prevStepbtn').attr('href', response.details.stepDetails.prevStep);
+                    // $('#totalPagesForProgress').val(response.details.stepDetails.numberOfStepCount);
+                    // $('#currentPageForProgress').val(response.details.stepDetails.currentStepCount);
+                    prePopulate(response);
+                    resolve();
+                } else {
+                    showMsg($("#msgCommon"), $("#msgCommon"), response.message);
+                    reject("Transaction details failed");
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+                showMsg($("#msgCommon"), $("#msgCommon"), "An error occurred: " + error);
+                reject(error);
+            }
+        });
+    });
+}
+
+
+function getDoc(imagePath, id) {
+    return $.ajax({
+        url: 'web/getImageBytes',
+        method: 'POST',
+        data: {x: imagePath},
+        headers: {
+            "Authorization": $('#txn').val()
+        },
+        xhr: function () {
+            const xhr = new XMLHttpRequest();
+            xhr.responseType = 'blob';
+            return xhr;
+        },
+        success: function (blob) {
+            const imageObjectUrl = URL.createObjectURL(blob);
+            if (id && id.attr) {
+                id.attr('src', imageObjectUrl);
+            }
+        },
+        error: function (xhr, status, error) {
+            console.error('Failed to load image:', error);
+            console.error('Status:', xhr.status);
+            console.error('Response:', xhr.responseText);
+            if (id && id.attr) {
+                id.attr('alt', 'Image not found or failed to load');
+            }
+        }
+    });
 }

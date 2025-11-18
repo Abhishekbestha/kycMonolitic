@@ -148,6 +148,7 @@ ul li::marker {
 .form-control[type="password"]::placeholder {
     letter-spacing: 0px !important;
 }
+
 .form-control::placeholder {
     color: var(--elp-color-input-placeholder);
     font-size: 0.938rem;
@@ -327,6 +328,7 @@ html .ui-button.ui-state-disabled:active {
 .flatpickr-current-month {
     padding-top: 12px;
 }
+
 .flatpickr-day.selected, .flatpickr-day.startRange,
 .flatpickr-day.endRange, .flatpickr-day.selected.inRange,
 .flatpickr-day.startRange.inRange, .flatpickr-day.endRange.inRange,
@@ -375,7 +377,7 @@ html .ui-button.ui-state-disabled:active {
 }
 
 .btn-primary:active, .btn-primary:focus-visible,
-.btn-outline-tertiary:active, .btn-outline-tertiary:focus-visible{
+.btn-outline-tertiary:active, .btn-outline-tertiary:focus-visible {
     color: var(--button-text-color);
     fill: var(--button-text-color);
     box-shadow: none;
@@ -412,6 +414,7 @@ html .ui-button.ui-state-disabled:active {
     --footer-brand-icons-color: #0d6efdbf;
     fill: #0d6efdbf;
 }
+
 .btn-outline-tertiary:hover svg {
     fill: var(--button-text-color);
     transition: fill 0.3s ease;
@@ -456,6 +459,7 @@ html .ui-button.ui-state-disabled:active {
 .navbar-nav .nav-link.active, .navbar-nav .nav-link.show {
     color: var(--elp-color-primary);
 }
+
 .elp-nav-link {
     border: 1px solid transparent;
     border-radius: 12px;
@@ -486,7 +490,8 @@ html .ui-button.ui-state-disabled:active {
 .elp-nav-link:active {
     transform: scale(0.98);
 }
-.tab-pane .table > :not(caption) > * > *{
+
+.tab-pane .table > :not(caption) > * > * {
     padding: .5rem .5rem !important;
 }
 
@@ -810,7 +815,7 @@ html .ui-button.ui-state-disabled:active {
 }
 
 .elp-uploaded-image {
-    height: 60px;
+    height: 60px !important;
     width: 80px;
 }
 
@@ -887,7 +892,7 @@ html .ui-button.ui-state-disabled:active {
     align-items: center;
     gap: 4px;
     transition: color 0.2s ease;
-    color: rgba(13,110,253, 0.75);
+    color: rgba(13, 110, 253, 0.75);
     text-decoration: none;
     font-size: 0.875rem;
     font-weight: 500;
@@ -901,7 +906,7 @@ html .ui-button.ui-state-disabled:active {
     left: 0;
     height: 0.08rem;
     width: 100%;
-    background-color: rgba(13,110,253, 0.25);
+    background-color: rgba(13, 110, 253, 0.25);
 }
 
 .underline-animated {
@@ -962,6 +967,7 @@ textarea.form-control::placeholder {
 #btnGetOtp:hover .transition-arrow {
     transform: translateX(4px);
 }
+
 #blockContactVerification {
     opacity: 0;
     transform: translateX(-100%);
@@ -1009,6 +1015,7 @@ textarea.form-control::placeholder {
 .login-card p {
     color: #6c757d;
 }
+
 #videoGuidelinesAccordion .accordion-button::after {
     font-family: inherit !important; /* remove Font Awesome */
     content: "" !important;
@@ -1031,7 +1038,7 @@ textarea.form-control::placeholder {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0));
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
     border-radius: inherit;
     z-index: 0;
 }
@@ -1054,9 +1061,10 @@ textarea.form-control::placeholder {
     background-color: #004a99;
 
 }
-.progress-bar{
+
+.progress-bar {
     background-color: #004a99 !important;
-    background-image:none !important;
+    background-image: none !important;
 }
 
 .timeline {
@@ -1187,9 +1195,16 @@ textarea.form-control::placeholder {
     border-color: #0d6efd;
 }
 
+#applicant_email {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* ---------------- Media Queries  --------------- */
 
-@media(min-width: 768px) {
+@media (min-width: 768px) {
     .elp-section-title {
         font-size: 42px;
     }

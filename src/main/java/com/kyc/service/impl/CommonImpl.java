@@ -290,4 +290,29 @@ public class CommonImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
+    public static ResponseEntity<?> fetchTxnDetails(String transactionNumber, Logger<Class<?>> log) {
+        Gson gson = new Gson();
+        WebResponse response = new WebResponse();
+        try {
+            Map<String, Object> fetchBaseData = CommonSql.getBaseData(transactionNumber);
+            int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
+            if (fetchBaseDataStatus == 0) {
+                response.setStatus(false);
+                response.setMessage("Invalid session.");
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+            }
+            int kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
+            String finalJsonStr = CommonSql.getKycJson(kycId);
+            InternalJson internalJson = gson.fromJson(finalJsonStr, InternalJson.class);
+            response.getDetails().setAdditionalDetails(Map.of("finalJson", internalJson));
+            response.setStatus(true);
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setErrorCode("API-1020");
+            response.setMessage("Unknown error : Please contact administrator.");
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+        }
+    }
+
 }

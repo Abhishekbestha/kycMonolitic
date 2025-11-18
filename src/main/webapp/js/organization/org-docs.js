@@ -42,10 +42,15 @@ function showUploadFields() {
             const uploadFields = details.uploadsFields || [];
 
             if (uploadFields.length === 0) {
+                // Mark that org-docs was skipped
+                sessionStorage.setItem('orgDocsSkipped', 'true');
                 const nextPage = response.details?.redirectionDetails?.nextPage;
                 if (nextPage) window.location.href = nextPage;
                 return;
             }
+
+            // Mark that org-docs was visited (not skipped)
+            sessionStorage.setItem('orgDocsSkipped', 'false');
 
             textFields.forEach(f => {
                 const div = document.createElement("div");
@@ -146,6 +151,184 @@ function showUploadFields() {
     });
 }
 
+function prePopulate(response) {
+    try {
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Wait for dynamic fields to be rendered before pre-populating
+        const checkFieldsRendered = setInterval(() => {
+            // Check if at least one text field or upload field exists
+            const hasTextFields = document.querySelectorAll('#textFields input').length > 0;
+            const hasUploadFields = document.querySelectorAll('#uploadFields input[type="file"]').length > 0;
+
+            if (hasTextFields || hasUploadFields) {
+                clearInterval(checkFieldsRendered);
+
+                // Pre-populate text fields from OrganizationDetails
+                const orgDetails = finalJson?.KycDetails?.OrganizationDetails;
+                if (orgDetails) {
+                    // Pre-populate TIN if available
+                    if (orgDetails.TIN && orgDetails.TIN.trim() !== '') {
+                        const tinField = document.querySelector('input[name="tin"], input[id="tin"], input[name="id_number"], input[id="id_number"]');
+                        if (tinField) {
+                            tinField.value = orgDetails.TIN;
+                            console.log("TIN pre-populated:", orgDetails.TIN);
+                        }
+                    }
+
+                    // Pre-populate VAT if available
+                    if (orgDetails.VAT && orgDetails.VAT.trim() !== '') {
+                        const vatField = document.querySelector('input[name="vat"], input[id="vat"]');
+                        if (vatField) {
+                            vatField.value = orgDetails.VAT;
+                            console.log("VAT pre-populated:", orgDetails.VAT);
+                        }
+                    }
+
+                    // Pre-populate other text fields from AdditionalDetails
+                    if (orgDetails.AdditionalDetails && Array.isArray(orgDetails.AdditionalDetails)) {
+                        orgDetails.AdditionalDetails.forEach(detailsObj => {
+                            Object.keys(detailsObj).forEach(fieldName => {
+                                const fieldValue = detailsObj[fieldName];
+                                if (fieldValue && fieldValue.trim() !== '') {
+                                    const inputField = document.querySelector(`input[name="${fieldName}"], input[id="${fieldName}"]`);
+                                    if (inputField) {
+                                        inputField.value = fieldValue;
+                                        console.log(`Field ${fieldName} pre-populated:`, fieldValue);
+                                    }
+                                }
+                            });
+                        });
+                    }
+                }
+
+                // Pre-populate file uploads (moved inside the interval callback)
+                prePopulateFileUploads(finalJson);
+            }
+        }, 100);
+
+        // Clear interval after 5 seconds to prevent infinite polling
+        setTimeout(() => clearInterval(checkFieldsRendered), 5000);
+
+    } catch (error) {
+        console.error("Error pre-populating org docs:", error);
+    }
+}
+
+function prePopulateFileUploads(finalJson) {
+    try {
+        // Pre-populate file uploads from FileDetails
+        const fileDetails = finalJson?.FileDetails;
+        if (fileDetails && Array.isArray(fileDetails)) {
+            fileDetails.forEach(fileDoc => {
+                // Skip inactive or non-organization documents
+                if (fileDoc.IsActiveStatus !== "1" || !fileDoc.Identifier) {
+                    return;
+                }
+
+                const fieldName = fileDoc.Identifier;
+                const fileId = fileDoc.Value;
+
+                // Find the corresponding upload field
+                const uploadField = document.querySelector(`.upload-field input[name="${fieldName}"], .upload-field input[id="${fieldName}"]`);
+                if (!uploadField || !fileId) {
+                    return;
+                }
+
+                // Fetch and display the file
+                getDoc(fileId, null)
+                    .done(function(blob) {
+                        // Ensure filename has .pdf extension
+                        let fileName = fileDoc.DisplayName || fieldName;
+                        if (!fileName.toLowerCase().endsWith('.pdf')) {
+                            fileName = fileName + '.pdf';
+                        }
+                        const file = new File([blob], fileName, { type: 'application/pdf' });
+
+                        // Create a FileList-like object
+                        const dataTransfer = new DataTransfer();
+                        dataTransfer.items.add(file);
+                        uploadField.files = dataTransfer.files;
+
+                        // Display the file using existing handleFileUpload logic
+                        const field = uploadField.closest(".upload-field");
+                        const uploadBox = field.querySelector(".upload-box");
+                        const list = field.querySelector(".file-list");
+                        list.innerHTML = "";
+
+                        const sizeKB = (file.size / 1024).toFixed(1);
+                        const card = document.createElement("div");
+                        card.className = "file-card elp-filePreviewBox elp-border elp-rounded-base mt-2 position-relative elp-box-shadow";
+
+                        card.innerHTML = `
+                            <div class="d-flex justify-content-between p-12px">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="elp-uploaded-image elp-border border-light-subtle rounded d-flex flex-column justify-content-center align-items-center">
+                                        <img src="images/pdf-icon.svg" width="36" class="object-fit-contain" alt="Uploaded File Type">
+                                    </div>
+                                    <div class="file-info d-flex flex-column">
+                                        <span class="mb-0 me-3 d-inline-block text-break fs-8">${file.name}</span>
+                                        <span class="mb-0 fs-8 text-secondary fs-9">${sizeKB} KB</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <div class="d-flex align-items-center">
+                                        <button
+                                            type="button"
+                                            class="view-btn btn btn-outline-tertiary elp-border border-end-0 rounded-3 rounded-end-0 px-10px py-2"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-title="View file">
+                                            <i class="fa-solid fa-eye fs-7"></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="remove-btn btn btn-outline-tertiary elp-border rounded-3 rounded-start-0 px-10px py-2"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            data-bs-title="Remove file">
+                                            <i class="fa-solid fa-xmark-circle fs-7"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+
+                        uploadBox.classList.add("d-none");
+
+                        // Attach event handlers
+                        card.querySelector(".view-btn").onclick = () => {
+                            const fileURL = URL.createObjectURL(file);
+                            window.open(fileURL, "_blank");
+                        };
+
+                        card.querySelector(".remove-btn").onclick = () => {
+                            uploadField.value = "";
+                            list.innerHTML = "";
+                            uploadBox.classList.remove("d-none");
+                        };
+
+                        list.appendChild(card);
+                        console.log(`File ${fieldName} pre-populated successfully`);
+                    })
+                    .fail(function(xhr) {
+                        console.error(`Failed to load file for ${fieldName}:`, xhr.responseText);
+                    });
+            });
+        }
+
+        console.log("File uploads pre-population completed");
+
+    } catch (error) {
+        console.error("Error pre-populating file uploads:", error);
+    }
+}
+
 function handleFileUpload(input) {
     const field = input.closest(".upload-field");
     const uploadBox = field.querySelector(".upload-box");
@@ -188,7 +371,7 @@ function handleFileUpload(input) {
                         <img src="images/pdf-icon.svg" width="36" class="object-fit-contain" alt="Uploaded File Type">
                     </div>
                     <div class="file-info d-flex flex-column">
-                        <span class="mb-0 me-3 d-inline-block text-break fs-8">${shortenFileName(file.name)}</span>
+                        <span class="mb-0 me-3 d-inline-block text-break fs-8">${file.name}</span>
                         <span class="mb-0 fs-8 text-secondary fs-9">${sizeKB} KB</span>
                     </div>
                 </div>
@@ -380,7 +563,9 @@ function submitDocs() {
     }
 
     // Check if at least one mandatory field or file is provided
-    if ([...formData.entries()].length === 0) {
+    // Also check for pre-filled files (files that exist in the preview containers but not in formData)
+    const hasPrefilledFiles = document.querySelectorAll('#uploadFields .elp-filePreviewBox:not(.display-none)').length > 0;
+    if ([...formData.entries()].length === 0 && !hasPrefilledFiles) {
         toastrmessg("error", "Please fill in at least one required field or upload a required document");
         return;
     }

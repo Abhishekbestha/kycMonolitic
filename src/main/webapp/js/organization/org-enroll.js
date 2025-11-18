@@ -303,3 +303,141 @@ function prePopulateData() {
         }
     });
 }
+
+function prePopulate(response) {
+    try {
+        // Extract the finalJson from the response
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Get OrganizationDetails from KycDetails
+        const orgDetails = finalJson?.KycDetails?.OrganizationDetails;
+
+        if (!orgDetails) {
+            console.warn("No OrganizationDetails found in response");
+            return;
+        }
+
+        console.log("Found OrganizationDetails:", orgDetails);
+
+        // Pre-populate Organization Registration Number
+        if (orgDetails.OrgRegNo && orgDetails.OrgRegNo.trim() !== '') {
+            $('#org_regno').val(orgDetails.OrgRegNo);
+            console.log("Organization Registration No pre-populated:", orgDetails.OrgRegNo);
+        }
+
+        // Pre-populate TIN (Tax Identification Number)
+        if (orgDetails.TIN && orgDetails.TIN.trim() !== '') {
+            $('#org_tin').val(orgDetails.TIN);
+            console.log("TIN pre-populated:", orgDetails.TIN);
+        }
+
+        // Pre-populate VAT
+        if (orgDetails.VAT && orgDetails.VAT.trim() !== '') {
+            $('#org_vat').val(orgDetails.VAT);
+            console.log("VAT pre-populated:", orgDetails.VAT);
+        }
+
+        // Pre-populate Address Line 1
+        if (orgDetails.AddressLine1 && orgDetails.AddressLine1.trim() !== '') {
+            $('#org_address').val(orgDetails.AddressLine1);
+            console.log("Address Line 1 pre-populated");
+        }
+
+        // Pre-populate Address Line 2
+        if (orgDetails.AddressLine2 && orgDetails.AddressLine2.trim() !== '') {
+            $('#txtAddressLine2_1').val(orgDetails.AddressLine2);
+            console.log("Address Line 2 pre-populated");
+        }
+
+        // Pre-populate Country (with polling for async dropdown loading)
+        if (orgDetails.Country && orgDetails.Country.trim() !== '') {
+            const countryValue = orgDetails.Country;
+            const countryInterval = setInterval(() => {
+                const optionCount = $('#country_slt option').length;
+                if (optionCount > 1) {
+                    // Try to match by country name
+                    let countryFound = false;
+                    $('#country_slt option').each(function() {
+                        if ($(this).text().trim() === countryValue) {
+                            $('#country_slt').val($(this).val()).trigger('change');
+                            countryFound = true;
+                            console.log("Country pre-populated:", countryValue);
+                            clearInterval(countryInterval);
+                            return false; // break the loop
+                        }
+                    });
+
+                    // If not found by name and we have CountryCode, try with that
+                    if (!countryFound && orgDetails.CountryCode && orgDetails.CountryCode.trim() !== '') {
+                        $('#country_slt option').each(function() {
+                            const optionText = $(this).text().trim();
+                            if (optionText.includes(orgDetails.CountryCode)) {
+                                $('#country_slt').val($(this).val()).trigger('change');
+                                console.log("Country pre-populated by code:", orgDetails.CountryCode);
+                                clearInterval(countryInterval);
+                                return false;
+                            }
+                        });
+                    }
+                }
+            }, 100);
+
+            // Clear interval after 5 seconds to prevent infinite polling
+            setTimeout(() => clearInterval(countryInterval), 5000);
+        }
+
+        // Pre-populate Province (with polling for async dropdown loading)
+        if (orgDetails.Province && orgDetails.Province.trim() !== '') {
+            const provinceValue = orgDetails.Province;
+            const provinceInterval = setInterval(() => {
+                const optionCount = $('#state_slt option').length;
+                if (optionCount > 1) {
+                    $('#state_slt').val(provinceValue).trigger('change');
+                    console.log("Province pre-populated:", provinceValue);
+                    clearInterval(provinceInterval);
+
+                    // After province is set, pre-populate Postal Code
+                    if (orgDetails.PostalCode && orgDetails.PostalCode.trim() !== '') {
+                        const postalCodeValue = orgDetails.PostalCode;
+                        const postalCodeInterval = setInterval(() => {
+                            const postalOptions = $('#pincode_slt option').length;
+                            if (postalOptions > 1 && !$('#pincode_slt').is(':disabled')) {
+                                $('#pincode_slt').val(postalCodeValue).trigger('change');
+                                console.log("Postal Code pre-populated:", postalCodeValue);
+                                clearInterval(postalCodeInterval);
+                            }
+                        }, 100);
+
+                        // Clear interval after 5 seconds
+                        setTimeout(() => clearInterval(postalCodeInterval), 5000);
+                    }
+                }
+            }, 100);
+
+            // Clear interval after 5 seconds
+            setTimeout(() => clearInterval(provinceInterval), 5000);
+        }
+
+        // Pre-populate City
+        if (orgDetails.City && orgDetails.City.trim() !== '') {
+            // Wait a bit to allow city to be auto-populated from postal code
+            setTimeout(() => {
+                const currentCityValue = $('#city_txt').val();
+                if (!currentCityValue || currentCityValue === '') {
+                    $('#city_txt').val(orgDetails.City);
+                    console.log("City pre-populated:", orgDetails.City);
+                }
+            }, 500);
+        }
+
+        console.log("Organization data pre-populated successfully");
+
+    } catch (error) {
+        console.error("Error pre-populating organization data:", error);
+    }
+}

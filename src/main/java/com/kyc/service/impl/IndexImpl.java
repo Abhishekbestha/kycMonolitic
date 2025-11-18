@@ -159,8 +159,6 @@ public class IndexImpl {
             jsonForHeader.put("mobileNumber", mobileNumber);
 
             InternalJson internalJson = new InternalJson();
-            internalJson.getVerificationDetails().getMobile().setStatus(1);
-            internalJson.getVerificationDetails().getMobile().setValidatedTime(DateTimeUtils.getIstTimeStamp());
 
             String kycId = "";
             String subscriberId = "";
@@ -233,6 +231,8 @@ public class IndexImpl {
                     response.setMessage("Invalid workflow code or unsupported flow.");
                 }
             }
+            internalJson.getVerificationDetails().getMobile().setStatus(1);
+            internalJson.getVerificationDetails().getMobile().setValidatedTime(DateTimeUtils.getIstTimeStamp());
             response.getDetails().setAdditionalDetails(additionalResp);
             if (earlyReturn != null) {
                 return earlyReturn;
@@ -297,10 +297,15 @@ public class IndexImpl {
         String eligibleToEnroll = (String) individualCheck.getOrDefault("continue_enrollment", "0");
         String subscriberTxn = (String) individualCheck.getOrDefault("transaction_number", "0");
         if (kycStatus.equalsIgnoreCase("2") && eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for drop-off users
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             response.setStatus(true);
             String getCurrentStep = CommonSql.subscriberActivity(CommonUtils.safeParseInt(txnIdForCurrentStep), "", ipAddress, "FETCH");
             response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
@@ -310,6 +315,11 @@ public class IndexImpl {
             additionalResp.put("txn", encValue);
             additionalResp.put("rawTxn", subscriberTxn);
         } else if (eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for users with different KYC status
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             String kycStatusValue = (String) individualCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) individualCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
@@ -319,7 +329,7 @@ public class IndexImpl {
             response.setMessage(kycStatusValue);
             additionalResp.put("enrolmentState", kycEnrolmentState);
             response.getDetails().setAdditionalDetails(additionalResp);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
@@ -388,10 +398,15 @@ public class IndexImpl {
         String eligibleToEnroll = (String) orgSubCheck.getOrDefault("continue_enrollment", "0");
         String subscriberTxn = (String) orgSubCheck.getOrDefault("transaction_number", "0");
         if (kycStatus.equalsIgnoreCase("2") && eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for drop-off users
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             response.setStatus(true);
             String getCurrentStep = CommonSql.subscriberActivity(CommonUtils.safeParseInt(txnIdForCurrentStep), "", ipAddress, "FETCH");
             response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
@@ -400,6 +415,11 @@ public class IndexImpl {
             assert encValue != null;
             additionalResp.put("txn", encValue);
         } else if (eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for users with different KYC status
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             String kycStatusValue = (String) orgSubCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) orgSubCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
@@ -409,7 +429,7 @@ public class IndexImpl {
             response.setMessage(kycStatusValue);
             additionalResp.put("enrolmentState", kycEnrolmentState);
             response.getDetails().setAdditionalDetails(additionalResp);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
@@ -486,10 +506,15 @@ public class IndexImpl {
         String eligibleToEnroll = (String) orgSubCheck.getOrDefault("continue_enrollment", "0");
         String subscriberTxn = (String) orgSubCheck.getOrDefault("transaction_number", "0");
         if (kycStatus.equalsIgnoreCase("2") && eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for drop-off users
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             response.setStatus(true);
             String getCurrentStep = CommonSql.subscriberActivity(CommonUtils.safeParseInt(txnIdForCurrentStep), "", ipAddress, "FETCH");
             response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
@@ -498,6 +523,11 @@ public class IndexImpl {
             assert encValue != null;
             additionalResp.put("txn", encValue);
         } else if (eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for users with different KYC status
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             String kycStatusValue = (String) orgSubCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) orgSubCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
@@ -507,7 +537,7 @@ public class IndexImpl {
             response.setMessage(kycStatusValue);
             additionalResp.put("enrolmentState", kycEnrolmentState);
             response.getDetails().setAdditionalDetails(additionalResp);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
@@ -587,10 +617,15 @@ public class IndexImpl {
         String eligibleToEnroll = (String) orgSubCheck.getOrDefault("continue_enrollment", "0");
         String subscriberTxn = (String) orgSubCheck.getOrDefault("transaction_number", "0");
         if (kycStatus.equalsIgnoreCase("2") && eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for drop-off users
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             response.setStatus(true);
             String getCurrentStep = CommonSql.subscriberActivity(CommonUtils.safeParseInt(txnIdForCurrentStep), "", ipAddress, "FETCH");
             response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);
@@ -599,6 +634,11 @@ public class IndexImpl {
             assert encValue != null;
             additionalResp.put("txn", encValue);
         } else if (eligibleToEnroll.equalsIgnoreCase("0")) {
+            // Load existing JSON for users with different KYC status
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(kycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
             String kycStatusValue = (String) orgSubCheck.getOrDefault("statusname", "");
             String kycEnrolmentState = (String) orgSubCheck.getOrDefault("enrollment_state", "");
             response.setStatus(false);
@@ -608,7 +648,7 @@ public class IndexImpl {
             response.setMessage(kycStatusValue);
             additionalResp.put("enrolmentState", kycEnrolmentState);
             response.getDetails().setAdditionalDetails(additionalResp);
-            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
+            // No need to save JSON here as we're just loading existing data
             httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
             map.put("rawTxn", subscriberTxn);
             additionalResp.put("txnToSendRedirect", txn);

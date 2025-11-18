@@ -106,3 +106,65 @@ $(document).ready(function () {
         }
     });
 });
+
+function prePopulate(response) {
+    try {
+        // Extract the finalJson from the response
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Get OrganizationDetails from KycDetails
+        const orgDetails = finalJson?.KycDetails?.OrganizationDetails;
+
+        if (!orgDetails) {
+            console.warn("No OrganizationDetails found in response");
+            return;
+        }
+
+        // Pre-populate OrgType if it exists
+        if (orgDetails.OrgType && orgDetails.OrgType.trim() !== '') {
+            const orgTypeName = orgDetails.OrgType.trim();
+            console.log("Found OrgType to pre-populate:", orgTypeName);
+
+            // Wait for organization types to load, then select the matching one
+            const checkOrgTypesLoaded = setInterval(() => {
+                const radioCount = $('input[name="createKycOptions"]').length;
+                if (radioCount > 0) {
+                    clearInterval(checkOrgTypesLoaded);
+
+                    // Find the radio button with matching org type name
+                    let foundMatch = false;
+                    $('input[name="createKycOptions"]').each(function() {
+                        const radioId = $(this).attr('id');
+                        const labelText = $('label[for="' + radioId + '"]').text().trim();
+
+                        if (labelText === orgTypeName) {
+                            $(this).prop('checked', true);
+                            // Trigger visual update for the radio button
+                            $(this).trigger('change');
+                            foundMatch = true;
+                            console.log("OrgType pre-populated successfully:", orgTypeName);
+                            return false; // break the loop
+                        }
+                    });
+
+                    if (!foundMatch) {
+                        console.warn("Could not find matching organization type for:", orgTypeName);
+                    }
+                }
+            }, 100);
+
+            // Clear interval after 5 seconds to prevent infinite polling
+            setTimeout(() => clearInterval(checkOrgTypesLoaded), 5000);
+        }
+
+        console.log("Organization selection pre-population completed");
+
+    } catch (error) {
+        console.error("Error pre-populating organization selection:", error);
+    }
+}

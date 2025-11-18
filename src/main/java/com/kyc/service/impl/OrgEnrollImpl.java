@@ -30,6 +30,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -117,7 +118,7 @@ public class OrgEnrollImpl {
             }
 
             // Validate TIN (if provided)
-            if (orgTin != null && !orgTin.isEmpty()) {
+            if (!orgTin.isEmpty()) {
                 ValidationResult tinValidation = InputValidator.validateTIN(orgTin);
                 if (!tinValidation.isValid()) {
                     response.setStatus(false);
@@ -127,7 +128,7 @@ public class OrgEnrollImpl {
             }
 
             // Validate VAT (if provided)
-            if (orgVat != null && !orgVat.isEmpty()) {
+            if (!orgVat.isEmpty()) {
                 ValidationResult vatValidation = InputValidator.validateVAT(orgVat);
                 if (!vatValidation.isValid()) {
                     response.setStatus(false);
@@ -137,7 +138,7 @@ public class OrgEnrollImpl {
             }
 
             // Validate BR Number (if provided)
-            if (orgBrNumber != null && !orgBrNumber.isEmpty()) {
+            if (!orgBrNumber.isEmpty()) {
                 ValidationResult brNumberValidation = InputValidator.validateBRNumber(orgBrNumber);
                 if (!brNumberValidation.isValid()) {
                     response.setStatus(false);
@@ -181,19 +182,20 @@ public class OrgEnrollImpl {
             kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
             int txnId = (int) fetchBaseData.getOrDefault("txnId", 0);
             int subscriberId = (int) fetchBaseData.getOrDefault("subscriberId", 0);
+            int existingOrgId = (int) fetchBaseData.getOrDefault("orgId", 0);
             String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
 
             Map<String, Object> fetchTxnConfig = CommonSql.fetchTxnConfig(Long.parseLong(String.valueOf(txnId)));
             String orgNameFromDb = (String) fetchTxnConfig.getOrDefault("org_name", "");
 
-            Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
-            int orgStatus = (int) fetchOrgDetails.getOrDefault("organizationStatus", 0);
-            String orgStatusMsg = (String) fetchOrgDetails.getOrDefault("orgStatusMsg", "");
-            if (orgStatus == 1 || orgStatus == 3) { // Organization Pending or organization Rejected
-                response.setStatus(false);
-                response.setMessage(orgStatusMsg);
-                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
-            }
+//            Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
+//            int orgStatus = (int) fetchOrgDetails.getOrDefault("organizationStatus", 0);
+//            String orgStatusMsg = (String) fetchOrgDetails.getOrDefault("orgStatusMsg", "");
+//            if (orgStatus == 1 || orgStatus == 3) { // Organization Pending or organization Rejected
+//                response.setStatus(false);
+//                response.setMessage(orgStatusMsg);
+//                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+//            }
 
             if (!orgNameFromDb.isBlank() && !orgNameFromDb.equalsIgnoreCase(orgName)) {
                 response.setStatus(false);
@@ -203,7 +205,8 @@ public class OrgEnrollImpl {
 
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
-            internalJson.getKycDetails().getOrganizationDetails().setName(orgName);
+            internalJson.getKycDetails().getOrganizationDetails().setOrgName(orgName);
+            internalJson.getKycDetails().getOrganizationDetails().setOrgRegNo(orgRegno);
             internalJson.getKycDetails().getOrganizationDetails().setAddressLine1(orgAddress);
             internalJson.getKycDetails().getOrganizationDetails().setAddressLine2(orgAddress2);
             internalJson.getKycDetails().getOrganizationDetails().setCountry(orgCity);
@@ -212,34 +215,46 @@ public class OrgEnrollImpl {
             internalJson.getKycDetails().getOrganizationDetails().setPostalCode(orgZipCode);
             internalJson.getKycDetails().getOrganizationDetails().setNic(orgTin);
 
-            Map<String, Object> input = new HashMap<>();
-            input.put("organization_name", orgName);
-            input.put("address", orgAddress);
-            input.put("city", orgCity);
-            input.put("state", orgProvince);
-            input.put("postal_code", orgZipCode);
-            input.put("tin", orgTin);
-            input.put("br_number", orgBrNumber);
-            input.put("incorporation_date", LocalDate.now());
-            input.put("is_active", true);
-            input.put("status", 1);
-            input.put("created_ip", ipAddress);
-
-            Map<String, Object> res = OrganizationSql.saveOrganization(input);
-            int status = (int) res.getOrDefault("status", 0);
-            if (status == 0) {
-                String message = "Organization Exists.";
-                response.setStatus(false);
-                response.setMessage(message);
-            } else {
-                int orgId = (int) res.getOrDefault("orgId", 0);
-                SubscriberSql.updateSubscriberDetails(subscriberId, "role_org", "1", String.valueOf(orgId));
+            // Check if organization already exists in this session
+            if (existingOrgId > 0) {
+                // Organization already exists for this session, skip saving and continue
                 response.setStatus(true);
-                additionalResp.put("orgId", orgId);
+                additionalResp.put("orgId", existingOrgId);
                 response.getDetails().setAdditionalDetails(additionalResp);
                 CommonSql.setKycJson(kycId, gson.toJson(internalJson));
                 CommonSql.subscriberActivity(txnId, "org-selection", ipAddress, "UPDATE");
                 response.getDetails().getRedirectionDetails().setNextPage("org-selection");
+            } else {
+                // New organization, proceed with saving
+                Map<String, Object> input = new HashMap<>();
+                input.put("organization_name", orgName);
+                input.put("address", orgAddress);
+                input.put("city", orgCity);
+                input.put("state", orgProvince);
+                input.put("postal_code", orgZipCode);
+                input.put("tin", orgTin);
+                input.put("br_number", orgBrNumber);
+                input.put("incorporation_date", LocalDate.now());
+                input.put("is_active", true);
+                input.put("status", 1);
+                input.put("created_ip", ipAddress);
+
+                Map<String, Object> res = OrganizationSql.saveOrganization(input);
+                int status = (int) res.getOrDefault("status", 0);
+                if (status == 0) {
+                    String message = "Organization Exists.";
+                    response.setStatus(false);
+                    response.setMessage(message);
+                } else {
+                    int orgId = (int) res.getOrDefault("orgId", 0);
+                    SubscriberSql.updateSubscriberDetails(subscriberId, "role_org", "1", String.valueOf(orgId));
+                    response.setStatus(true);
+                    additionalResp.put("orgId", orgId);
+                    response.getDetails().setAdditionalDetails(additionalResp);
+                    CommonSql.setKycJson(kycId, gson.toJson(internalJson));
+                    CommonSql.subscriberActivity(txnId, "org-selection", ipAddress, "UPDATE");
+                    response.getDetails().getRedirectionDetails().setNextPage("org-selection");
+                }
             }
         } catch (Exception e) {
             log.error("proceedOrgEnroll", "", e);
@@ -302,9 +317,72 @@ public class OrgEnrollImpl {
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
             boolean exists = OrganizationSql.checkOrgTypeAvailability(CommonUtils.safeParseInt(orgType));
             if (!orgType.isBlank() && exists) {
+                // Get the current organization type to check if it's changing
+                String currentOrgType = internalJson.getKycDetails().getOrganizationDetails().getOrgType();
+                String newOrgTypeName = OrganizationSql.getOrgTypeNameById(CommonUtils.safeParseInt(orgType));
+
+                // If organization type is changing, clear all org-docs related FileDetails
+                if (currentOrgType != null && !currentOrgType.equals(newOrgTypeName)) {
+                    // Get the previous organization type's custom fields to identify which FileDetails to clear
+                    Map<String, Object> currentOrgDetails = OrganizationSql.fetchOrgDetailsWithId(orgId);
+                    int currentOrgTypeId = (int) currentOrgDetails.getOrDefault("organizationType", 0);
+
+                    if (currentOrgTypeId > 0) {
+                        Map<Integer, Map<String, List<Map<String, String>>>> currentDocsListMap = OrganizationSql.getOrgDocsList(currentOrgTypeId);
+                        Map<String, List<Map<String, String>>> currentDocsData = currentDocsListMap.values().stream()
+                                .findFirst()
+                                .orElse(Collections.emptyMap());
+                        List<Map<String, String>> currentUploadFields = currentDocsData.getOrDefault("uploadsFields", Collections.emptyList());
+
+                        // Collect all field names that should be cleared
+                        List<String> fieldNamesToClear = new ArrayList<>();
+                        for (Map<String, String> field : currentUploadFields) {
+                            String fieldName = field.get("name");
+                            if (fieldName != null && !fieldName.isEmpty()) {
+                                fieldNamesToClear.add(fieldName);
+                            }
+                        }
+
+                        // Check document verification status
+                        int documentVerificationStatus = 0;
+                        try {
+                            InternalJson.VerificationDetails.CommonVerifyDetails documentVerification = internalJson.getVerificationDetails().getDocument();
+                            if (documentVerification != null) {
+                                documentVerificationStatus = documentVerification.getStatus();
+                            }
+                        } catch (Exception e) {
+                            documentVerificationStatus = 0;
+                        }
+
+                        // Clear file details based on verification status
+                        if (!fieldNamesToClear.isEmpty()) {
+                            List<InternalJson.FileObject> fileDetails = internalJson.getFileDetails();
+
+                            if (documentVerificationStatus == 0) {
+                                // Document is not verified, completely remove the file objects
+                                fileDetails.removeIf(fileObj ->
+                                    "1".equals(fileObj.getIsActiveStatus()) && fieldNamesToClear.contains(fileObj.getIdentifier())
+                                );
+                            } else {
+                                // Document is verified, deactivate them (create history)
+                                for (InternalJson.FileObject fileObj : fileDetails) {
+                                    if ("1".equals(fileObj.getIsActiveStatus()) && fieldNamesToClear.contains(fileObj.getIdentifier())) {
+                                        fileObj.setIsActiveStatus("0");
+                                    }
+                                }
+                            }
+                        }
+
+                        // Also clear TIN, VAT, and AdditionalDetails since these are org-docs specific
+                        internalJson.getKycDetails().getOrganizationDetails().setTin("");
+                        internalJson.getKycDetails().getOrganizationDetails().setVat("");
+                        internalJson.getKycDetails().getOrganizationDetails().setAdditionalDetails(Collections.emptyList());
+                    }
+                }
+
+                // Update the organization type
                 OrganizationSql.updateOrganizationType(orgId, CommonUtils.safeParseInt(orgType));
-                String orgTypeName = OrganizationSql.getOrgTypeNameById(CommonUtils.safeParseInt(orgType));
-                internalJson.getKycDetails().getOrganizationDetails().setOrgType(orgTypeName);
+                internalJson.getKycDetails().getOrganizationDetails().setOrgType(newOrgTypeName);
                 response.setStatus(true);
                 additionalResp.put("orgId", orgId);
                 response.getDetails().setAdditionalDetails(additionalResp);
@@ -329,7 +407,6 @@ public class OrgEnrollImpl {
         WebResponse response = new WebResponse();
         Map<String, Object> additionalResp = new HashMap<>();
         String ipAddress = CommonUtils.getClientIpAddr(httpServletRequest);
-
         try {
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
@@ -340,44 +417,32 @@ public class OrgEnrollImpl {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(gson.toJson(response));
             }
-
             int orgId = (int) fetchBaseData.getOrDefault("orgId", 0);
             int txnId = (int) fetchBaseData.getOrDefault("txnId", 0);
-
             Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithId(orgId);
             int organizationTypeId = (int) fetchOrgDetails.getOrDefault("organizationType", 0);
-
-            // Updated method now returns nested maps
             Map<Integer, Map<String, List<Map<String, String>>>> docsListMap = OrganizationSql.getOrgDocsList(organizationTypeId);
             Map<String, List<Map<String, String>>> docsData = docsListMap.values().stream()
                     .findFirst()
                     .orElse(Collections.emptyMap());
-
             List<Map<String, String>> textFields = docsData.getOrDefault("textFields", Collections.emptyList());
             List<Map<String, String>> uploadsFields = docsData.getOrDefault("uploadsFields", Collections.emptyList());
-
             additionalResp.put("textFields", textFields);
             additionalResp.put("uploadsFields", uploadsFields);
             additionalResp.put("orgId", orgId);
-
             response.setStatus(true);
             response.getDetails().setAdditionalDetails(additionalResp);
-
             if (uploadsFields.isEmpty() && textFields.isEmpty()) {
                 CommonSql.subscriberActivity(txnId, "org-mandate", ipAddress, "UPDATE");
                 response.getDetails().getRedirectionDetails().setNextPage("org-mandate");
             }
-
         } catch (Exception e) {
             log.error("loadOrgDoctypes", "", e);
             response.setStatus(false);
             response.setErrorCode("ERR-018");
             response.setMessage("Contact Admin Support");
         }
-
-        return ResponseEntity.status(HttpStatus.OK)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(gson.toJson(response));
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
     public static ResponseEntity<?> uploadOrgDocs(String txn, HttpServletRequest httpServletRequest, Map<String, String> textFields, Map<String, MultipartFile> files, Logger<Class<?>> log) {
@@ -391,12 +456,6 @@ public class OrgEnrollImpl {
         final long MIN_FILE_SIZE = 10 * 1024; // 10KB in bytes
 
         try {
-            if (files == null || files.isEmpty()) {
-                response.setStatus(false);
-                response.setMessage("No files uploaded. All documents are mandatory.");
-                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
-            }
-
             Map<String, Object> fetchBaseData = CommonSql.getBaseData(txn);
             int fetchBaseDataStatus = (int) fetchBaseData.getOrDefault("status", 0);
             if (fetchBaseDataStatus == 0) {
@@ -407,9 +466,45 @@ public class OrgEnrollImpl {
 
             kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
             int txnId = (int) fetchBaseData.getOrDefault("txnId", 0);
+            int orgId = (int) fetchBaseData.getOrDefault("orgId", 0);
 
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
+
+            // Get organization type to determine required fields
+            Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithId(orgId);
+            int organizationTypeId = (int) fetchOrgDetails.getOrDefault("organizationType", 0);
+            Map<Integer, Map<String, List<Map<String, String>>>> docsListMap = OrganizationSql.getOrgDocsList(organizationTypeId);
+            Map<String, List<Map<String, String>>> docsData = docsListMap.values().stream()
+                    .findFirst()
+                    .orElse(Collections.emptyMap());
+            List<Map<String, String>> uploadFieldsConfig = docsData.getOrDefault("uploadsFields", Collections.emptyList());
+
+            // Check if files are provided or if user has existing files (pre-fill scenario)
+            if (files == null || files.isEmpty()) {
+                // No new files uploaded, check if all mandatory fields have existing files
+                boolean allMandatoryFieldsHaveFiles = true;
+                for (Map<String, String> fieldConfig : uploadFieldsConfig) {
+                    String fieldName = fieldConfig.get("name");
+                    boolean isMandatory = "true".equalsIgnoreCase(fieldConfig.get("isMandatory"));
+
+                    if (isMandatory) {
+                        boolean fileExists = internalJson.getFileDetails().stream()
+                                .anyMatch(file -> fieldName.equals(file.getIdentifier()) && "1".equals(file.getIsActiveStatus()));
+                        if (!fileExists) {
+                            allMandatoryFieldsHaveFiles = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (!allMandatoryFieldsHaveFiles) {
+                    response.setStatus(false);
+                    response.setMessage("No files uploaded. All mandatory documents are required.");
+                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+                }
+                // All mandatory files exist from pre-fill, proceed without uploading new files
+            }
 
             // Validate and process text fields
             if (textFields != null && !textFields.isEmpty()) {
@@ -459,12 +554,13 @@ public class OrgEnrollImpl {
                 }
             }
 
-            // Validate and process file uploads
-            for (Map.Entry<String, MultipartFile> entry : files.entrySet()) {
-                String fieldName = entry.getKey();
-                MultipartFile file = entry.getValue();
-                String filename = file.getOriginalFilename();
-                long size = file.getSize();
+            // Validate and process file uploads (only if new files were provided)
+            if (files != null && !files.isEmpty()) {
+                for (Map.Entry<String, MultipartFile> entry : files.entrySet()) {
+                    String fieldName = entry.getKey();
+                    MultipartFile file = entry.getValue();
+                    String filename = file.getOriginalFilename();
+                    long size = file.getSize();
 
                 // Validate file is not empty
                 if (file.isEmpty()) {
@@ -516,7 +612,8 @@ public class OrgEnrollImpl {
                 if (Status.Success.equals(statusObj)) {
                     String fileUrl = String.valueOf(storeImg.get("message"));
                     String fileType = String.valueOf(storeImg.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, CommonUtils.toTitleCase(fieldName), fileUrl, "", "", "", "");
+                    // Store original filename in DisplayName to preserve it for pre-population
+                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, filename, fileUrl, "", "", "", "", "", "");
                 } else {
                     String error = String.valueOf(storeImg.get("error"));
                     log.debug("File save failed: " + error, kycId);
@@ -524,11 +621,19 @@ public class OrgEnrollImpl {
                     response.setMessage("Failed to store document: " + fieldName);
                     return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
                 }
+                }
             }
             CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             CommonSql.subscriberActivity(txnId, "org-mandate", ipAddress, "UPDATE");
             response.setStatus(true);
-            response.setMessage("Files uploaded successfully.");
+
+            // Set appropriate message based on whether new files were uploaded
+            if (files != null && !files.isEmpty()) {
+                response.setMessage("Files uploaded successfully.");
+            } else {
+                response.setMessage("Documents verified successfully.");
+            }
+
             response.getDetails().getRedirectionDetails().setNextPage("org-mandate");
             return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
 
@@ -664,7 +769,8 @@ public class OrgEnrollImpl {
                 if (Status.Success.equals(statusObj)) {
                     String fileUrl = String.valueOf(storeImg.get("message"));
                     String fileType = String.valueOf(storeImg.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, CommonUtils.toTitleCase(fieldName), fileUrl, "", "", "", "");
+                    // Store original filename in DisplayName to preserve it for pre-population
+                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, filename, fileUrl, "", "", "", "", "", "");
                 } else {
                     String error = String.valueOf(storeImg.get("error"));
                     log.debug("File save failed: " + error, kycId);
@@ -813,7 +919,8 @@ public class OrgEnrollImpl {
                 if (Status.Success.equals(statusObj)) {
                     String fileUrl = String.valueOf(storeImg.get("message"));
                     String fileType = String.valueOf(storeImg.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, CommonUtils.toTitleCase(fieldName), fileUrl, "", "", "", "");
+                    // Store original filename in DisplayName to preserve it for pre-population
+                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, filename, fileUrl, "", "", "", "", "", "");
                 } else {
                     String error = String.valueOf(storeImg.get("error"));
                     log.debug("File save failed: " + error, kycId);
@@ -1045,7 +1152,8 @@ public class OrgEnrollImpl {
                 if (Status.Success.equals(statusObj)) {
                     String fileUrl = String.valueOf(storeImg.get("message"));
                     String fileType = String.valueOf(storeImg.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, CommonUtils.toTitleCase(fieldName), fileUrl, "", "", "", "");
+                    // Store original filename in DisplayName to preserve it for pre-population
+                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, filename, fileUrl, "", "", "", "", "", "");
                 } else {
                     String error = String.valueOf(storeImg.get("error"));
                     log.debug("File save failed: " + error, kycId);
@@ -1103,7 +1211,7 @@ public class OrgEnrollImpl {
                 if (Status.Success.equals(fileStatusObj)) {
                     String fileUrl = String.valueOf(storeVideo.get("message"));
                     String fileType = String.valueOf(storeVideo.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode);
+                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode, "", "");
                     // Update video verification status
                     internalJson.getVerificationDetails().getVideo().setStatus(1);
                     internalJson.getVerificationDetails().getVideo().setIpAddress(ipAddress);
@@ -1175,7 +1283,7 @@ public class OrgEnrollImpl {
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
 
-            boolean usernameAvailable = CommonSql.isUsernameAvailable(username);
+            boolean usernameAvailable = CommonSql.isUsernameAvailableExcludingSubscriber(username, subscriberId);
             if (!usernameAvailable) {
                 response.setStatus(false);
                 response.setMessage("Username already exists. Please enter a different one.");
@@ -1201,7 +1309,8 @@ public class OrgEnrollImpl {
                 internalJson.getVerificationDetails().getEmail().setValidatedTime(DateTimeUtils.getCurrentDateTime());
                 CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             }
-
+            internalJson.getAdditionalData().setUsername(username);
+            CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             SubscriberSql.updateSubscriberDetails(subscriberId, "credentials", username, CodecUtils.sha256(pin));
             String getCurrentStep = CommonSql.subscriberActivity(txnId, "org-consent-check", ipAddress, "UPDATE");
             response.setStatus(true);

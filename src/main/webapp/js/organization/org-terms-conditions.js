@@ -180,14 +180,109 @@ $(document).ready(function () {
     });
 });
 
+function prePopulate(response) {
+    try {
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        const fileDetails = finalJson?.FileDetails;
+        if (!fileDetails || !Array.isArray(fileDetails)) {
+            console.log("No file details to pre-populate");
+            return;
+        }
+
+        // Look for org_terms_conditions_doc in FileDetails
+        const termsDoc = fileDetails.find(fileDoc =>
+            fileDoc.IsActiveStatus === "1" && fileDoc.Identifier === "org_terms_conditions_doc"
+        );
+
+        if (!termsDoc || !termsDoc.Value) {
+            console.log("No org_terms_conditions_doc found to pre-populate");
+            return;
+        }
+
+        const fileId = termsDoc.Value;
+        const iptFileInput = document.getElementById("iptFileInput");
+
+        // Fetch and display the file
+        getDoc(fileId, null)
+            .done(function(blob) {
+                // Get original filename from DisplayName
+                let fileName = termsDoc.DisplayName || "org_terms_conditions_doc";
+                if (!fileName.toLowerCase().endsWith('.pdf')) {
+                    fileName = fileName + '.pdf';
+                }
+
+                const file = new File([blob], fileName, { type: 'application/pdf' });
+
+                // Create a FileList-like object
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                iptFileInput.files = dataTransfer.files;
+
+                // Display the file
+                const fileInfo = document.getElementById("fileInfo");
+                const fileSize = document.getElementById("fileSize");
+                const previewContainer = document.getElementById("previewContainer");
+                const uploadBox = document.getElementById("uploadBox");
+                const fileUploadPlaceholderText = document.getElementById("fileUploadPlaceholderText");
+
+                fileInfo.textContent = file.name;
+                fileSize.textContent = `${(file.size / 1024).toFixed(2)}kb`;
+                fileUploadPlaceholderText.textContent = "";
+                previewContainer.style.display = "block";
+                uploadBox.style.display = "none";
+
+                console.log("org_terms_conditions_doc pre-populated successfully:", fileName);
+            })
+            .fail(function(xhr) {
+                console.error("Failed to load org_terms_conditions_doc:", xhr.responseText);
+            });
+
+    } catch (error) {
+        console.error("Error pre-populating org-terms-conditions:", error);
+    }
+}
+
 function submitDocs() {
     const url = "web/submitOrgTermsConditionsDoc";
     const formData = new FormData();
     const input = document.getElementById("iptFileInput");
 
-    // Validate file is uploaded (mandatory)
-    if (!input.files || input.files.length === 0) {
+    // Check if file exists (either new upload or pre-filled)
+    const hasFile = input.files && input.files.length > 0;
+    const hasPrefilledFile = document.getElementById("previewContainer").style.display === "block";
+
+    if (!hasFile && !hasPrefilledFile) {
         toastrmessg("error", "Upload Document is required. Please upload the signed Terms & Conditions document");
+        return;
+    }
+
+    // If no new file but has pre-filled file, skip validation and submit
+    if (!hasFile && hasPrefilledFile) {
+        // Pre-filled file exists, proceed without new upload
+        $.ajax({
+            url: url,
+            type: "POST",
+            headers: {"Authorization": $('#txn').val()},
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+                if (response.status) {
+                    window.location.href = response?.details?.redirectionDetails?.nextPage;
+                } else {
+                    toastrmessg("error", response.message);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Upload error:", error);
+                toastrmessg("error", "An error occurred while uploading the document");
+            }
+        });
         return;
     }
 

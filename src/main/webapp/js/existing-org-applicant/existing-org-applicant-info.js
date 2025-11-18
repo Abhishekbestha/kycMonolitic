@@ -1,6 +1,4 @@
-var nineDigitRegex = /^[0-9]{9}$/;
-var eightDigitRegex = /^[0-9]{8}$/;
-var dateRegex = /^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[012])-(18[0-9]{2}|19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)$/;
+// Removed unused regex patterns - validations are now in Validate_AppInfo() function
 
 allowNumericInput('#txtSerialNumber_1');
 allowNumericInput('#txtNationalID_1');
@@ -8,7 +6,6 @@ allowNumericInput('#txtDateOfBirth_1');
 
 $(document).ready(function () {
     initProgressBar(5, 1);
-    getlogos();
     loadCountries();
     loadProvinces();
 
@@ -34,23 +31,6 @@ $(document).ready(function () {
             resetDistrictField();
         }
     });
-
-    // Real-time validation for name field - only allow alphabets, apostrophe, period, and space
-    $('#txt_name').on('input', function () {
-        let value = $(this).val();
-        value = value.replace(/[^a-zA-Z'. ]/g, '');
-        $(this).val(value);
-    });
-
-    // Real-time validation for NIC field
-    $('#txt_nic').on('input', function () {
-        let value = $(this).val().toUpperCase();
-        value = value.replace(/[^0-9A-Z]/g, '');
-        if (value.length > 12) {
-            value = value.slice(0, 12);
-        }
-        $(this).val(value);
-    });
 });
 
 // Date of Birth Initialisation
@@ -58,8 +38,8 @@ $("#txtDateOfBirth_1").datepicker({
     dateFormat: "dd-mm-yy",
     changeMonth: true,
     changeYear: true,
-    yearRange: "1900:2100",
-    minDate: 0,
+    yearRange: "1900:" + new Date().getFullYear(),
+    maxDate: 0, // Only allow dates up to today (no future dates)
     showAnim: "fadeIn",
 });
 
@@ -68,6 +48,26 @@ $("#proceedInfo").off('click').on("click", function (e) {
         var appInfo = Assign_AppInfo();
         Process_AppInfo(appInfo, this);
     }
+});
+
+// Real-time validation for name field - only allow alphabets, apostrophe, period, and space
+$('#txt_name').on('input', function () {
+    let value = $(this).val();
+    // Remove any characters that are not alphabets, apostrophe, period, or space
+    value = value.replace(/[^a-zA-Z'. ]/g, '');
+    $(this).val(value);
+});
+
+// Real-time validation for NIC field
+$('#txt_nic').on('input', function () {
+    let value = $(this).val().toUpperCase();
+    // Remove any characters that are not alphanumeric
+    value = value.replace(/[^0-9A-Z]/g, '');
+    // Limit to 12 characters maximum
+    if (value.length > 12) {
+        value = value.slice(0, 12);
+    }
+    $(this).val(value);
 });
 
 $('#txtDateOfBirth_1').on('input', function () {
@@ -102,7 +102,7 @@ function Validate_AppInfo() {
         toastrmessg("error", "Name must not exceed 80 characters");
         return false;
     }
-    // Only allow alphabets, apostrophe, and period
+    // Updated regex: Only allow alphabets, apostrophe, and period
     var nameRegex = /^[a-zA-Z]+([a-zA-Z\s'.])*[a-zA-Z]+$/;
     if (!nameRegex.test(name)) {
         toastrmessg("error", "Name must contain only alphabets, spaces, apostrophes ('), and periods (.)");
@@ -114,9 +114,9 @@ function Validate_AppInfo() {
         return false;
     }
 
-    // NIC Validation (if field exists and is visible)
+    // NIC Validation (if field is visible)
     var nicField = $('#txt_nic');
-    if (nicField.length > 0 && nicField.is(':visible')) {
+    if (nicField.length > 0 && !nicField.closest('div').hasClass('display-none')) {
         var nic = $.trim(nicField.val());
         if (!nic || nic === '') {
             toastrmessg("error", "NIC cannot be empty");
@@ -166,7 +166,7 @@ function Validate_AppInfo() {
 
     // Check if date is not in the future
     var today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
 
     if (dobDate > today) {
         toastrmessg("error", "Date of Birth cannot be a future date");
@@ -178,6 +178,7 @@ function Validate_AppInfo() {
     var monthDiff = today.getMonth() - dobDate.getMonth();
     var dayDiff = today.getDate() - dobDate.getDate();
 
+    // Adjust age if birthday hasn't occurred this year yet
     if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) {
         age--;
     }
@@ -201,8 +202,14 @@ function Validate_AppInfo() {
         toastrmessg("error", "Address Line 1 must not exceed 500 characters");
         return false;
     }
+    // Validate address format - alphanumeric with allowed special characters
+    var addressRegex = /^[a-zA-Z0-9][a-zA-Z0-9\s,.'\-/#()]*[a-zA-Z0-9]$/;
+    if (!addressRegex.test(addressLine1)) {
+        toastrmessg("error", "Address Line 1 must contain only alphanumeric characters and allowed special characters");
+        return false;
+    }
 
-    // Address Line 2 Validation
+    // Address Line 2 Validation (if not empty)
     var addressLine2 = $.trim($('#txtAddressLine2_1').val());
     if (addressLine2 !== '') {
         if (addressLine2.length < 3) {
@@ -213,7 +220,6 @@ function Validate_AppInfo() {
             toastrmessg("error", "Address Line 2 must not exceed 500 characters");
             return false;
         }
-        var addressRegex = /^[a-zA-Z0-9][a-zA-Z0-9\s,.'-/#()]*[a-zA-Z0-9]$/;
         if (!addressRegex.test(addressLine2)) {
             toastrmessg("error", "Address Line 2 must contain only alphanumeric characters and allowed special characters");
             return false;
@@ -295,4 +301,132 @@ function Process_AppInfo(appInfo) {
             $(".action-back").removeClass("disabled-link").css("pointer-events", "");
         }
     });
+}
+
+function prePopulate(response) {
+    try {
+        // Extract the finalJson from the response
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Get IndividualApplicantDetails
+        const organizationApplicantDetails = finalJson?.KycDetails?.OrganizationApplicantDetails;
+
+        if (!organizationApplicantDetails) {
+            console.warn("No IndividualApplicantDetails found in response");
+            return;
+        }
+
+        // Pre-populate Name
+        if (organizationApplicantDetails.Name) {
+            $('#txt_name').val(organizationApplicantDetails.Name);
+        }
+
+        // Pre-populate Gender
+        if (organizationApplicantDetails.Gender) {
+            const genderValue = organizationApplicantDetails.Gender;
+            $(`input[name="gender"][value="${genderValue}"]`).prop('checked', true);
+            // Trigger the radio button UI update
+            $(`input[name="gender"][value="${genderValue}"]`).trigger('change');
+        }
+
+        // Pre-populate Date of Birth
+        if (organizationApplicantDetails.DateOfBirth) {
+            // Convert from DDMMYYYY to DD-MM-YYYY format
+            const dob = organizationApplicantDetails.DateOfBirth;
+            if (dob.length === 8) {
+                const formattedDOB = `${dob.substring(0, 2)}-${dob.substring(2, 4)}-${dob.substring(4, 8)}`;
+                $('#txtDateOfBirth_1').val(formattedDOB);
+            } else {
+                $('#txtDateOfBirth_1').val(dob);
+            }
+        }
+
+        // Pre-populate Address Line 1
+        if (organizationApplicantDetails.AddressLine1) {
+            $('#txtAddressLine1_1').val(organizationApplicantDetails.AddressLine1);
+        }
+
+        // Pre-populate Address Line 2
+        if (organizationApplicantDetails.AddressLine2) {
+            $('#txtAddressLine2_1').val(organizationApplicantDetails.AddressLine2);
+        }
+
+        // Pre-populate Country
+        if (organizationApplicantDetails.Country) {
+            // Wait for countries to load, then set the value by matching country name
+            const checkCountryLoaded = setInterval(() => {
+                const countryOptions = $('#country_slt option').length;
+                if (countryOptions > 1) { // More than just the "Loading..." option
+                    clearInterval(checkCountryLoaded);
+
+                    // Find the option with matching country name
+                    let countryFound = false;
+                    $('#country_slt option').each(function() {
+                        if ($(this).text().trim() === organizationApplicantDetails.Country) {
+                            $('#country_slt').val($(this).val()).trigger('change');
+                            countryFound = true;
+                            return false; // break the loop
+                        }
+                    });
+
+                    // If not found and we have CountryCode, try with that
+                    if (!countryFound && organizationApplicantDetails.CountryCode) {
+                        // Try to match by country code if name didn't work
+                        $('#country_slt option').each(function() {
+                            const optionText = $(this).text().trim();
+                            // Check if option text contains the country code
+                            if (optionText.includes(organizationApplicantDetails.CountryCode)) {
+                                $('#country_slt').val($(this).val()).trigger('change');
+                                return false;
+                            }
+                        });
+                    }
+                }
+            }, 100);
+        }
+
+        // Pre-populate Province/State
+        if (organizationApplicantDetails.Province) {
+            // Wait for provinces to load, then set the value
+            const checkProvinceLoaded = setInterval(() => {
+                const provinceOptions = $('#state_slt option').length;
+                if (provinceOptions > 1) { // More than just the "Select Province" option
+                    clearInterval(checkProvinceLoaded);
+                    $('#state_slt').val(organizationApplicantDetails.Province).trigger('change');
+
+                    // After province is set, pre-populate Postal Code
+                    if (organizationApplicantDetails.PostalCode) {
+                        const checkPostalCodeLoaded = setInterval(() => {
+                            const postalOptions = $('#pincode_slt option').length;
+                            if (postalOptions > 1 && !$('#pincode_slt').is(':disabled')) {
+                                clearInterval(checkPostalCodeLoaded);
+                                $('#pincode_slt').val(organizationApplicantDetails.PostalCode).trigger('change');
+                            }
+                        }, 100);
+                    }
+                }
+            }, 100);
+        }
+
+        // Pre-populate City
+        if (organizationApplicantDetails.City) {
+            // If city is auto-populated from postal code, wait for it, otherwise set directly
+            setTimeout(() => {
+                const currentCityValue = $('#city_txt').val();
+                if (!currentCityValue || currentCityValue === '') {
+                    $('#city_txt').val(organizationApplicantDetails.City);
+                }
+            }, 500);
+        }
+
+        console.log("Form pre-populated successfully");
+
+    } catch (error) {
+        console.error("Error pre-populating form:", error);
+    }
 }

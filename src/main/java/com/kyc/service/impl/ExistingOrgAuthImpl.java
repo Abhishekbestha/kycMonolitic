@@ -216,7 +216,8 @@ public class ExistingOrgAuthImpl {
                 if (Status.Success.equals(statusObj)) {
                     String fileUrl = String.valueOf(storeImg.get("message"));
                     String fileType = String.valueOf(storeImg.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, CommonUtils.toTitleCase(fieldName), fileUrl, "", "", "", "");
+                    // Store original filename in DisplayName to preserve it for pre-population
+                    FileHandler.addFileDetailToJson(internalJson, fileType, fieldName, filename, fileUrl, "", "", "", "", "", "");
                 } else {
                     String error = String.valueOf(storeImg.get("error"));
                     log.debug("File save failed: " + error, kycId);
@@ -299,7 +300,7 @@ public class ExistingOrgAuthImpl {
                     internalJson.getVerificationDetails().getVideo().setStatus(1);
                     internalJson.getVerificationDetails().getVideo().setIpAddress(ipAddress);
                     internalJson.getVerificationDetails().getVideo().setValidatedTime(DateTimeUtils.getIstTimeStamp());
-                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode);
+                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode, "", "");
                 } else {
                     String error = String.valueOf(storeVideo.get("error"));
                     log.debug(error, kycId);
@@ -367,7 +368,7 @@ public class ExistingOrgAuthImpl {
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
 
-            boolean usernameAvailable = CommonSql.isUsernameAvailable(username);
+            boolean usernameAvailable = CommonSql.isUsernameAvailableExcludingSubscriber(username, subscriberId);
             if (!usernameAvailable) {
                 response.setStatus(false);
                 response.setMessage("Username already exists. Please enter a different one.");
@@ -393,7 +394,8 @@ public class ExistingOrgAuthImpl {
                 internalJson.getVerificationDetails().getEmail().setValidatedTime(DateTimeUtils.getCurrentDateTime());
                 CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             }
-
+            internalJson.getAdditionalData().setUsername(username);
+            CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             SubscriberSql.updateSubscriberDetails(subscriberId, "credentials", username, CodecUtils.sha256(pin));
             String getCurrentStep = CommonSql.subscriberActivity(txnId, "existing-org-auth-consent-check", ipAddress, "UPDATE");
             response.setStatus(true);

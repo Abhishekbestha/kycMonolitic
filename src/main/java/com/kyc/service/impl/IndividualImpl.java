@@ -161,7 +161,7 @@ public class IndividualImpl {
             int kycId = (int) fetchBaseData.getOrDefault("kycId", 0);
             int txnId = (int) fetchBaseData.getOrDefault("txnId", 0);
             String kycGetJson = CommonSql.getKycJson(kycId);
-            ResponseEntity<?> logicToHandleProofOfDocs = ProofOfDocsImpl.handleProofOfIdentity(kycId, response, kycGetJson, files, fileDetails, documentType, identityNumber, expiryDate, httpServletRequest, log);
+            ProofOfDocsImpl.handleProofOfIdentity(kycId, response, kycGetJson, files, fileDetails, documentType, identityNumber, expiryDate, httpServletRequest, log);
             String getCurrentStep = CommonSql.subscriberActivity(txnId, "ind-video-recording", ipAddress, "UPDATE");
             response.setStatus(true);
             response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
@@ -232,7 +232,7 @@ public class IndividualImpl {
                 if (Status.Success.equals(fileStatusObj)) {
                     String fileUrl = String.valueOf(storeVideo.get("message"));
                     String fileType = String.valueOf(storeVideo.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode);
+                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode, "", "");
                     // Update video verification status
                     internalJson.getVerificationDetails().getVideo().setStatus(1);
                     internalJson.getVerificationDetails().getVideo().setIpAddress(ipAddress);
@@ -304,7 +304,8 @@ public class IndividualImpl {
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
 
-            boolean usernameAvailable = CommonSql.isUsernameAvailable(username);
+            // Check if username is available excluding current subscriber (allows existing users to keep same username)
+            boolean usernameAvailable = CommonSql.isUsernameAvailableExcludingSubscriber(username, subscriberId);
             if (!usernameAvailable) {
                 response.setStatus(false);
                 response.setMessage("Username already exists. Please enter a different one.");
@@ -330,7 +331,8 @@ public class IndividualImpl {
                 internalJson.getVerificationDetails().getEmail().setValidatedTime(DateTimeUtils.getCurrentDateTime());
                 CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             }
-
+            internalJson.getAdditionalData().setUsername(username);
+            CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             SubscriberSql.updateSubscriberDetails(subscriberId, "credentials", username, CodecUtils.sha256(pin));
             String getCurrentStep = CommonSql.subscriberActivity(txnId, "ind-consent-check", ipAddress, "UPDATE");
             response.setStatus(true);

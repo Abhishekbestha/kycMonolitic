@@ -9,19 +9,13 @@ $("#expiryDate").datepicker({
 });
 
 $(window).on("pageshow", function(event) {
-    if (event.originalEvent.persisted || performance.getEntriesByType("navigation")[0].type === "back_forward") {
-        // Page restored from browser cache
-        $('#proofOfAddress').prop('selectedIndex', 0);
-    } else {
-        // Normal page load
-        $('#proofOfAddress').prop('selectedIndex', 0);
-    }
+    // Removed dropdown reset to allow pre-population to work correctly
 });
 
 $(document).ready(function () {
     initProgressBar(5, 2);
     getlogos();
-    $('#proofOfAddress').prop('selectedIndex', 0);
+    // Removed dropdown reset to allow pre-population to work correctly
     // Real-time validation for identity number based on document type
     $('#identityNumber').on('input', function () {
         let value = $(this).val().toUpperCase();
@@ -233,17 +227,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function clearImageFields() {
         // Front image
-        $("#uploadFrontImgContainer").hide();
+        $("#uploadFrontImgContainer").hide().addClass('display-none');
         document.getElementById("uploadFrontImgFile").value = "";
         document.getElementById("frontImage").value = "";
+        // Show upload box again
+        $("#uploadFrontImgUploadBox").show().removeClass('display-none');
 
         // Back image
-        $("#uploadBackImgPreviewContainer").hide();
+        $("#uploadBackImgPreviewContainer").hide().addClass('display-none');
         //document.getElementById("uploadBackImgPreviewImage").src = "";
         //document.getElementById("uploadBackImgFileInfo").textContent = "";
         //document.getElementById("uploadBackImgFileSize").textContent = "";
         document.getElementById("hdnuploadBackImgFile").value = "";
         document.getElementById("backImage").value = "";
+        // Show upload box again
+        $("#uploadBackImgUploadBox").show().removeClass('display-none');
 
         // Clear errors
         document.getElementById("uploadFrontImgFileInput_error").textContent = "";
@@ -566,4 +564,253 @@ function process_ProcessProofDocumentUpload(data) {
             showMsg($("#common_error"), '', "");
         }
     });
+}
+
+function prePopulate(response) {
+    try {
+        // Extract the finalJson from the response
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Get FileDetails array
+        const fileDetails = finalJson?.FileDetails;
+
+        if (!fileDetails || !Array.isArray(fileDetails) || fileDetails.length === 0) {
+            console.warn("No FileDetails found in response");
+            return;
+        }
+
+        // Find active document that matches one of our proof types
+        const activeDocument = fileDetails.find(doc =>
+            doc.IsActiveStatus === "1" &&
+            doc.Identifier &&
+            (doc.Identifier === "nic_proof" ||
+             doc.Identifier === "passport" ||
+             doc.Identifier === "voters" ||
+             doc.Identifier === "aadhaar")
+        );
+
+        if (!activeDocument) {
+            console.log("No active document found in FileDetails");
+            return;
+        }
+
+        console.log("Found active document:", activeDocument);
+
+        // Set the document type dropdown
+        if (activeDocument.Identifier) {
+            $('#proofOfAddress').val(activeDocument.Identifier).trigger('change');
+        }
+
+        // Populate identity number from IdentifierData (passport number, NIC number, etc.)
+        if (activeDocument.IdentifierData) {
+            $('#identityNumber').val(activeDocument.IdentifierData);
+        }
+
+        // Populate expiry date from IdentifierExpDate
+        if (activeDocument.IdentifierExpDate) {
+            $('#expiryDate').val(activeDocument.IdentifierExpDate);
+        }
+
+        // Fetch and populate front image from database
+        if (activeDocument.FrontID) {
+            getDoc(activeDocument.FrontID, null)
+                .done(function(blob) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const base64Data = e.target.result;
+
+                        // Set the hidden field value
+                        $('#uploadFrontImgFile').val(activeDocument.FrontID);
+
+                        // Create filename
+                        const fileName = activeDocument.DisplayName ?
+                            activeDocument.DisplayName.replace(/\s+/g, '_') + '_front.jpg' :
+                            'Front_Image.jpg';
+
+                        // Inject HTML structure directly into preview container using innerHTML
+                        const previewContainer = document.getElementById('uploadFrontImgContainer');
+                        if (previewContainer) {
+                            previewContainer.innerHTML = `
+                                <div class="d-flex justify-content-between p-12px">
+                                    <div class="elp-filePreview d-flex align-items-center gap-2" data-image-src="${base64Data}">
+                                        <img id="uploadFrontImgPreviewImage" src="${base64Data}"
+                                             class="elp-uploaded-image mw-100 h-auto rounded object-fit-contain image-thumb border border-light-subtle"
+                                             alt="Uploaded File Preview">
+                                        <div>
+                                            <span class="mb-0 me-2" id="uploadFrontImgFileInfo">${fileName}</span>
+                                            <span class="mb-0 fs-8 text-secondary" id="uploadFrontImgFileSize">${formatFileSize(blob.size)}</span>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between gap-2">
+                                        <div class="d-flex align-items-center">
+                                            <button type="button" class="btn btn-outline-tertiary elp-border border-end-0 elp-rounded-base rounded-start rounded-end-0 px-10px py-2" id="uploadFrontImgDwnldBtn" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Download file">
+                                                <i class="fa-solid fa-download fs-7"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-tertiary border rounded-0 px-10px py-2" id="uploadFrontImgEditBtn" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit">
+                                                <i class="fa-solid fa-pen-to-square fs-7"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-tertiary border rounded rounded-start-0 px-10px py-2" id="uploadFrontImgRemoveBtn" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Remove">
+                                                <i class="fa-solid fa-xmark-circle fs-7"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+
+                            // Show preview container and hide upload box
+                            previewContainer.classList.remove('display-none');
+                            previewContainer.style.display = 'block';
+                        }
+
+                        // Hide upload box
+                        const uploadBox = document.getElementById('uploadFrontImgUploadBox');
+                        if (uploadBox) {
+                            uploadBox.classList.add('display-none');
+                            uploadBox.style.display = 'none';
+                        }
+
+                        // Setup download button handler
+                        $('#uploadFrontImgDwnldBtn').off('click').on('click', function() {
+                            const link = document.createElement('a');
+                            link.href = base64Data;
+                            link.download = fileName;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                        });
+
+                        // Setup remove button handler
+                        $('#uploadFrontImgRemoveBtn').off('click').on('click', function() {
+                            // Clear the front image
+                            $('#uploadFrontImgContainer').hide().addClass('display-none');
+                            $('#uploadFrontImgFile').val('');
+                            $('#frontImage').val('');
+
+                            // Show the upload box again
+                            $('#uploadFrontImgUploadBox').show().removeClass('display-none');
+                        });
+
+                        // Setup edit button handler (opens the cropper modal)
+                        $('#uploadFrontImgEditBtn').off('click').on('click', function() {
+                            $('#frontImage').click();
+                        });
+                    };
+                    reader.readAsDataURL(blob);
+                })
+                .fail(function(xhr) {
+                    console.error('Failed to load front image');
+                    console.error('Error details:', xhr.responseText);
+                });
+        }
+
+        // Fetch and populate back image from database
+        if (activeDocument.BackID) {
+            getDoc(activeDocument.BackID, null)
+                .done(function(blob) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const base64Data = e.target.result;
+
+                        // Set the hidden field value
+                        $('#hdnuploadBackImgFile').val(activeDocument.BackID);
+
+                        // Create filename
+                        const fileName = activeDocument.DisplayName ?
+                            activeDocument.DisplayName.replace(/\s+/g, '_') + '_back.jpg' :
+                            'Back_Image.jpg';
+
+                        // Inject HTML structure directly into preview container using innerHTML
+                        const previewContainer = document.getElementById('uploadBackImgPreviewContainer');
+                        if (previewContainer) {
+                            previewContainer.innerHTML = `
+                                <div class="d-flex justify-content-between p-12px">
+                                    <div class="elp-filePreview d-flex align-items-center gap-2" data-image-src="${base64Data}">
+                                        <img id="uploadBackImgPreviewImage" src="${base64Data}"
+                                             class="elp-uploaded-image object-fit-contain elp-border rounded-3 image-thumb"
+                                             alt="Uploaded File Preview">
+                                        <div>
+                                            <span class="mb-0 me-2" id="uploadBackImgFileInfo">${fileName}</span>
+                                            <span class="mb-0 fs-8 text-secondary" id="uploadBackImgFileSize">${formatFileSize(blob.size)}</span>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between gap-2">
+                                        <div class="d-flex align-items-center">
+                                            <button type="button" class="btn btn-outline-tertiary elp-border border-end-0 elp-rounded-base rounded-start rounded-end-0 px-10px py-2" id="uploadBackImgDwnldBtn" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Download file">
+                                                <i class="fa-solid fa-download fs-7"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-tertiary border rounded-0 px-3 px-10px py-2" id="uploadBackImgEditBtn" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit">
+                                                <i class="fa-solid fa-pen-to-square fs-7"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-tertiary border rounded rounded-start-0 px-3 px-10px py-2" id="uploadBackImgRemoveBtn" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Remove">
+                                                <i class="fa-solid fa-xmark-circle fs-7"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+
+                            // Show preview container and hide upload box
+                            previewContainer.classList.remove('display-none');
+                            previewContainer.style.display = 'block';
+                        }
+
+                        // Hide upload box
+                        const uploadBox = document.getElementById('uploadBackImgUploadBox');
+                        if (uploadBox) {
+                            uploadBox.classList.add('display-none');
+                            uploadBox.style.display = 'none';
+                        }
+
+                        // Setup download button handler
+                        $('#uploadBackImgDwnldBtn').off('click').on('click', function() {
+                            const link = document.createElement('a');
+                            link.href = base64Data;
+                            link.download = fileName;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                        });
+
+                        // Setup remove button handler
+                        $('#uploadBackImgRemoveBtn').off('click').on('click', function() {
+                            // Clear the back image
+                            $('#uploadBackImgPreviewContainer').hide().addClass('display-none');
+                            $('#hdnuploadBackImgFile').val('');
+                            $('#backImage').val('');
+
+                            // Show the upload box again
+                            $('#uploadBackImgUploadBox').show().removeClass('display-none');
+                        });
+
+                        // Setup edit button handler (opens the cropper modal)
+                        $('#uploadBackImgEditBtn').off('click').on('click', function() {
+                            $('#backImage').click();
+                        });
+                    };
+                    reader.readAsDataURL(blob);
+                })
+                .fail(function(xhr) {
+                    console.error('Failed to load back image');
+                    console.error('Error details:', xhr.responseText);
+                });
+        }
+
+        console.log("Document fields pre-populated successfully");
+
+    } catch (error) {
+        console.error("Error pre-populating document fields:", error);
+    }
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 }

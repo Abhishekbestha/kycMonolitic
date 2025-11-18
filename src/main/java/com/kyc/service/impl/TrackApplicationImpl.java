@@ -291,13 +291,14 @@ public class TrackApplicationImpl {
                         // Add file to JSON using same identifier and DisplayName as existing discrepancy record
                         FileHandler.addFileDetailToJson(internalJson, fileType, existingDocFile.getIdentifier(),
                                 existingDocFile.getDisplayName(), fileUrl, existingDocFile.getExpiryDate(),
-                                existingDocFile.getFrontID(), existingDocFile.getBackID(), "");
+                                existingDocFile.getFrontID(), existingDocFile.getBackID(), "",
+                                existingDocFile.getIdentifierData(), existingDocFile.getIdentifierExpDate());
 
                         // Mark the discrepancy record as inactive
                         existingDocFile.setIsActiveStatus("0");
                     } else {
                         // Fallback to generic reupload if no specific discrepancy document found
-                        FileHandler.addFileDetailToJson(internalJson, fileType, "reupload_document", "Document Reupload", fileUrl, "", "", "", "");
+                        FileHandler.addFileDetailToJson(internalJson, fileType, "reupload_document", "Document Reupload", fileUrl, "", "", "", "", "", "");
                     }
 
                     // Reset document verification status to pending
@@ -333,13 +334,14 @@ public class TrackApplicationImpl {
                         // Add file to JSON using same identifier and DisplayName as existing discrepancy record
                         FileHandler.addFileDetailToJson(internalJson, fileType, existingVideoFile.getIdentifier(),
                                 existingVideoFile.getDisplayName(), fileUrl, existingVideoFile.getExpiryDate(),
-                                existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "");
+                                existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "",
+                                existingVideoFile.getIdentifierData(), existingVideoFile.getIdentifierExpDate());
 
                         // Mark the discrepancy record as inactive
                         existingVideoFile.setIsActiveStatus("0");
                     } else {
                         // Fallback to generic reupload if no specific discrepancy video found
-                        FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video Recording", fileUrl, "", "", "", "");
+                        FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video Recording", fileUrl, "", "", "", "", "", "");
                     }
 
                     // Reset video verification status to pending
@@ -472,7 +474,8 @@ public class TrackApplicationImpl {
                         // Create new FileDetails entry with same metadata as the discrepancy record
                         FileHandler.addFileDetailToJson(internalJson, fileType, existingFile.getIdentifier(),
                                 existingFile.getDisplayName(), fileUrl, existingFile.getExpiryDate(),
-                                existingFile.getFrontID(), existingFile.getBackID(), "");
+                                existingFile.getFrontID(), existingFile.getBackID(), "",
+                                existingFile.getIdentifierData(), existingFile.getIdentifierExpDate());
 
                         // Mark the discrepancy record as inactive (IsActiveStatus = 0)
                         existingFile.setIsActiveStatus("0");
@@ -674,7 +677,8 @@ public class TrackApplicationImpl {
                 // Add new video file to JSON using same identifier and DisplayName as existing discrepancy record
                 FileHandler.addFileDetailToJson(internalJson, fileType, existingVideoFile.getIdentifier(),
                         existingVideoFile.getDisplayName(), fileUrl, existingVideoFile.getExpiryDate(),
-                        existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "");
+                        existingVideoFile.getFrontID(), existingVideoFile.getBackID(), "",
+                        existingVideoFile.getIdentifierData(), existingVideoFile.getIdentifierExpDate());
 
                 // Mark the discrepancy record as inactive (IsActiveStatus = 0)
                 existingVideoFile.setIsActiveStatus("0");

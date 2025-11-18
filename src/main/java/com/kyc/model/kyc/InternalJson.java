@@ -35,6 +35,10 @@ public class InternalJson {
         private String type = "";
         @SerializedName("Identifier")
         private String identifier = "";
+        @SerializedName("IdentifierData")
+        private String identifierData = "";
+        @SerializedName("IdentifierExpDate")
+        private String identifierExpDate = "";
         @SerializedName("DisplayName")
         private String displayName = "";
         @SerializedName("StorageType")
@@ -115,6 +119,8 @@ public class InternalJson {
     public static class AdditionalData {
         @SerializedName("KycSource")
         private String kycSource = "";
+        @SerializedName("Username")
+        private String username = "";
     }
 
     @Data
@@ -166,16 +172,18 @@ public class InternalJson {
         @NoArgsConstructor
         @AllArgsConstructor
         public static class OrganizationDetails {
-            @SerializedName("Name")
-            private String name;
+            @SerializedName("OrgName")
+            private String orgName;
             @SerializedName("NIC")
             private String nic;
             @SerializedName("TIN")
             private String tin;
             @SerializedName("VAT")
             private String vat;
-            @SerializedName("orgType")
+            @SerializedName("OrgType")
             private String orgType;
+            @SerializedName("OrgRegNo")
+            private String orgRegNo;
             @SerializedName("AddressLine1")
             private String addressLine1 = "";
             @SerializedName("AddressLine2")

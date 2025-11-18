@@ -212,7 +212,7 @@ public class ExistingOrgApplicantImpl {
                 if (Status.Success.equals(fileStatusObj)) {
                     String fileUrl = String.valueOf(storeVideo.get("message"));
                     String fileType = String.valueOf(storeVideo.get("type"));
-                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode);
+                    FileHandler.addFileDetailToJson(internalJson, fileType, "video_recording", "Video", fileUrl, "", "", "", decryptCode, "", "");
                     // Update video verification status
                     internalJson.getVerificationDetails().getVideo().setStatus(1);
                     internalJson.getVerificationDetails().getVideo().setIpAddress(ipAddress);
@@ -284,7 +284,7 @@ public class ExistingOrgApplicantImpl {
             String kycGetJson = CommonSql.getKycJson(kycId);
             InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
 
-            boolean usernameAvailable = CommonSql.isUsernameAvailable(username);
+            boolean usernameAvailable = CommonSql.isUsernameAvailableExcludingSubscriber(username, subscriberId);
             if (!usernameAvailable) {
                 response.setStatus(false);
                 response.setMessage("Username already exists. Please enter a different one.");
@@ -310,7 +310,8 @@ public class ExistingOrgApplicantImpl {
                 internalJson.getVerificationDetails().getEmail().setValidatedTime(DateTimeUtils.getCurrentDateTime());
                 CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             }
-
+            internalJson.getAdditionalData().setUsername(username);
+            CommonSql.setKycJson(kycId, gson.toJson(internalJson));
             SubscriberSql.updateSubscriberDetails(subscriberId, "credentials", username, CodecUtils.sha256(pin));
             String getCurrentStep = CommonSql.subscriberActivity(txnId, "existing-org-applicant-consent-check", ipAddress, "UPDATE");
             response.setStatus(true);

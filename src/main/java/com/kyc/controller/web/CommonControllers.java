@@ -61,4 +61,14 @@ public class CommonControllers {
     public ResponseEntity<?> logout(@RequestAttribute("Authorization") String txn, HttpServletRequest httpServletRequest) {
         return CommonImpl.logout(txn, httpServletRequest, log);
     }
+
+    @PostMapping("web/fetchTxnDetails")
+    public ResponseEntity<?> fetchTxnDetails(@RequestAttribute("Authorization") String txn) {
+        return CommonImpl.fetchTxnDetails(txn, log);
+    }
+    @PostMapping("web/getImageBytes")
+    public ResponseEntity<?> getImageBytes(@RequestHeader("Authorization") String authorization, @RequestParam("x") String x) {
+        return DocumentDownloadServiceImpl.getImageBytes(authorization, x);
+    }
+
 }

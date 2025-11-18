@@ -46,6 +46,7 @@ $("#recordAgainBtn").on('click', function() {
     $("#elp-videoInstructionHeading, #startButton_5").show();
     $("#elp-videoInstructionCard").removeClass("top-5").addClass("translate-middle-y top-50");
     $("#Block_5VideoRecording .screen-overlay").fadeIn();
+    $("#startButton_5").trigger("click");
 });
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -258,18 +259,45 @@ stopRecordingButton.addEventListener('click', () => {
 
 recodredVideo.addEventListener('ended', () => {
     if (recodredVideo.paused == true) {
-        $("#elp-videoPlayCard").hide();
-        $("#elp-videoInstructionHeading, #elp-videoInstructionCard, #startButton_5").slideDown();
+
+        $("#elp-videoPlayCard")
+            .addClass("display-none")
+            .removeClass("d-flex");
+
+        // Show only heading + instruction card
+        $("#elp-videoInstructionHeading, #elp-videoInstructionCard").slideDown();
+
+        // Hide START button completely
+        $("#startButton_5").hide();
+
         $("#elp-videoInstructionCard").removeClass("top-5").addClass("translate-middle-y top-50");
         $("#Block_5VideoRecording .screen-overlay").fadeIn();
     }
 });
+
+
 
 $("body").on('click', '#btnContinue_5VideoRecording', function () {
     if (videoRecording_Validate()) {
         SaveCapturedVideo(this);
     }
 });
+
+$("body").on('click', '#pauseRecordedVideo_5', function () {
+
+    recodredVideo.pause();
+    recodredVideo.currentTime = 0;
+
+    // Hide play card
+    $("#elp-videoPlayCard").hide();
+    $("#elp-videoPlayCard").removeClass("d-flex");
+    // Show intro/instruction but hide start button
+    $("#elp-videoInstructionHeading, #elp-videoInstructionCard").slideDown();
+    $("#startButton_5").hide();
+
+    $("#Block_5VideoRecording .screen-overlay").fadeIn();
+});
+
 
 function videoRecording_Validate() {
     // Check if video has been recorded
@@ -342,6 +370,9 @@ $("body").on('click', '#playButton_5', function () {
     $("#startButton_5").hide();
     $("#Block_5VideoRecording .screen-overlay").fadeOut();
     $("#elp-videoPlayCard").slideDown();
+    $("#elp-videoPlayCard")
+        .removeClass("display-none")
+        .addClass("d-flex");
     $("#elp-videoInstructionCard").slideUp();
     recodredVideo.play();
 });
@@ -422,7 +453,7 @@ async function startRecording() {
             };
 
             recordedChunks = [];
-            $("#playButton_5, #startButton_5").show();
+            $("#playButton_5, #recordAgainBtn").show();
             $("#elp-videoInstructionHeading, #elp-videoInstructionCard").slideDown();
             $("#elp-videoInstructionCard").removeClass("top-5").addClass("translate-middle-y top-50");
             $("#Block_5VideoRecording .screen-overlay").fadeIn();
@@ -475,9 +506,6 @@ function resetUIAfterFailure() {
     // Keep Next button disabled on failure
     $("#btnContinue_5VideoRecording").prop("disabled", true);
     initialize(); // Re-check camera and enable if available
-}
-function stopStream(stream) {
-    if (stream) stream.getTracks().forEach(track => track.stop());
 }
 
 function stopRecording() {
@@ -571,7 +599,6 @@ function SaveCapturedVideo() {
     }
 }
 
-
 function prePopulateData(){
     const txnref = getQueryParam('txnref');
     $.ajax({
@@ -598,4 +625,93 @@ function prePopulateData(){
             showMsg($("#msgSubmit"), $("#errCommonMsg"), "Failed to verify.");
         }
     });
+}
+
+function prePopulate(response) {
+    try {
+        // Extract the finalJson from the response
+        const finalJson = response?.details?.additionalDetails?.finalJson;
+
+        if (!finalJson) {
+            console.warn("No finalJson found in response");
+            return;
+        }
+
+        // Get FileDetails array
+        const fileDetails = finalJson?.FileDetails;
+
+        if (!fileDetails || !Array.isArray(fileDetails) || fileDetails.length === 0) {
+            console.warn("No FileDetails found in response");
+            return;
+        }
+
+        // Find active video_recording file
+        const activeVideo = fileDetails.find(doc =>
+            doc.IsActiveStatus === "1" &&
+            doc.Identifier === "video_recording"
+        );
+
+        if (!activeVideo) {
+            console.log("No active video recording found");
+            return;
+        }
+
+        console.log("Found active video recording:", activeVideo);
+
+        // Fetch and populate video from database
+        if (activeVideo.Value) {
+            getDoc(activeVideo.Value, null)
+                .done(function(blob) {
+                    // Stop current camera stream if running
+                    if (currentStream) {
+                        currentStream.getTracks().forEach(track => track.stop());
+                        currentStream = null;
+                    }
+                    video.srcObject = null;
+
+                    // Stop camera monitoring
+                    if (cameraCheckInterval) {
+                        clearInterval(cameraCheckInterval);
+                    }
+
+                    // Convert blob to object URL for video playback
+                    const videoUrl = URL.createObjectURL(blob);
+                    recodredVideo.src = videoUrl;
+
+                    // Also convert blob to base64 for submission
+                    const reader = new FileReader();
+                    reader.onloadend = function() {
+                        videoData = reader.result;
+                        base64data = videoData.split(',')[1];
+
+                        // Mark recording as complete
+                        vrStatus = true;
+
+                        // Hide camera capture and show recorded video
+                        $("#CaptureVideo_5").hide();
+                        $("#RecordedVideo_5").show();
+
+                        // Update UI to show recorded state
+                        $("#elp-videoInstructionHeading").show();
+                        $("#startButton_5").hide();
+                        $("#playButton_5").show();
+                        $("#recordAgainBtn").show();
+                        $("#elp-videoInstructionCard").removeClass("top-5").addClass("translate-middle-y top-50");
+
+                        // Enable Next button since video is already recorded
+                        $("#btnContinue_5VideoRecording").prop("disabled", false);
+
+                        console.log("Video pre-populated successfully");
+                    };
+                    reader.readAsDataURL(blob);
+                })
+                .fail(function(xhr) {
+                    console.error('Failed to load video recording');
+                    console.error('Error details:', xhr.responseText);
+                });
+        }
+
+    } catch (error) {
+        console.error("Error pre-populating video recording:", error);
+    }
 }

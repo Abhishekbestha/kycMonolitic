@@ -54,7 +54,7 @@ public class SelfieCaptureServiceImpl {
             if (Status.Success.equals(statusObj)) {
                 String fileUrl = String.valueOf(storeImg.get("message"));
                 String fileType = String.valueOf(storeImg.get("type"));
-                FileHandler.addFileDetailToJson(internalJson, fileType, "selfie_capture", "Selfie", fileUrl, "", "", "", "");
+                FileHandler.addFileDetailToJson(internalJson, fileType, "selfie_capture", "Selfie", fileUrl, "", "", "", "", "", "");
             } else {
                 String error = String.valueOf(storeImg.get("error"));
                 log.debug(error, kycId);
@@ -130,7 +130,7 @@ public class SelfieCaptureServiceImpl {
             if (Status.Success.equals(statusObj)) {
                 String fileUrl = String.valueOf(storeImg.get("message"));
                 String fileType = String.valueOf(storeImg.get("type"));
-                FileHandler.addFileDetailToJson(internalJson, fileType, "liveness_selfie_capture", "Liveness Selfie Capture", fileUrl, "", "", "", "");
+                FileHandler.addFileDetailToJson(internalJson, fileType, "liveness_selfie_capture", "Liveness Selfie Capture", fileUrl, "", "", "", "", "", "");
             } else {
                 String error = String.valueOf(storeImg.get("error"));
                 log.debug(error, kycId);
