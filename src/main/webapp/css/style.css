@@ -806,8 +806,8 @@ html .ui-button.ui-state-disabled:active {
 }
 
 .elp-main-section {
-    margin-bottom: 64px;
-    min-height: calc(100vh - 121px);
+    margin-bottom: 84px;
+    min-height: calc(100vh - 132px);
 }
 
 .elp-info-section {
@@ -1200,6 +1200,26 @@ textarea.form-control::placeholder {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+#editEmailIcon{
+    background:#e8f0ff;
+    color:#0d6efd;
+    padding:5px 12px;
+    border-radius:6px;
+    border:none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.col-6.col-lg-7.d-flex {
+    gap: 8px;
+    align-items: center;
+}
+
+/* ensure the editable area doesn't shrink unexpectedly */
+#applicant_email, #emailInput {
+    min-width: 120px;   /* adjust to your desired minimum */
+    max-width: 420px;   /* adjust as needed */
 }
 
 /* ---------------- Media Queries  --------------- */

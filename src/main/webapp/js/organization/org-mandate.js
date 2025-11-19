@@ -330,6 +330,8 @@ function submitDocs() {
 
     formData.append(input.name, file);
 
+var originalText = $("#btn_procced_org_mandate").html();
+    $("#btn_procced_org_mandate").html($.loadSpinner());
     $.ajax({
         url: url,
         type: "POST",
@@ -338,6 +340,7 @@ function submitDocs() {
         processData: false,
         contentType: false,
         success: function (response) {
+$("#btn_procced_org_mandate").html(originalText);
             if (response.status) {
                 window.location.href = response?.details?.redirectionDetails?.nextPage;
             } else {
@@ -345,6 +348,7 @@ function submitDocs() {
             }
         },
         error: function (xhr, status, error) {
+$("#btn_procced_org_mandate").html(originalText);
             console.error("Upload error:", error);
             toastrmessg("error", "An error occurred while uploading the document");
         }

@@ -506,6 +506,7 @@ public class CommonSql {
                     FROM subscriber_master sm
                     LEFT JOIN subscriber_kyc sk ON sm.subscriber_id = sk.subscriber_id
                     WHERE sk.kyc_status IN (3, 8)
+                      AND sk.is_active_status = 1
                       AND sm.user_type = 2
                       AND sm.role IN (1, 3)
                       AND sm.mobile = ?

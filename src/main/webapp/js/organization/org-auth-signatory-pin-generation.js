@@ -235,6 +235,8 @@ document.getElementById("confirm_pin").addEventListener("input", function () {
 });
 
 function proceedPinGen(){
+var originalText = $("#pin_submit_btn").html();
+    $("#pin_submit_btn").html($.loadSpinner());
    $.ajax({
       url: "web/generatePinForAuthSig",
       type: "POST",
@@ -243,6 +245,7 @@ function proceedPinGen(){
       data: JSON.stringify({ "username": $('#username').val(), pin: $('#pin').val(), emailId: $('#applicant_email').text() }),
       dataType: "json",
       success: function (response) {
+$("#pin_submit_btn").html(originalText);
          if (response.status) {
             window.location.href = response?.details?.redirectionDetails?.nextPage;
          } else {
@@ -251,6 +254,7 @@ function proceedPinGen(){
          }
       },
       error: function (xhr, status, error) {
+$("#pin_submit_btn").html(originalText);
          console.error("Error:", error);
          // showMsg($("#msgSubmit"), $("#errCommonMsg"), "Failed to verify.");
          toastrmessg("error", "Failed to verify.");

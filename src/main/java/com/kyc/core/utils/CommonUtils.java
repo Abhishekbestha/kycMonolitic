@@ -177,6 +177,18 @@ public class CommonUtils {
         return value.equals("true") || value.equals("1") || value.equals("yes") || value.equals("y");
     }
 
+    public static Long safeParseLong(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+
     public static byte[] decodeBase64Image(String imgBase64) {
         try {
             /* REMOVE "data:image/png;base64," */

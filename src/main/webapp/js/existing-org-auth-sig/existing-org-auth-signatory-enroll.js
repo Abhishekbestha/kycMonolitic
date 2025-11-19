@@ -302,7 +302,7 @@ function Assign_AppInfo() {
     return appInfo;
 }
 
-function submitAuthInfo(appInfo) {
+function Process_AppInfo(appInfo) {
     $(".action-back").addClass("disabled-link").css("pointer-events", "none");
     var originalText = $("#proceedInfo").html();
     $("#proceedInfo").html($.loadSpinner());
@@ -342,7 +342,7 @@ function prePopulate(response) {
         }
 
         // Get IndividualApplicantDetails
-        const organizationAuthSignatoryDetails = finalJson?.KycDetails?.OrganizationAuthSignatoryDetails;
+        const OrganizationAuthSignatoryDetails = finalJson?.KycDetails?.OrganizationAuthSignatoryDetails;
 
         if (!OrganizationAuthSignatoryDetails) {
             console.warn("No IndividualApplicantDetails found in response");

@@ -13,16 +13,8 @@ public class SubscriberSql {
         Map<String, Object> result = new HashMap<>();
 
         String baseSelect = """
-                    SELECT 
-                        sm.subscriber_id,
-                        sm.txn_id,
-                        sm.application_no,
-                        sm.username,
-                        sk.kyc_id,
-                        sk.kyc_status,
-                        sk.kyc_expiry_date,
-                        m.statusname,
-                        td.transaction_number,
+                    SELECT sm.subscriber_id, sm.txn_id, sm.application_no, sm.username, sk.kyc_id, sk.kyc_status, sk.kyc_expiry_date,
+                        sk.is_active_status, m.statusname,td.transaction_number,
                         CASE
                             WHEN sm.subscriber_id IS NULL THEN 'New User - Can Enroll'
                             WHEN sk.kyc_id IS NULL THEN 'Existing User, No KYC - New Enroll'
@@ -34,9 +26,9 @@ public class SubscriberSql {
                             ELSE 'Unknown Status - Review Manually'
                         END AS enrollment_state,
                         CASE
-                            WHEN sm.subscriber_id IS NULL 
-                                 OR sk.kyc_id IS NULL 
-                                 OR sk.kyc_status IN (5,6,9,11,13,14) 
+                            WHEN sm.subscriber_id IS NULL
+                                 OR sk.kyc_id IS NULL
+                                 OR sk.kyc_status IN (5,6,9,11,13,14)
                             THEN true
                             ELSE false
                         END AS continue_enrollment
@@ -48,34 +40,36 @@ public class SubscriberSql {
             sql = baseSelect + """
                         SELECT ? AS mobile, ? AS org_id, ? AS user_type, ? AS role
                     ) input
-                    LEFT JOIN subscriber_master sm 
-                           ON sm.mobile = input.mobile 
+                    LEFT JOIN subscriber_master sm
+                           ON sm.mobile = input.mobile
                           AND sm.org_id = input.org_id
                           AND sm.user_type = input.user_type
                           AND FIND_IN_SET(sm.role, input.role)
-                    LEFT JOIN subscriber_kyc sk 
+                    LEFT JOIN subscriber_kyc sk
                            ON sk.subscriber_id = sm.subscriber_id
-                    LEFT JOIN mas_kyc_status m 
+                          AND sk.is_active_status = 1
+                    LEFT JOIN mas_kyc_status m
                            ON m.id = sk.kyc_status
                     LEFT JOIN transaction_details td
                           ON td.id = sm.txn_id
-                    ORDER BY sm.subscriber_id DESC 
+                    ORDER BY sm.subscriber_id DESC
                     LIMIT 1
                     """;
         } else {
             sql = baseSelect + """
                         SELECT ? AS mobile, ? AS user_type
                     ) input
-                    LEFT JOIN subscriber_master sm 
-                           ON sm.mobile = input.mobile 
+                    LEFT JOIN subscriber_master sm
+                           ON sm.mobile = input.mobile
                           AND sm.user_type = input.user_type
-                    LEFT JOIN subscriber_kyc sk 
+                    LEFT JOIN subscriber_kyc sk
                            ON sk.subscriber_id = sm.subscriber_id
-                    LEFT JOIN mas_kyc_status m 
+                          AND sk.is_active_status = 1
+                    LEFT JOIN mas_kyc_status m
                            ON m.id = sk.kyc_status
                     LEFT JOIN transaction_details td
                           ON td.id = sm.txn_id
-                    ORDER BY sm.subscriber_id DESC 
+                    ORDER BY sm.subscriber_id DESC
                     LIMIT 1
                     """;
         }
@@ -90,6 +84,43 @@ public class SubscriberSql {
             } else {
                 ps.setString(2, userType);
             }
+            try (ResultSet rs = ps.executeQuery()) {
+                ResultSetMetaData rsmd = rs.getMetaData();
+                int colCount = rsmd.getColumnCount();
+                if (rs.next()) {
+                    for (int i = 1; i <= colCount; i++) {
+                        Object value = rs.getObject(i);
+                        String columnLabel = rsmd.getColumnLabel(i);
+                        result.put(columnLabel, value != null ? value.toString() : "0");
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw e;
+        }
+        return result;
+    }
+
+    public static Map<String, Object> getInactiveRenewalKyc(long subscriberId) throws SQLException {
+        Map<String, Object> result = new HashMap<>();
+
+        String sql = """
+                SELECT sk.kyc_id, sk.kyc_status, sk.kyc_expiry_date, sk.is_active_status,
+                       sm.txn_id, sm.subscriber_id, td.transaction_number, m.statusname
+                FROM subscriber_kyc sk
+                LEFT JOIN subscriber_master sm ON sk.subscriber_id = sm.subscriber_id
+                LEFT JOIN transaction_details td ON sm.txn_id = td.id
+                LEFT JOIN mas_kyc_status m ON sk.kyc_status = m.id
+                WHERE sk.subscriber_id = ?
+                  AND sk.kyc_status = 2
+                  AND sk.is_active_status = 0
+                ORDER BY sk.kyc_id DESC
+                LIMIT 1
+                """;
+
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, subscriberId);
             try (ResultSet rs = ps.executeQuery()) {
                 ResultSetMetaData rsmd = rs.getMetaData();
                 int colCount = rsmd.getColumnCount();
@@ -166,15 +197,21 @@ public class SubscriberSql {
 
     public static long insertSubscriberKyc(long subscriberId,
                                            int kycStatus, int createdBy) throws SQLException {
+        return insertSubscriberKyc(subscriberId, kycStatus, createdBy, 1); // Default active status = 1
+    }
+
+    public static long insertSubscriberKyc(long subscriberId,
+                                           int kycStatus, int createdBy, int isActiveStatus) throws SQLException {
         String sql = """
-                INSERT INTO subscriber_kyc (subscriber_id, kyc_expiry_date, kyc_status, created_by, created_date)
-                VALUES (?, NOW() + INTERVAL 30 DAY, ?, ?, NOW())
+                INSERT INTO subscriber_kyc (subscriber_id, kyc_expiry_date, kyc_status, is_active_status, created_by, created_date)
+                VALUES (?, NOW() + INTERVAL 30 DAY, ?, ?, ?, NOW())
                 """;
         try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, subscriberId);
             ps.setInt(2, kycStatus);
-            ps.setInt(3, createdBy);
+            ps.setInt(3, isActiveStatus);
+            ps.setInt(4, createdBy);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
@@ -203,6 +240,68 @@ public class SubscriberSql {
             ps.setLong(1, kycId);
             ps.setString(2, remarks);
             ps.setLong(3, subscriberId);
+            ps.executeUpdate();
+        }
+    }
+
+    public static long renewSubscriberKyc(int txnId, long subscriberId, int kycStatus, String kycInfo) throws SQLException {
+        long kycId = 0;
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                // Create renewal KYC with is_active_status = 0 (inactive until L2 approval)
+                kycId = insertSubscriberKyc(subscriberId, kycStatus, 0, 0);
+                insertSubscriberKycDetails(conn, kycId, kycInfo);
+                insertSubscriberKycStatus(conn, kycId, subscriberId, "KYC Renewal Initiated");
+                // Update subscriber txn_id
+                String updateSql = "UPDATE subscriber_master SET txn_id = ? WHERE subscriber_id = ?";
+                try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+                    ps.setInt(1, txnId);
+                    ps.setLong(2, subscriberId);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+        return kycId;
+    }
+
+    /**
+     * Activate renewal KYC and deactivate old KYC(s) atomically
+     * This method is called when L2 approves the renewal (sets kyc_status to 8)
+     * @param newKycId The new renewal KYC ID to activate
+     * @param subscriberId The subscriber ID
+     * @param conn Database connection (transaction managed by caller)
+     * @throws SQLException if database error occurs
+     */
+    public static void activateRenewalKyc(long newKycId, long subscriberId, Connection conn) throws SQLException {
+        // Deactivate all old KYCs for this subscriber
+        String deactivateOld = """
+                UPDATE subscriber_kyc
+                SET is_active_status = 0
+                WHERE subscriber_id = ?
+                  AND kyc_id != ?
+                  AND is_active_status = 1
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(deactivateOld)) {
+            ps.setLong(1, subscriberId);
+            ps.setLong(2, newKycId);
+            ps.executeUpdate();
+        }
+
+        // Activate new renewal KYC
+        String activateNew = """
+                UPDATE subscriber_kyc
+                SET is_active_status = 1
+                WHERE kyc_id = ?
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(activateNew)) {
+            ps.setLong(1, newKycId);
             ps.executeUpdate();
         }
     }

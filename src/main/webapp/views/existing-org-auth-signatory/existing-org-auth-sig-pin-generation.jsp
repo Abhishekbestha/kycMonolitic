@@ -81,7 +81,7 @@
             </div>
         </nav>
     </header>
-    <main class="elp-main-section mb-0 container-fluid pt-4">
+    <main class="elp-main-section container-fluid pt-4">
         <div class="row justify-content-center">
             <div class="col-12 col-md-9 col-lg-7">
                 <div class="row">
@@ -157,7 +157,7 @@
                                                 <label for="username" class="elp-form-label">
                                                     Username
                                                     <span class="text-danger">*</span>
-                                                    <i class="fa fa-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Alphanumeric characters only, minimum 4 characters, maximum 20 characters" style="cursor: help;"></i>
+                                                    <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Alphanumeric characters only, minimum 4 characters, maximum 20 characters" style="cursor: help;"></i>
                                                 </label>
                                                 <div class="position-relative">
                                                     <input type="text" class="form-control ps-32px py-10px" id="username" placeholder="Enter your username" pattern="[A-Za-z0-9]*" maxlength="30" title="Only letters and numbers are allowed" />
@@ -169,7 +169,7 @@
                                                 <label for="pin" class="elp-form-label">
                                                     Enter PIN
                                                     <span class="text-danger">*</span>
-                                                    <i class="fa fa-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Must be exactly 6 numeric digits (0-9)" style="cursor: help;"></i>
+                                                    <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Must be exactly 6 numeric digits (0-9)" style="cursor: help;"></i>
                                                 </label>
                                                 <div class="position-relative">
                                                     <i class="fa-solid fa-lock position-absolute top-50 translate-middle-y p-12px text-secondary"></i>

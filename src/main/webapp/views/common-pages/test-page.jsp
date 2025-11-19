@@ -179,6 +179,27 @@
                         <label for="lankaPayPinGeneration" class="form-check-label">Pin Generation (51aa13d8)</label>
                     </div>
                 </div>
+                <div class="col-md-8">
+                    <div class="form-check">
+                        <input type="radio" class="form-check-input" id="lankaPayIndRenewal" name="workflow"
+                               value="d5c158f4">
+                        <label for="lankaPayIndRenewal" class="form-check-label">Individual Renewal (d5c158f4)</label>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="form-check">
+                        <input type="radio" class="form-check-input" id="lankaPayOrgAuthRenewal" name="workflow"
+                               value="0e58b2fb">
+                        <label for="lankaPayOrgAuthRenewal" class="form-check-label">Org Auth Renewal (0e58b2fb)</label>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="form-check">
+                        <input type="radio" class="form-check-input" id="lankaPayOrgApplicantRenewal" name="workflow"
+                               value="a3f23415">
+                        <label for="lankaPayOrgApplicantRenewal" class="form-check-label">Org Applicant Renewal (a3f23415)</label>
+                    </div>
+                </div>
             </div>
         </div>
 

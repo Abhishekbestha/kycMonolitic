@@ -86,7 +86,7 @@
 
         <div id="pageLoader"></div>
 
-        <div id="login_div" class="login-card-container d-flex justify-content-center align-items-center" style="display: none !important;">
+        <div id="login_div" class="login-card-container d-flex justify-content-center align-items-center p-3" style="display: none !important;">
 
             <div class="login-card shadow-lg p-4 rounded-4" id="blockContactVerification">
                 <div class="login-header-block text-center rounded-3">

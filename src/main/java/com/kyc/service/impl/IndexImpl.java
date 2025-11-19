@@ -211,6 +211,39 @@ public class IndexImpl {
                     triggerInitiateMail = true;
                 }
 
+                case "d5c158f4" -> { // Individual Renewal Flow
+                    Map<String, String> result = handleIndividualRenewalFlow(txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                            response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
+                    kycId = result.get("kycId");
+                    subscriberId = result.get("subscriberId");
+                    if (result.containsKey("earlyReturn")) {
+                        earlyReturn = ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(result.get("earlyReturn"));
+                    }
+                    triggerInitiateMail = true;
+                }
+
+                case "0e58b2fb" -> { // Org Auth Renewal Flow
+                    Map<String, String> result = handleOrgAuthRenewalFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                            response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
+                    kycId = result.get("kycId");
+                    subscriberId = result.get("subscriberId");
+                    if (result.containsKey("earlyReturn")) {
+                        earlyReturn = ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(result.get("earlyReturn"));
+                    }
+                    triggerInitiateMail = true;
+                }
+
+                case "a3f23415" -> { // Org Applicant Renewal Flow
+                    Map<String, String> result = handleOrgApplicantRenewalFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                            response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
+                    kycId = result.get("kycId");
+                    subscriberId = result.get("subscriberId");
+                    if (result.containsKey("earlyReturn")) {
+                        earlyReturn = ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(result.get("earlyReturn"));
+                    }
+                    triggerInitiateMail = true;
+                }
+
                 case "a92ce30c" -> { // Track or Explicit Flow
                     return handleTrackAndExplicitFlow(mobileNumber, txn, gson, httpServletRequest,
                             response, additionalResp, jsonForHeader, internalJson);
@@ -856,6 +889,394 @@ public class IndexImpl {
             response.setMessage("Contact Admin Support");
         }
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
+    }
+
+    private static Map<String, String> handleIndividualRenewalFlow(String txn, int txnId, String emailId, String mobileNumber, String ipAddress,
+                                                                   Gson gson, HttpServletRequest httpServletRequest,
+                                                                   WebResponse response, Map<String, Object> additionalResp,
+                                                                   InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
+        Map<String, String> result = new HashMap<>();
+        String kycId = "", subscriberId = "";
+
+        // Step 1: Check for active old KYC (is_active_status = 1)
+        Map<String, Object> activeKycCheck = SubscriberSql.checkSubscriberEnrolmentState(mobileNumber, "0", "1", null);
+        subscriberId = (String) activeKycCheck.getOrDefault("subscriber_id", "0");
+        String activeKycId = (String) activeKycCheck.getOrDefault("kyc_id", "0");
+        String kycExpiryDateStr = (String) activeKycCheck.getOrDefault("kyc_expiry_date", "");
+
+        // Step 2: Check if subscriber exists
+        if (subscriberId.equals("0")) {
+            response.setStatus(false);
+            response.setMessage("No existing subscriber found. Please enroll first.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        // Step 3: Check for inactive renewal KYC (is_active_status = 0, status = 2)
+        Map<String, Object> inactiveRenewalCheck = SubscriberSql.getInactiveRenewalKyc(CommonUtils.safeParseLong(subscriberId));
+        String inactiveKycId = (String) inactiveRenewalCheck.getOrDefault("kyc_id", "0");
+        String inactiveTxnId = (String) inactiveRenewalCheck.getOrDefault("txn_id", "0");
+        String inactiveTxn = (String) inactiveRenewalCheck.getOrDefault("transaction_number", "0");
+
+        // Step 4: If inactive renewal exists (drop-off scenario), continue from there
+        if (!inactiveKycId.equals("0")) {
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(inactiveKycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
+            response.setStatus(true);
+            String getCurrentStep = CommonSql.subscriberActivity(CommonUtils.safeParseInt(inactiveTxnId), "", ipAddress, "FETCH");
+            response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
+            httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
+            map.put("rawTxn", inactiveTxn);
+            additionalResp.put("txnToSendRedirect", txn);
+            String verificationValue = gson.toJson(map);
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
+            assert encValue != null;
+            additionalResp.put("txn", encValue);
+            additionalResp.put("rawTxn", inactiveTxn);
+            result.put("kycId", inactiveKycId);
+            result.put("subscriberId", subscriberId);
+            return result;
+        }
+
+        // Step 5: Check active KYC status
+        if (!activeKycId.equals("0")) {
+            // Parse expiry date
+            Date expiryDate = null;
+            try {
+                if (!kycExpiryDateStr.isEmpty()) {
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    expiryDate = sdf.parse(kycExpiryDateStr);
+                }
+            } catch (Exception e) {
+                // Ignore parse error
+            }
+
+            // Check if KYC is expired
+            boolean isExpired = expiryDate != null && expiryDate.before(new Date());
+
+            if (!isExpired) {
+                // Active non-expired KYC exists - cannot renew
+                response.setStatus(false);
+                response.setMessage("Active KYC exists. Renewal not allowed.");
+                result.put("earlyReturn", gson.toJson(response));
+                return result;
+            }
+
+            // KYC is expired - check grace period
+            int gracePeriodDays = AppProperties.masProps().getGracePeriodDays();
+            boolean withinGracePeriod = MasProperties.isWithinGracePeriod(expiryDate, gracePeriodDays);
+
+            if (!withinGracePeriod) {
+                // Expired and outside grace period
+                response.setStatus(false);
+                response.setMessage("KYC expired beyond grace period. Please contact administrator.");
+                result.put("earlyReturn", gson.toJson(response));
+                return result;
+            }
+
+            // Within grace period - allow renewal
+        }
+
+        // Step 6: Create new inactive renewal KYC (is_active_status = 0)
+        long renewalKycId = SubscriberSql.renewSubscriberKyc(txnId, CommonUtils.safeParseLong(subscriberId), 2, gson.toJson(internalJson));
+        if (renewalKycId == 0) {
+            response.setStatus(false);
+            response.setMessage("Unable to create renewal KYC.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        kycId = String.valueOf(renewalKycId);
+        CommonSql.subscriberActivity(txnId, "ind-applicant-information", ipAddress, "UPDATE");
+        response.setStatus(true);
+        additionalResp.put("isExistsOrg", false);
+        additionalResp.put("userType", "Individual");
+        additionalResp.put("isRenewal", true);
+        response.getDetails().getRedirectionDetails().setNextPage("ind-applicant-information");
+        CommonSql.setKycJson(CommonUtils.safeParseLongToInt(renewalKycId), gson.toJson(internalJson));
+        httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
+        map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
+        additionalResp.put("txnToSendRedirect", txn);
+        String verificationValue = gson.toJson(map);
+        String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
+        assert encValue != null;
+        additionalResp.put("txn", encValue);
+
+        result.put("kycId", kycId);
+        result.put("subscriberId", subscriberId);
+        return result;
+    }
+
+    private static Map<String, String> handleOrgAuthRenewalFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
+                                                                String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
+                                                                WebResponse response, Map<String, Object> additionalResp,
+                                                                InternalJson internalJson, Map<String, Object> map,
+                                                                String redirectionUrl) throws Exception {
+        Map<String, String> result = new HashMap<>();
+        String kycId, subscriberId;
+
+        // Step 1: Get organization details
+        Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
+        int orgId = (int) fetchOrgDetails.getOrDefault("orgId", 0);
+
+        if (orgId == 0) {
+            response.setStatus(false);
+            response.setMessage("Organization not found. Please enroll the organization first.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        // Step 2: Check for active old KYC (is_active_status = 1)
+        Map<String, Object> activeKycCheck = SubscriberSql.checkSubscriberEnrolmentState(mobileNumber, String.valueOf(orgId), "2", "1");
+        subscriberId = (String) activeKycCheck.getOrDefault("subscriber_id", "0");
+        String activeKycId = (String) activeKycCheck.getOrDefault("kyc_id", "0");
+        String kycExpiryDateStr = (String) activeKycCheck.getOrDefault("kyc_expiry_date", "");
+
+        // Step 3: Check if subscriber exists
+        if (subscriberId.equals("0")) {
+            response.setStatus(false);
+            response.setMessage("No existing authorized signatory found. Please enroll first.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        // Step 4: Check for inactive renewal KYC (is_active_status = 0, status = 2)
+        Map<String, Object> inactiveRenewalCheck = SubscriberSql.getInactiveRenewalKyc(CommonUtils.safeParseLong(subscriberId));
+        String inactiveKycId = (String) inactiveRenewalCheck.getOrDefault("kyc_id", "0");
+        String inactiveTxnId = (String) inactiveRenewalCheck.getOrDefault("txn_id", "0");
+        String inactiveTxn = (String) inactiveRenewalCheck.getOrDefault("transaction_number", "0");
+
+        // Step 5: If inactive renewal exists (drop-off scenario), continue from there
+        if (!inactiveKycId.equals("0")) {
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(inactiveKycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
+            response.setStatus(true);
+            String getCurrentStep = CommonSql.subscriberActivity(CommonUtils.safeParseInt(inactiveTxnId), "", ipAddress, "FETCH");
+            response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
+            httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
+            map.put("rawTxn", inactiveTxn);
+            additionalResp.put("txnToSendRedirect", txn);
+            String verificationValue = gson.toJson(map);
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
+            assert encValue != null;
+            additionalResp.put("txn", encValue);
+            additionalResp.put("rawTxn", inactiveTxn);
+            result.put("kycId", inactiveKycId);
+            result.put("subscriberId", subscriberId);
+            return result;
+        }
+
+        // Step 6: Check active KYC status
+        if (!activeKycId.equals("0")) {
+            // Parse expiry date
+            java.util.Date expiryDate = null;
+            try {
+                if (!kycExpiryDateStr.isEmpty()) {
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    expiryDate = sdf.parse(kycExpiryDateStr);
+                }
+            } catch (Exception e) {
+                // Ignore parse error
+            }
+
+            // Check if KYC is expired
+            boolean isExpired = expiryDate != null && expiryDate.before(new java.util.Date());
+
+            if (!isExpired) {
+                // Active non-expired KYC exists - cannot renew
+                response.setStatus(false);
+                response.setMessage("Active KYC exists. Renewal not allowed.");
+                result.put("earlyReturn", gson.toJson(response));
+                return result;
+            }
+
+            // KYC is expired - check grace period
+            int gracePeriodDays = AppProperties.masProps().getGracePeriodDays();
+            boolean withinGracePeriod = MasProperties.isWithinGracePeriod(expiryDate, gracePeriodDays);
+
+            if (!withinGracePeriod) {
+                // Expired and outside grace period
+                response.setStatus(false);
+                response.setMessage("KYC expired beyond grace period. Please contact administrator.");
+                result.put("earlyReturn", gson.toJson(response));
+                return result;
+            }
+
+            // Within grace period - allow renewal
+        }
+
+        // Step 7: Create new inactive renewal KYC (is_active_status = 0)
+        long renewalKycId = SubscriberSql.renewSubscriberKyc(txnId, CommonUtils.safeParseLong(subscriberId), 2, gson.toJson(internalJson));
+        if (renewalKycId == 0) {
+            response.setStatus(false);
+            response.setMessage("Unable to create renewal KYC.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        kycId = String.valueOf(renewalKycId);
+        CommonSql.subscriberActivity(txnId, "org-auth-signatory-enroll", ipAddress, "UPDATE");
+        response.setStatus(true);
+        additionalResp.put("isExistsOrg", true);
+        additionalResp.put("userType", "Organization");
+        additionalResp.put("isRenewal", true);
+        response.getDetails().getRedirectionDetails().setNextPage("org-auth-signatory-enroll");
+        CommonSql.setKycJson(CommonUtils.safeParseLongToInt(renewalKycId), gson.toJson(internalJson));
+        httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
+        map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
+        additionalResp.put("txnToSendRedirect", txn);
+        String verificationValue = gson.toJson(map);
+        String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
+        assert encValue != null;
+        additionalResp.put("txn", encValue);
+
+        result.put("kycId", kycId);
+        result.put("subscriberId", subscriberId);
+        return result;
+    }
+
+    private static Map<String, String> handleOrgApplicantRenewalFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
+                                                                     String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
+                                                                     WebResponse response, Map<String, Object> additionalResp,
+                                                                     InternalJson internalJson, Map<String, Object> map,
+                                                                     String redirectionUrl) throws Exception {
+        Map<String, String> result = new HashMap<>();
+        String kycId, subscriberId;
+
+        // Get organization details
+        Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
+        int orgId = (int) fetchOrgDetails.getOrDefault("orgId", 0);
+
+        if (orgId == 0) {
+            response.setStatus(false);
+            response.setMessage("Organization not found. Please enroll the organization first.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        // Step 1: Check for active KYC (is_active_status = 1)
+        // This query returns records where is_active_status = 1 only
+        Map<String, Object> activeKycCheck = SubscriberSql.checkSubscriberEnrolmentState(mobileNumber, String.valueOf(orgId), "2", "2");
+        subscriberId = (String) activeKycCheck.getOrDefault("subscriber_id", "0");
+        String activeKycId = (String) activeKycCheck.getOrDefault("kyc_id", "0");
+        String activeKycExpiryDate = (String) activeKycCheck.getOrDefault("kyc_expiry_date", "");
+
+        // Step 2: Check if subscriber exists
+        if (subscriberId.equals("0")) {
+            // Subscriber doesn't exist - cannot renew
+            response.setStatus(false);
+            response.setMessage("No existing applicant found. Please enroll first.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        // Step 3: Check for inactive renewal KYC (is_active_status = 0, status = 2)
+        // This handles drop-off scenario where user started renewal but didn't complete
+        Map<String, Object> inactiveRenewalCheck = SubscriberSql.getInactiveRenewalKyc(CommonUtils.safeParseLong(subscriberId));
+        String inactiveKycId = String.valueOf(inactiveRenewalCheck.getOrDefault("kyc_id", 0L));
+        String inactiveTxnId = String.valueOf(inactiveRenewalCheck.getOrDefault("txn_id", 0));
+        String inactiveTxn = (String) inactiveRenewalCheck.getOrDefault("transaction_number", "");
+
+        // Step 4: If inactive renewal KYC exists (drop-off scenario), allow continuation
+        if (!inactiveKycId.equals("0")) {
+            // Load existing KYC JSON data
+            String existingKycJson = CommonSql.getKycJson(CommonUtils.safeParseInt(inactiveKycId));
+            if (existingKycJson != null && !existingKycJson.isEmpty()) {
+                internalJson = gson.fromJson(existingKycJson, InternalJson.class);
+            }
+
+            // Fetch the last step where user dropped off
+            response.setStatus(true);
+            String getCurrentStep = CommonSql.subscriberActivity(CommonUtils.safeParseInt(inactiveTxnId), "", ipAddress, "FETCH");
+            response.getDetails().getRedirectionDetails().setNextPage(getCurrentStep);
+            httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
+            map.put("rawTxn", inactiveTxn);
+            additionalResp.put("txnToSendRedirect", txn);
+            String verificationValue = gson.toJson(map);
+            String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
+            assert encValue != null;
+            additionalResp.put("txn", encValue);
+            additionalResp.put("rawTxn", inactiveTxn);
+            additionalResp.put("isRenewal", true);
+
+            kycId = inactiveKycId;
+            result.put("kycId", kycId);
+            result.put("subscriberId", subscriberId);
+            return result;
+        }
+
+        // Step 5: Check active KYC status and validate renewal eligibility
+        if (!activeKycId.equals("0")) {
+            // Parse expiry date
+            java.util.Date expiryDate = null;
+            try {
+                java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+                expiryDate = sdf.parse(activeKycExpiryDate);
+            } catch (Exception e) {
+                // Ignore parse error
+            }
+
+            // Check if KYC has expired
+            boolean isExpired = expiryDate != null && expiryDate.before(new java.util.Date());
+
+            if (!isExpired) {
+                // KYC is still valid - renewal not allowed
+                response.setStatus(false);
+                response.setMessage("Active KYC is still valid. Renewal not allowed.");
+                result.put("earlyReturn", gson.toJson(response));
+                return result;
+            }
+
+            // KYC has expired - check if within grace period
+            int gracePeriodDays = AppProperties.masProps().getGracePeriodDays();
+            boolean withinGracePeriod = MasProperties.isWithinGracePeriod(expiryDate, gracePeriodDays);
+
+            if (!withinGracePeriod) {
+                // Outside grace period - renewal not allowed
+                response.setStatus(false);
+                response.setMessage("KYC has expired and is outside the renewal grace period. Please contact support.");
+                result.put("earlyReturn", gson.toJson(response));
+                return result;
+            }
+
+            // Within grace period - proceed with renewal
+            // The old KYC will remain active (is_active_status = 1) until L2 approval
+        }
+
+        // Step 6: Create new inactive renewal KYC (is_active_status = 0, kyc_status = 2)
+        // This KYC will be activated only when L2 approves (kyc_status = 8)
+        long renewalKycId = SubscriberSql.renewSubscriberKyc(txnId, CommonUtils.safeParseLong(subscriberId), 2, gson.toJson(internalJson));
+        if (renewalKycId == 0) {
+            response.setStatus(false);
+            response.setMessage("Unable to create renewal KYC.");
+            result.put("earlyReturn", gson.toJson(response));
+            return result;
+        }
+
+        // Setup response for redirection to first renewal page
+        kycId = String.valueOf(renewalKycId);
+        CommonSql.subscriberActivity(txnId, "existing-org-applicant-info", ipAddress, "UPDATE");
+        response.setStatus(true);
+        additionalResp.put("isExistsOrg", true);
+        additionalResp.put("userType", "Organization");
+        additionalResp.put("isRenewal", true);
+        response.getDetails().getRedirectionDetails().setNextPage("existing-org-applicant-info");
+        CommonSql.setKycJson(CommonUtils.safeParseLongToInt(renewalKycId), gson.toJson(internalJson));
+        httpServletRequest.getSession().setAttribute("tokenToConsider", CodecUtils.uuid());
+        map.put("rawTxn", CodecUtils.AesDecrypt(txn, AppProperties.masProps().getAES_KEY()));
+        additionalResp.put("txnToSendRedirect", txn);
+        String verificationValue = gson.toJson(map);
+        String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
+        assert encValue != null;
+        additionalResp.put("txn", encValue);
+
+        result.put("kycId", kycId);
+        result.put("subscriberId", subscriberId);
+        return result;
     }
 
 }

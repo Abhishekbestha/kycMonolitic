@@ -277,7 +277,7 @@ function editEmail() {
             const newInput = document.createElement('input');
             newInput.type = 'email';
             newInput.value = currentText;
-            newInput.className = 'form-control form-control-sm fs-8 p-2';
+            newInput.className = 'form-control form-control-sm fs-8 p-0 ps-2';
             newInput.id = 'emailInput';
             newInput.placeholder = 'Enter email address';
             p.replaceWith(newInput);

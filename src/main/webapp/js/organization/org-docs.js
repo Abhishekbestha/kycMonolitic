@@ -570,6 +570,8 @@ function submitDocs() {
         return;
     }
 
+var originalText = $("#btn_proccess_org_docs").html();
+    $("#btn_proccess_org_docs").html($.loadSpinner());
     $.ajax({
         url: url,
         type: "POST",
@@ -578,6 +580,7 @@ function submitDocs() {
         processData: false,
         contentType: false,
         success: function (response) {
+$("#btn_proccess_org_docs").html(originalText);
             if (response.status) {
                 window.location.href = response?.details?.redirectionDetails?.nextPage;
             } else {
@@ -585,6 +588,7 @@ function submitDocs() {
             }
         },
         error: function (xhr, status, error) {
+$("#btn_proccess_org_docs").html(originalText);
             console.error("Upload error:", error);
             alert("An error occurred while uploading documents.");
         }

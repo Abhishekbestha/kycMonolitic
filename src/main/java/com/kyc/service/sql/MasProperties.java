@@ -75,6 +75,7 @@ public class MasProperties {
     private String RICH_COMMUNICATION_SMS_CLIENT_REF;
     private String RICH_COMMUNICATION_SMS_CLIENT_MASK;
     private String RICH_COMMUNICATION_SMS_CAMPAIGN_NAME;
+    private String GRACE_PERIOD_RENEWAL;
 
     public static MasProperties reloadConfig() {
         inst = new MasProperties();
@@ -148,12 +149,46 @@ public class MasProperties {
             this.RICH_COMMUNICATION_SMS_CLIENT_REF = map.get("RICH_COMMUNICATION_SMS_CLIENT_REF");
             this.RICH_COMMUNICATION_SMS_CLIENT_MASK = map.get("RICH_COMMUNICATION_SMS_CLIENT_MASK");
             this.RICH_COMMUNICATION_SMS_CAMPAIGN_NAME = map.get("RICH_COMMUNICATION_SMS_CAMPAIGN_NAME");
+            this.GRACE_PERIOD_RENEWAL = map.get("GRACE_PERIOD_RENEWAL");
         } catch (Exception e) {
             CommonUtils.errorStackTrace(currentClassName, e);
         } finally {
             map.clear();
         }
 
+    }
+
+    /**
+     * Get grace period for KYC renewal in days
+     * @return grace period in days, default 30 if not configured
+     */
+    public int getGracePeriodDays() {
+        try {
+            if (this.GRACE_PERIOD_RENEWAL != null && !this.GRACE_PERIOD_RENEWAL.isBlank()) {
+                return Integer.parseInt(this.GRACE_PERIOD_RENEWAL);
+            }
+        } catch (NumberFormatException e) {
+            CommonUtils.errorStackTrace(currentClassName, e);
+        }
+        return 30; // Default 30 days grace period
+    }
+
+    /**
+     * Check if a KYC expiry date is within the grace period
+     * @param expiryDate KYC expiry date
+     * @param graceDays Grace period in days
+     * @return true if current date is within grace period after expiry
+     */
+    public static boolean isWithinGracePeriod(java.util.Date expiryDate, int graceDays) {
+        if (expiryDate == null) {
+            return false;
+        }
+        java.time.LocalDate expiry = new java.sql.Date(expiryDate.getTime()).toLocalDate();
+        java.time.LocalDate graceEnd = expiry.plusDays(graceDays);
+        java.time.LocalDate today = java.time.LocalDate.now();
+
+        // Check if today is after expiry but before or on grace period end
+        return today.isAfter(expiry) && (today.isBefore(graceEnd) || today.isEqual(graceEnd));
     }
 
 }
