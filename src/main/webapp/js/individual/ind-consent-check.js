@@ -1,4 +1,11 @@
-﻿$(document).ready(function() {
+// PrePopulate function required by common.js
+function prePopulate(response) {
+    // No pre-population needed for consent page
+    // This function exists to prevent errors from common.js
+    console.log('Consent page loaded');
+}
+
+$(document).ready(function() {
     initProgressBar(5, 5);
     $.ajax({
         url: 'web/loadConsentPdfForInd',

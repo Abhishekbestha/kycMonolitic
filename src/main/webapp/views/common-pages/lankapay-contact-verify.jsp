@@ -78,7 +78,7 @@
                             <div class="position-relative">
                                 <input type="password" class="form-control bg-body-tertiary rounded-bottom-0"
                                        id="txtPhoneNumberOtp"
-                                       required
+                                       required autocomplete="off"
                                        maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
                                        oninput="this.value = this.value.replace(/\D/g, '')">
                                 <i id="togglePassword"

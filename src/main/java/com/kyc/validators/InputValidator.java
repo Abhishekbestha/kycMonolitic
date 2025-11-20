@@ -1284,4 +1284,55 @@ public class InputValidator {
         }
 
     }
+
+    /**
+     * Validates networth value
+     * <p>
+     * Validation Rules:
+     * - Must not be null or empty
+     * - Must be a valid numeric value
+     * - Must be a positive number
+     * - Must not exceed maximum allowed value (999,999,999,999.99)
+     * </p>
+     *
+     * @param networth The networth value to validate
+     * @return ValidationResult containing validation status and error message if invalid
+     */
+    public static ValidationResult validateNetworth(String networth) {
+        // Check for null or empty
+        if (networth == null || networth.trim().isEmpty()) {
+            return new ValidationResult(false, "Networth value cannot be empty");
+        }
+
+        String cleanedNetworth = networth.trim();
+
+        // Check if it's a valid number
+        try {
+            double value = Double.parseDouble(cleanedNetworth);
+
+            // Check if negative
+            if (value < 0) {
+                return new ValidationResult(false, "Networth value must be a positive number");
+            }
+
+            // Check maximum allowed value (999,999,999,999.99)
+            if (value > 999999999999.99) {
+                return new ValidationResult(false, "Networth value exceeds maximum allowed limit");
+            }
+
+            // Check for excessive decimal places (max 2 decimal places)
+            String valueStr = String.valueOf(value);
+            if (valueStr.contains(".")) {
+                String decimalPart = valueStr.substring(valueStr.indexOf('.') + 1);
+                if (decimalPart.length() > 2) {
+                    return new ValidationResult(false, "Networth value cannot have more than 2 decimal places");
+                }
+            }
+
+            return new ValidationResult(true, "Valid networth");
+
+        } catch (NumberFormatException e) {
+            return new ValidationResult(false, "Networth value must be a valid number");
+        }
+    }
 }

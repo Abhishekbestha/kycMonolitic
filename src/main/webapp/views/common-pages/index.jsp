@@ -130,7 +130,7 @@
                             <input type="password" class="form-control"
                                    id="txtPhoneNumberOtp"
                                    maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
-                                   placeholder="Enter OTP"
+                                   placeholder="Enter OTP" autocomplete="off"
                                    oninput="this.value = this.value.replace(/\D/g, '')" required>
                             <i id="togglePassword"
                                class="fa-solid fa-eye position-absolute top-50 end-0 translate-middle-y me-2 cursor-pointer text-body-tertiary"></i>

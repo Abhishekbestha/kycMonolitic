@@ -1,6 +1,12 @@
 let redirectURL;
 let txnToShare;
 
+// PrePopulate function required by common.js
+function prePopulate(response) {
+    // No pre-population needed for success page
+    console.log('Success page loaded');
+}
+
 $(document).ready(function () {
     getlogos();
     loadSuccessInit();

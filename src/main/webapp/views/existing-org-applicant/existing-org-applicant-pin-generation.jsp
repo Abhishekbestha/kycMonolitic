@@ -160,7 +160,7 @@
                                                     <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="Alphanumeric characters only, minimum 4 characters, maximum 20 characters" style="cursor: help;"></i>
                                                 </label>
                                                 <div class="position-relative">
-                                                    <input type="text" class="form-control ps-32px py-10px" id="username" placeholder="Enter your username" pattern="[A-Za-z0-9]*" maxlength="30" title="Only letters and numbers are allowed" />
+                                                    <input type="text" class="form-control ps-32px py-10px" id="username" placeholder="Enter your username" pattern="[A-Za-z0-9]*" maxlength="30" title="Only letters and numbers are allowed" autocomplete="off" />
 <%--                                                    <input type="text" class="form-control ps-32px py-10px" id="username" placeholder="Enter your username" inputmode="numeric" pattern="\d*" accept="">--%>
                                                     <i class="fa-solid fa-user position-absolute top-50 translate-middle-y p-12px text-secondary"></i>
                                                 </div>
@@ -173,7 +173,7 @@
                                                 </label>
                                                 <div class="position-relative">
                                                     <i class="fa-solid fa-lock position-absolute top-50 translate-middle-y p-12px text-secondary"></i>
-                                                    <input type="password" class="form-control ps-32px py-10px" id="pin" placeholder="Enter your PIN" maxlength="6"  inputmode="numeric" pattern="\d*">
+                                                    <input type="password" class="form-control ps-32px py-10px" id="pin" placeholder="Enter your PIN" maxlength="6"  inputmode="numeric" pattern="\d*" autocomplete="off">
                                                     <i id="toggleSetupPin" class="fa-solid fa-eye position-absolute top-50 end-0 translate-middle-y me-2 cursor-pointer text-secondary display-none"></i>
                                                 </div>
                                             </div>
@@ -184,7 +184,7 @@
                                                 </label>
                                                 <div class="position-relative">
                                                     <i class="fa-solid fa-lock position-absolute top-50 translate-middle-y p-12px text-secondary"></i>
-                                                    <input type="password" class="form-control ps-32px py-10px" id="confirm_pin" placeholder="Confirm your PIN" maxlength="6">
+                                                    <input type="password" class="form-control ps-32px py-10px" id="confirm_pin" placeholder="Confirm your PIN" maxlength="6" autocomplete="off">
                                                     <i id="toggleSetupConfirmPin" class="fa-solid fa-eye position-absolute top-50 end-0 translate-middle-y me-2 cursor-pointer text-secondary display-none"></i>
                                                 </div>
                                             </div>

@@ -94,7 +94,7 @@
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                     <label for="txt_name" class="elp-form-label"> User Name </label>
                     <input class="form-control" type="text" name="Name" value="" id="txt_name" maxlength="80"
-                           placeholder="Enter your username" required>
+                           placeholder="Enter your username" required autocomplete="off">
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                     <label for="txt_nic" class="elp-form-label">
@@ -104,7 +104,7 @@
                            title="Must be exactly 6 numeric digits (0-9)" style="cursor: help;"></i>
                     </label>
                     <input class="form-control" type="password" value="" id="txt_nic" maxlength="6"
-                           placeholder="Enter your PIN" required inputmode="numeric" pattern="\d*">
+                           placeholder="Enter your PIN" required inputmode="numeric" pattern="\d*" autocomplete="off">
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                     <label for="txtAddressLine1_1" class="elp-form-label">
@@ -116,7 +116,7 @@
                     <div class="position-relative">
                         <input id="txtAddressLine1_1" type="password" class="form-control"
                                placeholder="Re-Enter your PIN" maxlength="6" name="repin" required inputmode="numeric"
-                               pattern="\d*">
+                               pattern="\d*" autocomplete="off">
                     </div>
                 </div>
             </div>

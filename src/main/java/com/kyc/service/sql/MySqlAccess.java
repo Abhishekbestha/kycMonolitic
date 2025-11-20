@@ -94,7 +94,15 @@ public class MySqlAccess {
             String user = Objects.requireNonNull(CodecUtils.emDecrypt(propertyInputs.getMYSQL_DB_USERNAME())).trim();
             String password = Objects.requireNonNull(CodecUtils.emDecrypt(propertyInputs.getMYSQL_DB_PASSWORD())).trim();
 
-            String url = "jdbc:mysql://" + host + ":" + port + "/" + schema + "?tcpKeepAlive=true&autoReconnect=true&useSSL=false&connectionAttributes=program_name:digitalsystem";
+//            String url = "jdbc:mysql://" + host + ":" + port + "/" + schema + "?tcpKeepAlive=true&autoReconnect=true&useSSL=false&connectionAttributes=program_name:digitalsystem";
+
+            String url = "jdbc:mysql://" + host + ":" + port + "/" + schema
+                    + "?tcpKeepAlive=true"
+                    + "&autoReconnect=true"
+                    + "&useSSL=false"
+                    + "&allowPublicKeyRetrieval=true"
+                    + "&serverTimezone=UTC"
+                    + "&connectionAttributes=program_name:lankapay";
 
             HikariConfig config = new HikariConfig();
             config.setDriverClassName("com.mysql.cj.jdbc.Driver");

@@ -9,11 +9,15 @@
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/images/lanka_pay_title.png">
     <link href="${pageContext.request.contextPath}/plugins/font-awesome/css/font-awesome.min.css" rel="stylesheet">
     <link href="${pageContext.request.contextPath}/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
-    <script src="${pageContext.request.contextPath}/plugins/bootstrap/js/bootstrap.min.js"></script>
+    <link href="${pageContext.request.contextPath}/plugins/select2/css/select2.min.css" rel="stylesheet"/>
     <script src="${pageContext.request.contextPath}/plugins/jquery/js/jquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="${pageContext.request.contextPath}/plugins/bootstrap/js/bootstrap.min.js"></script>
+    <script src="${pageContext.request.contextPath}/plugins/crypto-js/crypto-js.min.js"></script>
+    <script src="${pageContext.request.contextPath}/plugins/select2/js/select2.min.js"></script>
+    <script>
+        // Define baseURL for API calls
+        var baseURL = "${pageContext.request.contextPath}";
+    </script>
     <script src="${pageContext.request.contextPath}/js/includes/test-page.js"></script>
     <style>
         body {
