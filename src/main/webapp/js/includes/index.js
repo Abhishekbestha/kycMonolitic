@@ -45,7 +45,8 @@ function initializeIntlTelInput() {
     const input = document.querySelector("#txtPhoneNumber");
     if (input) {
         window.intlTelInput(input, {
-            initialCountry: "in",
+            // initialCountry: "in",
+            initialCountry: "lk",
             strictMode: true,
             separateDialCode: true,
         });

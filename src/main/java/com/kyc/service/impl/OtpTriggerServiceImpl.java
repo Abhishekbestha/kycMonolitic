@@ -3,19 +3,15 @@ package com.kyc.service.impl;
 import com.google.gson.Gson;
 import com.kyc.core.config.AppProperties;
 import com.kyc.core.logs.Logger;
-import com.kyc.core.logs.LoggerFactory;
 import com.kyc.core.utils.CodecUtils;
 import com.kyc.core.utils.CommonUtils;
 import com.kyc.core.utils.DateTimeUtils;
 import com.kyc.model.api.WebResponse;
 import com.kyc.model.kyc.InternalJson;
-import com.kyc.model.telcomm.CommSmsDetails;
 import com.kyc.model.telcomm.EmailDetails;
-import com.kyc.model.telcomm.SmsDetails;
 import com.kyc.model.telcomm.SmsDetailsResponse;
-import com.kyc.service.integration.CommServer;
-import com.kyc.service.integration.SmsServer;
 import com.kyc.service.integration.SmtpServer;
+import com.kyc.service.integration.UnifiedSmsService;
 import com.kyc.service.sql.CommonSql;
 import com.kyc.service.sql.OtpServicesSql;
 import com.kyc.service.sql.SubscriberSql;
@@ -99,46 +95,16 @@ public class OtpTriggerServiceImpl {
 
             /* SEND SMS */
 
-            boolean commServerEnable = CommonUtils.safeParseBoolean(AppProperties.masProps().getCOMM_SERVER_ENABLE());
-            String sendSMS;
-            if (commServerEnable) {
-                CommSmsDetails commSmsDetails = new CommSmsDetails();
-                commSmsDetails.setCommServerSendSmsURL(AppProperties.masProps().getCOMMSERVER_SENDSMS_URL());
-                if (isdCode.isEmpty() || isdCode.equals("91") || isdCode.equals("+91")) {
-                    commSmsDetails.setCommServerSmsAccountID(AppProperties.masProps().getCOMMSERVER_SMS_ACCOUNT_ID());
-                } else {
-                    commSmsDetails.setCommServerSmsAccountID(AppProperties.masProps().getCOMMSERVER_SMS_ACCOUNT_ID_FOREIGN());
-//                if (mobileNo.length() <= 10) {
-//                    internalJson.getLankaPayKycDetails().setMobile("00" + mobileNo);
-//                }
-                }
-                commSmsDetails.setCommServerSmsAppCode(AppProperties.masProps().getCOMMSERVER_SMS_APPCODE());
-                commSmsDetails.setCommServerSmsApplicationID(AppProperties.masProps().getCOMMSERVER_SMS_APPLICATION_ID());
-                commSmsDetails.setCommServerSmsAuthKey(AppProperties.masProps().getCOMMSERVER_SMS_AUTHKEY());
-                commSmsDetails.setCommServerSmsRequestVer(AppProperties.masProps().getCOMMSERVER_SMS_REQUESTVER());
-                commSmsDetails.setMobileNumber(isdCode + mobileNo);
-//            commSmsDetails.setIsdCode(applicantInfo.getIsdCode());
-                commSmsDetails.setPurpose("KYC authentication");
-                commSmsDetails.setMessage(smsBody.toString());
-                commSmsDetails.setTemplateID(smsDetails.getTemplateID());
-                String blockMessage = OtpServicesSql.isBlockedResendOtps(txnId, mobileNo, "mobile");
-                if (blockMessage != null) {
-                    response.setStatus(false);
-                    response.setMessage(blockMessage);
-                    return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
-                }
-                sendSMS = CommServer.sendSms(commSmsDetails);
-            } else {
-                SmsDetails.Message msg = new SmsDetails.Message();
-                msg.setClientRef(AppProperties.masProps().getRICH_COMMUNICATION_SMS_CLIENT_REF());
-                msg.setNumber(mobileNo);
-                msg.setMask(AppProperties.masProps().getRICH_COMMUNICATION_SMS_CLIENT_MASK());
-                msg.setText(smsBody.toString());
-                msg.setCampaignName(AppProperties.masProps().getRICH_COMMUNICATION_SMS_CAMPAIGN_NAME());
-                SmsDetails smsDetailsReq = new SmsDetails();
-                smsDetailsReq.setMessages(List.of(msg));
-                sendSMS = SmsServer.sendSms(smsDetailsReq);
+            // Check for OTP blocking before sending
+            String blockMessage = OtpServicesSql.isBlockedResendOtps(txnId, mobileNo, "mobile");
+            if (blockMessage != null) {
+                response.setStatus(false);
+                response.setMessage(blockMessage);
+                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
+
+            // Send SMS using unified service (handles both CommServer and Rich Communication)
+            String sendSMS = UnifiedSmsService.sendSms(mobileNo, isdCode, smsBody.toString(), smsDetails.getTemplateID());
 
             /* STORE SMS DETAILS */
             if (sendSMS.equalsIgnoreCase("Success")) {
