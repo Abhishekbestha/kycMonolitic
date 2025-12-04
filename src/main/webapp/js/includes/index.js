@@ -362,7 +362,8 @@ function proceedVerifyInfo(appInfo) {
                     }
                 } else {
                     const data = {
-                        txn: encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect)
+                        txn: encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect),
+                        kycTxn: encodeURIComponent(response?.details?.additionalDetails?.txn)
                     };
                     postForm(response?.details?.redirectionDetails?.nextPage, data);
                 }
@@ -371,9 +372,9 @@ function proceedVerifyInfo(appInfo) {
                     toastrmessg("error", response.message);
                 } else {
                     if (response?.details?.additionalDetails?.infoEnable) {
-                        toastrmessg("success", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect));
+                        toastrmessg("success", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect) + '&kycTxn=' + encodeURIComponent(response?.details?.additionalDetails?.txn));
                     } else {
-                        toastrmessg("error", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect));
+                        toastrmessg("error", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect) + '&kycTxn=' + encodeURIComponent(response?.details?.additionalDetails?.txn));
                     }
                 }
                 // showMsg($("#msgSubmit"), $("#errCommonMsg"), response.message);
@@ -408,7 +409,8 @@ function prePopulateData() {
                         txn: response?.details?.additionalDetails?.txn,
                     });
                     const data = {
-                        txn: encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect)
+                        txn: encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect),
+                        kycTxn: encodeURIComponent(response?.details?.additionalDetails?.txn)
                     };
                     postForm(response?.details?.redirectionDetails?.nextPage, data);
                 } else {
@@ -453,9 +455,9 @@ function prePopulateData() {
                     toastrmessg("error", response.message);
                 } else {
                     if (response?.details?.additionalDetails?.infoEnable) {
-                        toastrmessg("success", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect));
+                        toastrmessg("success", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect) + '&kycTxn=' + encodeURIComponent(response?.details?.additionalDetails?.txn));
                     } else {
-                        toastrmessg("error", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect));
+                        toastrmessg("error", response.message, response?.details?.redirectionDetails?.nextPage + '?txn=' + encodeURIComponent(response?.details?.additionalDetails?.txnToSendRedirect) + '&kycTxn=' + encodeURIComponent(response?.details?.additionalDetails?.txn));
                     }
                 }
             }

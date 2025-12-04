@@ -377,44 +377,6 @@ $("body").on('click', '#playButton_5', function () {
     recodredVideo.play();
 });
 
-// async function startRecording() {
-//     timermainBoxElement.style.display = 'block';
-//     timerBoxElement.style.display = 'block';
-//     $("#playButton_5, #startButton_5").hide();
-//     $("#Block_5VideoRecording .screen-overlay").fadeOut();
-//     const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
-//     video.srcObject = stream;
-//     mediaRecorder = new MediaRecorder(stream);
-//     mediaRecorder.ondataavailable = (event) => {
-//         if (event.data.size > 0) {
-//             recordedChunks.push(event.data);
-//         }
-//     };
-//
-//     mediaRecorder.onstop = () => {
-//         const blob = new Blob(recordedChunks, {type: 'video/mp4'});
-//         videoblob = blob;
-//         var reader = new FileReader();
-//         reader.readAsDataURL(videoblob);
-//         reader.onloadend = function () {
-//             videoData = reader.result;
-//             base64data = videoData.split(',');
-//         };
-//         const url = URL.createObjectURL(blob);
-//         recodredVideo.src = url;
-//         recordedChunks = [];
-//         $("#playButton_5, #startButton_5").show();
-//         $("#elp-videoInstructionHeading, #elp-videoInstructionCard").slideDown();
-//         $("#elp-videoInstructionCard").removeClass("top-5").addClass("translate-middle-y top-50");
-//         $("#Block_5VideoRecording .screen-overlay").fadeIn();
-//         $("#CaptureVideo_5").hide();
-//         $("#btnUploadVideo").show();
-//         $("#RecordedVideo_5").show();
-//     };
-//     mediaRecorder.start();
-//     updateTimer(countdownTime);
-// }
-
 async function startRecording() {
     try {
         // Disable Next button during recording

@@ -524,4 +524,31 @@ public class CommonSql {
         }
     }
 
+    /**
+     * Get KYC status name from kyc_id
+     */
+    public static String getKycStatus(int kycId) {
+        try {
+            String query = "SELECT mk.statusname FROM subscriber_kyc sk " +
+                    "LEFT JOIN mas_kyc_status mk ON sk.kyc_status = mk.ID " +
+                    "WHERE sk.kyc_id = ?";
+            Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+            PreparedStatement ps = conn.prepareStatement(query);
+            ps.setInt(1, kycId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                String status = rs.getString("statusname");
+                rs.close();
+                ps.close();
+                conn.close();
+                return status != null ? status : "";
+            }
+            rs.close();
+            ps.close();
+            conn.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return "";
+    }
 }

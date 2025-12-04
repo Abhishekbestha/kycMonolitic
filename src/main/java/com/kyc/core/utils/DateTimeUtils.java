@@ -81,4 +81,22 @@ public class DateTimeUtils {
         return date;
     }
 
+    public static String addMinutesToCurrentTime(int minutes) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.MINUTE, minutes);
+        SimpleDateFormat sdf = new SimpleDateFormat("dd-MMM-yyyy hh:mm:ss a");
+        return sdf.format(calendar.getTime());
+    }
+
+    public static boolean isPastTime(String dateTimeStr) {
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("dd-MMM-yyyy hh:mm:ss a");
+            Date dateTime = sdf.parse(dateTimeStr);
+            Date now = new Date();
+            return dateTime.before(now);
+        } catch (Exception e) {
+            return true; // If parsing fails, consider it expired for safety
+        }
+    }
+
 }
