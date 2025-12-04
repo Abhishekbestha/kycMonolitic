@@ -9,6 +9,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -16,6 +17,17 @@ public class SimpleCorsFilter implements Filter {
 
     @Value("${cors.allowed.origins}")
     private String allowedOrigins;
+
+    // Whitelist of allowed origins - Update this list based on your deployment
+    private static final Set<String> ALLOWED_ORIGINS = Set.of(
+            "https://lankapay.net",
+            "https://www.lankapay.net",
+            "https://bo.lankapay.net",
+            "https://appra.emudhra.com",  // eMudhra LankaPay Digital
+            "https://lankatrustauthuat.lankapay.net",  // eMudhra LankaPay Digital
+            "http://localhost:3000",  // For local development
+            "http://localhost:8080"   // For local development
+    );
 
     @Value("${cors.allowed.methods}")
     private String allowedMethods;
@@ -34,8 +46,14 @@ public class SimpleCorsFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) res;
         HttpServletRequest request = (HttpServletRequest) req;
 
-        // Use configured allowed origins instead of wildcard (*)
-        response.setHeader("Access-Control-Allow-Origin", allowedOrigins);
+        String origin = request.getHeader("Origin");
+
+        // Only set CORS headers if origin is whitelisted
+        if (origin != null && ALLOWED_ORIGINS.contains(origin)) {
+            response.setHeader("Access-Control-Allow-Origin", origin);
+            response.setHeader("Access-Control-Allow-Credentials", "true");
+        }
+
         response.setHeader("Access-Control-Allow-Methods", allowedMethods);
         response.setHeader("Access-Control-Max-Age", maxAge);
         response.setHeader("Access-Control-Allow-Headers", allowedHeaders);
