@@ -22,6 +22,8 @@ import java.util.HashMap;
 public class MasProperties {
 
     static final String currentClassName = "MasProperties";
+    private static MasProperties inst;
+
     private String COMMSERVER_SENDSMS_URL;
     private String COMMSERVER_SMS_ACCOUNT_ID;
     private String COMMSERVER_SMS_ACCOUNT_ID_FOREIGN;
@@ -80,8 +82,10 @@ public class MasProperties {
      * Reload configuration from database
      * This method reloads all properties from the mas_properties table
      */
-    public void reloadConfig() {
-        loadProperties();
+    public static MasProperties reloadConfig() {
+        inst = new MasProperties();
+        inst.loadProperties();
+        return inst;
     }
 
     @PostConstruct
@@ -156,7 +160,6 @@ public class MasProperties {
         } finally {
             map.clear();
         }
-
     }
 
     /**

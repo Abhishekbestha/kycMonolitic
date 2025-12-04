@@ -15,9 +15,6 @@ import java.util.Set;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class SimpleCorsFilter implements Filter {
 
-    @Value("${cors.allowed.origins}")
-    private String allowedOrigins;
-
     // Whitelist of allowed origins - Update this list based on your deployment
     private static final Set<String> ALLOWED_ORIGINS = Set.of(
             "https://lankapay.net",

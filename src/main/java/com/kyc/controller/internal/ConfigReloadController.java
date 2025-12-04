@@ -14,9 +14,6 @@ import java.util.Base64;
 @RestController
 public class ConfigReloadController {
 
-    @Autowired
-    private MasProperties masProperties;
-
     @RequestMapping("/ConfigReload")
     public ResponseEntity<?> ConfigReload(@RequestParam("key") String key) {
         String token = "";
@@ -24,7 +21,7 @@ public class ConfigReloadController {
             String confToken = new String(Base64.getDecoder().decode(AppProperties.masProps().getConfigToken().getBytes()));
             token = new String(Base64.getDecoder().decode(key.getBytes()));
             if (confToken.equalsIgnoreCase(token)) {
-                masProperties.reloadConfig();
+                MasProperties.reloadConfig();
                 return new ResponseEntity<>("Configuration Loaded Successfully", HttpStatus.OK);
             }
         } catch (Exception e) {
