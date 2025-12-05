@@ -310,6 +310,7 @@ public class ApiSql {
                             result.put("kyc_role", rs2.getString("kyc_role"));
                             result.put("organization_name", rs2.getString("organization_name"));
                             result.put("org_type", rs2.getString("org_type"));
+                            result.put("org_id", rs2.getInt("org_id"));
                         } else {
                             result.put("errMsg", statusName != null ? statusName : "KYC not approved");
                         }
