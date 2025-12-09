@@ -9,22 +9,16 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class SimpleCorsFilter implements Filter {
 
-    // Whitelist of allowed origins - Update this list based on your deployment
-    private static final Set<String> ALLOWED_ORIGINS = Set.of(
-            "https://lankapay.net",
-            "https://www.lankapay.net",
-            "https://bo.lankapay.net",
-            "https://appra.emudhra.com",  // eMudhra LankaPay Digital
-            "https://lankatrustauthuat.lankapay.net",  // eMudhra LankaPay Digital
-            "http://localhost:3000",  // For local development
-            "http://localhost:8080"   // For local development
-    );
+    @Value("${cors.allowed.origins}")
+    private String allowedOrigins;
 
     @Value("${cors.allowed.methods}")
     private String allowedMethods;
@@ -35,31 +29,61 @@ public class SimpleCorsFilter implements Filter {
     @Value("${cors.max.age}")
     private String maxAge;
 
+    @Value("${cors.allow.credentials}")
+    private boolean allowCredentials;
+
+    private Set<String> allowedOriginsSet;
+
     public SimpleCorsFilter() {
     }
 
     @Override
-    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) throws IOException, ServletException, ServletException {
+    public void init(FilterConfig filterConfig) throws ServletException {
+        // Parse allowed origins into a Set for efficient lookup
+        if (allowedOrigins != null && !allowedOrigins.isEmpty()) {
+            allowedOriginsSet = new HashSet<>(Arrays.asList(allowedOrigins.split(",")));
+        } else {
+            allowedOriginsSet = new HashSet<>();
+        }
+    }
+
+    @Override
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) throws IOException, ServletException {
         HttpServletResponse response = (HttpServletResponse) res;
         HttpServletRequest request = (HttpServletRequest) req;
 
-        String origin = request.getHeader("Origin");
+        String requestOrigin = request.getHeader("Origin");
 
-        // Only set CORS headers if origin is whitelisted
-        if (origin != null && ALLOWED_ORIGINS.contains(origin)) {
-            response.setHeader("Access-Control-Allow-Origin", origin);
-            response.setHeader("Access-Control-Allow-Credentials", "true");
+        // Validate origin against allowed list
+        if (requestOrigin != null && allowedOriginsSet.contains(requestOrigin)) {
+            // Set specific origin instead of wildcard (required for credentials)
+            response.setHeader("Access-Control-Allow-Origin", requestOrigin);
+
+            // Allow credentials only with specific origins
+            if (allowCredentials) {
+                response.setHeader("Access-Control-Allow-Credentials", "true");
+            }
+
+            // Removed DELETE per Issue 2 - Insecure HTTP Methods
+            response.setHeader("Access-Control-Allow-Methods", allowedMethods);
+            response.setHeader("Access-Control-Max-Age", maxAge);
+            response.setHeader("Access-Control-Allow-Headers", allowedHeaders);
+
+            // Expose only necessary headers
+            response.setHeader("Access-Control-Expose-Headers", "Content-Type, Authorization");
+        } else if (requestOrigin != null) {
+            // Origin not in allowed list - log but don't set CORS headers
+            // This will cause CORS errors in the browser for unauthorized origins
+            System.out.println("CORS: Rejected origin: " + requestOrigin);
         }
 
-        response.setHeader("Access-Control-Allow-Methods", allowedMethods);
-        response.setHeader("Access-Control-Max-Age", maxAge);
-        response.setHeader("Access-Control-Allow-Headers", allowedHeaders);
-
-        // Removed conflicting Cache-Control header (handled by NoCacheFilter)
-        // Removed wildcard Access-Control-Expose-Headers for security
-
+        // Handle preflight requests - only allow if origin is valid
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-            response.setStatus(HttpServletResponse.SC_OK);
+            if (requestOrigin != null && allowedOriginsSet.contains(requestOrigin)) {
+                response.setStatus(HttpServletResponse.SC_OK);
+            } else {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            }
         } else {
             chain.doFilter(req, res);
         }

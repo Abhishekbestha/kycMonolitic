@@ -93,6 +93,12 @@ public class TransactionInit {
                 }
             }
 
+            // Set default LankaPay ISD code (+94) if not provided
+            String isdCode = requestData.getRequest().getPersonalDetails().getMobileNumber().getIsdCode();
+            if (isdCode == null || isdCode.isBlank()) {
+                requestData.getRequest().getPersonalDetails().getMobileNumber().setIsdCode("+94");
+            }
+
             String workflowCode = requestData.getRequest().getWorkflowDetails().getWorkflowid();
             Map<String, Object> fetchOrgDetails = OrganizationSql.fetchOrgDetailsWithName(orgName);
             int orgStatus = (int) fetchOrgDetails.getOrDefault("organizationStatus", 0);

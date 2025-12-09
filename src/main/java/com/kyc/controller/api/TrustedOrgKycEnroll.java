@@ -250,7 +250,12 @@ public class TrustedOrgKycEnroll {
             } else {
                 int totalCountForMobile = TrustedOrgKycSql.usernameCountByMobile(requestData.getKycInfo().getMobile()) + 1;
                 String generatedUsername = requestData.getKycInfo().getMobile() + "USER" + totalCountForMobile;
-                long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), requestData.getKycInfo().getName(), requestData.getKycInfo().getEmail(), requestData.getKycInfo().getMobile(), "", requestData.getKycInfo().getNic(), 2, 2, orgId);
+                // Use provided ISD code or default to LankaPay ISD code (+94)
+                String isdCode = requestData.getKycInfo().getIsdCode();
+                if (isdCode == null || isdCode.isBlank()) {
+                    isdCode = "+94";
+                }
+                long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), requestData.getKycInfo().getName(), requestData.getKycInfo().getEmail(), requestData.getKycInfo().getMobile(), isdCode, "", requestData.getKycInfo().getNic(), 2, 2, orgId);
                 if (saveAndGetKycId == 0) {
                     ApiErrorProperties error = new ApiErrorProperties("API-024");
                     response.setTxn(txn);

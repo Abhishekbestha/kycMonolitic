@@ -138,7 +138,7 @@ public class SubscriberSql {
         return result;
     }
 
-    public static long saveSubscriber(int txnId, int kycStatus, String kycInfo, String name, String email, String mobile, String tin, String nic, int userType, int role, int orgId) throws SQLException {
+    public static long saveSubscriber(int txnId, int kycStatus, String kycInfo, String name, String email, String mobile, String isdCode, String tin, String nic, int userType, int role, int orgId) throws SQLException {
         long kycId = 0;
         String sql = "SELECT COALESCE(MAX(application_no), 999) + 1 AS next_app_no FROM subscriber_master";
 
@@ -153,7 +153,7 @@ public class SubscriberSql {
                         applicationNo = rs.getLong("next_app_no");
                     }
                 }
-                long subscriberId = insertSubscriberMaster(conn, txnId, applicationNo, name, email, mobile, tin, nic, 0, userType, role, orgId);
+                long subscriberId = insertSubscriberMaster(conn, txnId, applicationNo, name, email, mobile, isdCode, tin, nic, 0, userType, role, orgId);
                 kycId = insertSubscriberKyc(subscriberId, kycStatus, 0);
                 insertSubscriberKycDetails(conn, kycId, kycInfo);
                 insertSubscriberKycStatus(conn, kycId, subscriberId, "Process Initiated");
@@ -167,11 +167,11 @@ public class SubscriberSql {
     }
 
     public static long insertSubscriberMaster(Connection conn, long txnId, long applicationNo,
-                                              String name, String email, String mobile,
+                                              String name, String email, String mobile, String isdCode,
                                               String tin, String nic, int createdBy, int userType, int role, int orgId) throws SQLException {
         String sql = """
-                INSERT INTO subscriber_master (txn_id, application_no, name, email, mobile, tin, nic, user_type, role, org_id, created_by, created_date)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW())
+                INSERT INTO subscriber_master (txn_id, application_no, name, email, mobile, isd_code, tin, nic, user_type, role, org_id, created_by, created_date)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NOW())
                 """;
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, txnId);
@@ -179,12 +179,13 @@ public class SubscriberSql {
             ps.setString(3, name);
             ps.setString(4, email);
             ps.setString(5, mobile);
-            ps.setString(6, tin);
+            ps.setString(6, isdCode);
             ps.setString(7, tin);
-            ps.setInt(8, userType);
-            ps.setInt(9, role);
-            ps.setInt(10, orgId);
-            ps.setInt(11, createdBy);
+            ps.setString(8, tin);
+            ps.setInt(9, userType);
+            ps.setInt(10, role);
+            ps.setInt(11, orgId);
+            ps.setInt(12, createdBy);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {

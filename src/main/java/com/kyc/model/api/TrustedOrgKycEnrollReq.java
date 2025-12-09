@@ -72,6 +72,9 @@ public class TrustedOrgKycEnrollReq {
         @XmlAttribute(name = "mobile")
         private String mobile;
 
+        @XmlAttribute(name = "isdCode")
+        private String isdCode;
+
         @XmlAttribute(name = "username")
         private String username;
 

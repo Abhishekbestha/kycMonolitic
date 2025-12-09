@@ -117,7 +117,8 @@ public class OtpTriggerServiceImpl {
             } else {
                 log.debug("Error while sending SMS: " + sendSMS, "");
                 response.setStatus(false);
-                response.setMessage(sendSMS);
+                response.setErrorCode("ERR-053");
+                response.setMessage("Contact Admin Support");
             }
 
         } catch (Exception e) {

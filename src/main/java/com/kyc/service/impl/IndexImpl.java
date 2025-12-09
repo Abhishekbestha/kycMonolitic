@@ -59,6 +59,7 @@ public class IndexImpl {
             String orgName = (String) fetchTxnConfig.getOrDefault("org_name", "");
             String redirectionUrl = fetchTxnConfig.get("redirect_url") == null ? "" : (String) fetchTxnConfig.get("redirect_url");
             String username = fetchTxnConfig.get("user_name") == null ? "" : (String) fetchTxnConfig.get("user_name");
+            String isdCode = (String) fetchTxnConfig.getOrDefault("isd_number", "+94");
             boolean mobileValidationRequired = (boolean) fetchTxnConfig.getOrDefault("mobile_validation_required", "");
             boolean emailValidationRequired = (boolean) fetchTxnConfig.getOrDefault("email_validation_required", "");
 
@@ -168,7 +169,7 @@ public class IndexImpl {
             switch (workflowCode.toLowerCase()) {
 
                 case "h38ah1o1" -> {  // Individual Flow
-                    Map<String, String> result = handleIndividualFlow(txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                    Map<String, String> result = handleIndividualFlow(txn, txnId, emailId, mobileNumber, isdCode, ipAddress, gson, httpServletRequest,
                             response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
@@ -179,7 +180,7 @@ public class IndexImpl {
                 }
 
                 case "d90re4s1" -> { // Organization AuthSig Flow
-                    Map<String, String> result = handleOrgAuthSigFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                    Map<String, String> result = handleOrgAuthSigFlow(orgName, txn, txnId, emailId, mobileNumber, isdCode, ipAddress, gson, httpServletRequest,
                             response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
@@ -190,7 +191,7 @@ public class IndexImpl {
                 }
 
                 case "688fcb77" -> { // Existing Org AuthSig Flow
-                    Map<String, String> result = handleExistingOrgAuthSigFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                    Map<String, String> result = handleExistingOrgAuthSigFlow(orgName, txn, txnId, emailId, mobileNumber, isdCode, ipAddress, gson, httpServletRequest,
                             response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
@@ -201,7 +202,7 @@ public class IndexImpl {
                 }
 
                 case "2fdfga1c" -> { // Existing Org Applicant Flow
-                    Map<String, String> result = handleExistingOrgApplicantFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                    Map<String, String> result = handleExistingOrgApplicantFlow(orgName, txn, txnId, emailId, mobileNumber, isdCode, ipAddress, gson, httpServletRequest,
                             response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
@@ -212,7 +213,7 @@ public class IndexImpl {
                 }
 
                 case "d5c158f4" -> { // Individual Renewal Flow
-                    Map<String, String> result = handleIndividualRenewalFlow(txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                    Map<String, String> result = handleIndividualRenewalFlow(txn, txnId, emailId, mobileNumber, isdCode, ipAddress, gson, httpServletRequest,
                             response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
@@ -223,7 +224,7 @@ public class IndexImpl {
                 }
 
                 case "0e58b2fb" -> { // Org Auth Renewal Flow
-                    Map<String, String> result = handleOrgAuthRenewalFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                    Map<String, String> result = handleOrgAuthRenewalFlow(orgName, txn, txnId, emailId, mobileNumber, isdCode, ipAddress, gson, httpServletRequest,
                             response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
@@ -234,7 +235,7 @@ public class IndexImpl {
                 }
 
                 case "a3f23415" -> { // Org Applicant Renewal Flow
-                    Map<String, String> result = handleOrgApplicantRenewalFlow(orgName, txn, txnId, emailId, mobileNumber, ipAddress, gson, httpServletRequest,
+                    Map<String, String> result = handleOrgApplicantRenewalFlow(orgName, txn, txnId, emailId, mobileNumber, isdCode, ipAddress, gson, httpServletRequest,
                             response, additionalResp, internalJson, jsonForHeader, redirectionUrl);
                     kycId = result.get("kycId");
                     subscriberId = result.get("subscriberId");
@@ -316,7 +317,7 @@ public class IndexImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    private static Map<String, String> handleIndividualFlow(String txn, int txnId, String emailId, String mobileNumber, String ipAddress,
+    private static Map<String, String> handleIndividualFlow(String txn, int txnId, String emailId, String mobileNumber, String isdCode, String ipAddress,
                                                             Gson gson, HttpServletRequest httpServletRequest,
                                                             WebResponse response, Map<String, Object> additionalResp,
                                                             InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
@@ -374,7 +375,7 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage(redirectionUrl);
             result.put("earlyReturn", gson.toJson(response));
         } else {
-            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, "", "", 1, 0, 0);
+            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, isdCode, "", "", 1, 0, 0);
             if (saveAndGetKycId == 0) {
                 response.setStatus(false);
                 response.setMessage("Unable to save subscriber.");
@@ -401,7 +402,7 @@ public class IndexImpl {
         return result;
     }
 
-    private static Map<String, String> handleOrgAuthSigFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
+    private static Map<String, String> handleOrgAuthSigFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber, String isdCode,
                                                             String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                             WebResponse response, Map<String, Object> additionalResp,
                                                             InternalJson internalJson, Map<String, Object> map,
@@ -474,7 +475,7 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage(redirectionUrl);
             result.put("earlyReturn", gson.toJson(response));
         } else {
-            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, "", "", 2, 0, 0);
+            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, isdCode, "", "", 2, 0, 0);
             if (saveAndGetKycId == 0) {
                 response.setStatus(false);
                 response.setMessage("Unable to save subscriber.");
@@ -501,7 +502,7 @@ public class IndexImpl {
         return result;
     }
 
-    private static Map<String, String> handleExistingOrgAuthSigFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
+    private static Map<String, String> handleExistingOrgAuthSigFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber, String isdCode,
                                                                     String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                                     WebResponse response, Map<String, Object> additionalResp,
                                                                     InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
@@ -582,7 +583,7 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage(redirectionUrl);
             result.put("earlyReturn", gson.toJson(response));
         } else {
-            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, "", "", 2, 3, orgId);
+            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, isdCode, "", "", 2, 3, orgId);
             if (saveAndGetKycId == 0) {
                 response.setStatus(false);
                 response.setMessage("Unable to save subscriber.");
@@ -612,7 +613,7 @@ public class IndexImpl {
         return result;
     }
 
-    private static Map<String, String> handleExistingOrgApplicantFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
+    private static Map<String, String> handleExistingOrgApplicantFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber, String isdCode,
                                                                       String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                                       WebResponse response, Map<String, Object> additionalResp,
                                                                       InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
@@ -693,7 +694,7 @@ public class IndexImpl {
             response.getDetails().getRedirectionDetails().setNextPage(redirectionUrl);
             result.put("earlyReturn", gson.toJson(response));
         } else {
-            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, "", "", 2, 2, orgId);
+            long saveAndGetKycId = SubscriberSql.saveSubscriber(txnId, 2, gson.toJson(internalJson), "", emailId, mobileNumber, isdCode, "", "", 2, 2, orgId);
             if (saveAndGetKycId == 0) {
                 response.setStatus(false);
                 response.setMessage("Unable to save subscriber.");
@@ -831,6 +832,7 @@ public class IndexImpl {
                     int workflowId = (int) fetchTxnConfig.getOrDefault("workflow_id", 0);
                     String mobileNumber = (String) fetchTxnConfig.getOrDefault("mobile_number", "");
                     String emailId = (String) fetchTxnConfig.getOrDefault("email_id", "");
+                    String isdNumber = (String) fetchTxnConfig.getOrDefault("isd_number", "+94");
                     String orgName = (String) fetchTxnConfig.getOrDefault("org_name", "");
                     String userName = (String) fetchTxnConfig.getOrDefault("user_name", "");
                     boolean mobileValidationRequired = (boolean) fetchTxnConfig.getOrDefault("mobile_validation_required", "");
@@ -843,6 +845,7 @@ public class IndexImpl {
                     additionalDetails.put("txn", CodecUtils.AesEncrypt(transactionNumber, AppProperties.masProps().getAES_KEY()));
                     additionalDetails.put("mobileNumber", mobileNumber);
                     additionalDetails.put("emailId", emailId);
+                    additionalDetails.put("isdCode", isdNumber);
 
                     Map<String, Object> fetchWorkflowDetails = CommonSql.getWorkflowDetailsById(workflowId);
                     String workflowCode = (String) fetchWorkflowDetails.getOrDefault("code", "");
@@ -891,7 +894,7 @@ public class IndexImpl {
         return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
     }
 
-    private static Map<String, String> handleIndividualRenewalFlow(String txn, int txnId, String emailId, String mobileNumber, String ipAddress,
+    private static Map<String, String> handleIndividualRenewalFlow(String txn, int txnId, String emailId, String mobileNumber, String isdCode, String ipAddress,
                                                                    Gson gson, HttpServletRequest httpServletRequest,
                                                                    WebResponse response, Map<String, Object> additionalResp,
                                                                    InternalJson internalJson, Map<String, Object> map, String redirectionUrl) throws Exception {
@@ -1009,7 +1012,7 @@ public class IndexImpl {
         return result;
     }
 
-    private static Map<String, String> handleOrgAuthRenewalFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
+    private static Map<String, String> handleOrgAuthRenewalFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber, String isdCode,
                                                                 String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                                 WebResponse response, Map<String, Object> additionalResp,
                                                                 InternalJson internalJson, Map<String, Object> map,
@@ -1139,7 +1142,7 @@ public class IndexImpl {
         return result;
     }
 
-    private static Map<String, String> handleOrgApplicantRenewalFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber,
+    private static Map<String, String> handleOrgApplicantRenewalFlow(String orgName, String txn, int txnId, String emailId, String mobileNumber, String isdCode,
                                                                      String ipAddress, Gson gson, HttpServletRequest httpServletRequest,
                                                                      WebResponse response, Map<String, Object> additionalResp,
                                                                      InternalJson internalJson, Map<String, Object> map,
