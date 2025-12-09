@@ -44,7 +44,7 @@ function pageLoader() {
 function initializeIntlTelInput() {
     const input = document.querySelector("#txtPhoneNumber");
     if (input) {
-        window.intlTelInput(input, {
+        window.itiInstance = window.intlTelInput(input, {
             // initialCountry: "in",
             initialCountry: "lk",
             strictMode: true,
@@ -428,15 +428,18 @@ function prePopulateData() {
                 if (response?.details?.additionalDetails?.isdCode) {
                     // Set the ISD code in the intl-tel-input dropdown
                     const isdCode = response.details.additionalDetails.isdCode;
-                    const phoneInput = document.querySelector("#txtPhoneNumber");
-                    if (phoneInput && window.intlTelInputGlobals) {
-                        const iti = window.intlTelInputGlobals.getInstance(phoneInput);
-                        if (iti) {
+                    // Wait a bit for intlTelInput to be fully initialized
+                    setTimeout(() => {
+                        if (window.itiInstance) {
                             // Remove '+' if present and set the country by dial code
                             const dialCode = isdCode.replace('+', '');
-                            iti.setCountry(getCountryCodeByDialCode(dialCode));
+                            const countryCode = getCountryCodeByDialCode(dialCode);
+                            console.log("Setting country with dial code:", dialCode, "to country:", countryCode);
+                            window.itiInstance.setCountry(countryCode);
+                        } else {
+                            console.error("intlTelInput instance not found");
                         }
-                    }
+                    }, 100);
                 }
                 $("#txn").val(response?.details?.additionalDetails?.txn);
                 if (response?.details?.additionalDetails?.orgNameEnable) {
