@@ -51,6 +51,7 @@ function initializeIntlTelInput() {
             separateDialCode: true,
         });
         console.log("intlTelInput initialized successfully!");
+        disableIsdCountryDropdown();
     } else {
         console.error("Error: #txtPhoneNumber input field not found!");
     }

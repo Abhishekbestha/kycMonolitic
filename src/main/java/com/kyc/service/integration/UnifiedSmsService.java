@@ -46,7 +46,7 @@ public class UnifiedSmsService {
         commSmsDetails.setForeignNumber(isForeign);
 
         if (isForeign) {
-            commSmsDetails.setCommServerSmsAccountID(AppProperties.masProps().getCOMMSERVER_SMS_ACCOUNT_ID_FOREIGN());
+            commSmsDetails.setCommServerSmsAccountIDForeign(AppProperties.masProps().getCOMMSERVER_SMS_ACCOUNT_ID_FOREIGN());
         } else {
             commSmsDetails.setCommServerSmsAccountID(AppProperties.masProps().getCOMMSERVER_SMS_ACCOUNT_ID());
         }

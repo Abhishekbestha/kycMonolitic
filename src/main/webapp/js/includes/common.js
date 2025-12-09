@@ -3,6 +3,9 @@ $(document).ready(function () {
     $(window).resize(function () {
         dynamicSigningSectionHt();
     });
+
+    // Temporarily disable country_slt field
+    $('#country_slt').prop('disabled', true);
 });
 
 function dynamicSigningSectionHt() {
@@ -593,4 +596,41 @@ function getDoc(imagePath, id) {
             }
         }
     });
+}
+
+/**
+ * Disable ISD country code dropdown (intl-tel-input plugin)
+ * Temporary utility function to prevent country selection
+ */
+function disableIsdCountryDropdown() {
+    // Disable the country dropdown
+    $('.iti__flag-container').css({
+        'pointer-events': 'none',
+        'opacity': '0.6',
+        'cursor': 'not-allowed'
+    });
+
+    // Prevent dropdown from opening
+    $('.iti__selected-flag').prop('disabled', true).attr('aria-disabled', 'true');
+    $('.iti__country-list').hide();
+
+    console.log('ISD country dropdown disabled');
+}
+
+/**
+ * Enable ISD country code dropdown (intl-tel-input plugin)
+ * Re-enables the country selection dropdown
+ */
+function enableIsdCountryDropdown() {
+    // Re-enable the country dropdown
+    $('.iti__flag-container').css({
+        'pointer-events': 'auto',
+        'opacity': '1',
+        'cursor': 'pointer'
+    });
+
+    // Re-enable dropdown functionality
+    $('.iti__selected-flag').prop('disabled', false).attr('aria-disabled', 'false');
+
+    console.log('ISD country dropdown enabled');
 }
