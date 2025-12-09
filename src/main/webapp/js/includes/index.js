@@ -431,11 +431,18 @@ function prePopulateData() {
                     // Wait a bit for intlTelInput to be fully initialized
                     setTimeout(() => {
                         if (window.itiInstance) {
-                            // Remove '+' if present and set the country by dial code
+                            // Remove '+' if present
                             const dialCode = isdCode.replace('+', '');
-                            const countryCode = getCountryCodeByDialCode(dialCode);
-                            console.log("Setting country with dial code:", dialCode, "to country:", countryCode);
-                            window.itiInstance.setCountry(countryCode);
+                            // Get all country data from the library
+                            const countryData = window.itiInstance.getCountryData();
+                            // Find the country by dial code
+                            const country = countryData.find(c => c.dialCode === dialCode);
+                            if (country) {
+                                console.log("Setting country with dial code:", dialCode, "to country:", country.iso2);
+                                window.itiInstance.setCountry(country.iso2);
+                            } else {
+                                console.warn("Country not found for dial code:", dialCode);
+                            }
                         } else {
                             console.error("intlTelInput instance not found");
                         }
@@ -503,51 +510,4 @@ function showMsg(errorCTRL, focusCTRL, message) {
 
 $.loadSpinner = function () {
     return '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
-}
-
-function getCountryCodeByDialCode(dialCode) {
-    // Map common dial codes to country ISO codes
-    const dialCodeMap = {
-        '94': 'lk',   // Sri Lanka
-        '91': 'in',   // India
-        '62': 'id',   // Indonesia
-        '254': 'ke',  // Kenya
-        '1': 'us',    // USA/Canada
-        '44': 'gb',   // UK
-        '61': 'au',   // Australia
-        '86': 'cn',   // China
-        '81': 'jp',   // Japan
-        '82': 'kr',   // South Korea
-        '65': 'sg',   // Singapore
-        '60': 'my',   // Malaysia
-        '66': 'th',   // Thailand
-        '84': 'vn',   // Vietnam
-        '63': 'ph',   // Philippines
-        '92': 'pk',   // Pakistan
-        '880': 'bd',  // Bangladesh
-        '977': 'np',  // Nepal
-        '960': 'mv',  // Maldives
-        '95': 'mm',   // Myanmar
-        '27': 'za',   // South Africa
-        '234': 'ng',  // Nigeria
-        '20': 'eg',   // Egypt
-        '971': 'ae',  // UAE
-        '966': 'sa',  // Saudi Arabia
-        '974': 'qa',  // Qatar
-        '965': 'kw',  // Kuwait
-        '968': 'om',  // Oman
-        '973': 'bh',  // Bahrain
-        '964': 'iq',  // Iraq
-        '962': 'jo',  // Jordan
-        '961': 'lb',  // Lebanon
-        '33': 'fr',   // France
-        '49': 'de',   // Germany
-        '39': 'it',   // Italy
-        '34': 'es',   // Spain
-        '7': 'ru',    // Russia
-        '55': 'br',   // Brazil
-        '52': 'mx',   // Mexico
-        '54': 'ar'    // Argentina
-    };
-    return dialCodeMap[dialCode] || 'lk'; // Default to Sri Lanka if not found
 }
