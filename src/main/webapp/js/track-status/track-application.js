@@ -403,6 +403,11 @@ function updateProgressBar(progressPercentage) {
 }
 
 $(document).ready(function () {
+    // Load logos for track application page
+    if (typeof getlogos === 'function' && $('#txn').length && $('#txn').val()) {
+        getlogos();
+    }
+
     // Load application counts on page load
     loadApplicationCounts();
 

@@ -3,7 +3,6 @@ var mobileRegex = /^\+?([0-9]{1,3})?[-. ]?(\([0-9]{1,3}\)|[0-9]{1,3})[-. ]?([0-9
 var emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
 
 $(document).ready(function () {
-    getlogos();
     initializeIntlTelInput();
     const toggleIcon = document.querySelector('#togglePassword');
     const passwordInput = document.getElementById('txtPhoneNumberOtp');

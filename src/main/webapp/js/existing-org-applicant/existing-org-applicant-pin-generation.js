@@ -1,6 +1,5 @@
 $(document).ready(function () {
    initProgressBar(5, 4);
-   getlogos();
    prePopulateData();
    setupPasswordToggle('pin', 'toggleSetupPin');
    setupPasswordToggle('confirm_pin', 'toggleSetupConfirmPin');

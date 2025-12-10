@@ -14,7 +14,6 @@ allowNumericInput('#txtDateOfBirth_1');
 
 $(document).ready(function () {
     initProgressBar(10, 1);
-    getlogos();
     prePopulateData();
     loadCountries();
     loadProvinces();

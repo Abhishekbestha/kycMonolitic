@@ -3,7 +3,6 @@ var mobileRegex = /^[0-9]{10}$/;
 var emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 $(document).ready(function () {
-    getlogos();
     $('#txtMobileNo11').on('input', function () {
         this.value = this.value.replace(/[^0-9]/g, '');
     });

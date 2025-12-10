@@ -15,7 +15,7 @@ let videoblob;
 var base64data = "";
 
 $(document).ready(function () {
-    getlogos();
+    // getlogos() now called automatically by getTxnDetails()
 });
 
 document.addEventListener('DOMContentLoaded', function () {

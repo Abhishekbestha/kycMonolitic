@@ -7,7 +7,7 @@ var imageBase64 = "";
 let mediaRecorder_3;
 
 $(document).ready(function () {
-    getlogos();
+    // getlogos() now called automatically by getTxnDetails()
 });
 
 document.addEventListener('DOMContentLoaded', function () {

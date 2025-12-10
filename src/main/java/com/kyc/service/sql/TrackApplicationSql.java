@@ -180,8 +180,7 @@ public class TrackApplicationSql {
         List<Map<String, String>> resultList = new ArrayList<>();
 
         // Get KYC schema name from configuration
-        PropertyInputs props = new PropertyInputs();
-        String kycSchema = props.getMYSQL_DB_SCHEMA_KYC();
+        String kycSchema = AppProperties.props().getMYSQL_DB_SCHEMA_KYC();
 
         // Query joins Digital schema tables (orders, mas_product_plans, mas_plan_type, payments)
         // with KYC schema tables (subscriber_master, subscriber_kyc, organization_enrolment, mas_user_type)
@@ -234,8 +233,7 @@ public class TrackApplicationSql {
         List<Map<String, String>> resultList = new ArrayList<>();
 
         // Get KYC schema name from configuration
-        PropertyInputs props = new PropertyInputs();
-        String kycSchema = props.getMYSQL_DB_SCHEMA_KYC();
+        String kycSchema = AppProperties.props().getMYSQL_DB_SCHEMA_KYC();
 
         // Query joins Digital schema tables (orders, mas_product_plans, mas_plan_type, payments)
         // with KYC schema tables (subscriber_master, subscriber_kyc, organization_enrolment, mas_user_type)
@@ -345,9 +343,8 @@ public class TrackApplicationSql {
 
     public static int getActivePlansCountByMobile(String mobileNumber) throws SQLException {
         int count = 0;
-        PropertyInputs props = new PropertyInputs();
-        String kycSchema = props.getMYSQL_DB_SCHEMA_KYC();
-        String digitalSchema = props.getMYSQL_DB_SCHEMA_DIGITAL();
+        String kycSchema = AppProperties.props().getMYSQL_DB_SCHEMA_KYC();
+        String digitalSchema = AppProperties.props().getMYSQL_DB_SCHEMA_DIGITAL();
         String query = String.format("""
                         SELECT COUNT(*)
                         FROM %s.orders o
@@ -384,9 +381,8 @@ public class TrackApplicationSql {
 
     public static int getHistoricalPlansCountByMobile(String mobileNumber) throws SQLException {
         int count = 0;
-        PropertyInputs props = new PropertyInputs();
-        String kycSchema = props.getMYSQL_DB_SCHEMA_KYC();
-        String digitalSchema = props.getMYSQL_DB_SCHEMA_DIGITAL();
+        String kycSchema = AppProperties.props().getMYSQL_DB_SCHEMA_KYC();
+        String digitalSchema = AppProperties.props().getMYSQL_DB_SCHEMA_DIGITAL();
         String query = String.format("""
                         SELECT COUNT(*)
                         FROM %s.orders o

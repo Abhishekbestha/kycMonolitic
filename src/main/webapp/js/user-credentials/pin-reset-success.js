@@ -1,8 +1,8 @@
 let redirectURL;
 let txn;
 $(document).ready(function () {
-    getlogos();
     // loadSuccessInit();
+    // getlogos() now called automatically by getTxnDetails()
 });
 
 function loadSuccessInit() {

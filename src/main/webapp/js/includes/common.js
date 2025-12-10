@@ -136,22 +136,54 @@ function showMsg(errorCTRL, focusCTRL, message) {
 }
 
 function getlogos() {
+    const txnValue = $('#txn').val();
+
+    // Check if txn value exists
+    if (!txnValue || txnValue.trim() === '') {
+        console.error('Transaction token is missing. Cannot fetch logos.');
+        return;
+    }
+
+    // Check if at least rightlogo element exists
+    if ($('#rightlogo').length === 0) {
+        console.warn('No logo elements found on this page. Skipping logo load.');
+        return;
+    }
+
     $.ajax({
         url: 'web/getLogos',
         type: "Post",
-        data: {txn: $('#txn').val()},
-        headers: {"Authorization": $('#txn').val()},
+        headers: {"Authorization": txnValue},
+        dataType: "json",
         success: function (result) {
-            // result = JSON.parse(result);
             if (result.status) {
-                $('#leftlogo').attr('src', 'images/logo-templates/' + result?.details?.additionalDetails?.leftLogoTemplateID + '.svg');
-                $('#rightlogo').attr('src', 'images/logo-templates/' + result?.details?.additionalDetails?.rightLogoTemplateID + '.svg');
-            } else {
-                toastrmessg("error", result.message || "Failed to load logos");
+                const leftLogoId = result?.details?.additionalDetails?.leftLogoTemplateID;
+                const rightLogoId = result?.details?.additionalDetails?.rightLogoTemplateID;
+
+                // Update left logo only if element exists
+                if ($('#leftlogo').length > 0 && leftLogoId) {
+                    const leftImg = $('#leftlogo');
+                    leftImg.attr('src', 'images/logo-templates/' + leftLogoId + '.svg');
+                    // Ensure image is visible after src is set
+                    leftImg.on('load', function() {
+                        $(this).css({'opacity': '1', 'visibility': 'visible'});
+                    });
+                }
+
+                // Update right logo only if element exists
+                if ($('#rightlogo').length > 0 && rightLogoId) {
+                    const rightImg = $('#rightlogo');
+                    rightImg.attr('src', 'images/logo-templates/' + rightLogoId + '.svg');
+                    // Ensure image is visible after src is set
+                    rightImg.on('load', function() {
+                        $(this).css({'opacity': '1', 'visibility': 'visible'});
+                    });
+                }
             }
         },
         error: function (error) {
-            toastrmessg("error", error.message || "An error occurred while fetching logos");
+            console.error('Error fetching logos:', error);
+            // Silent fail - don't disrupt user experience
         }
     });
 }
@@ -539,7 +571,6 @@ function loadSessionTimeoutScript() {
         });
 }
 
-
 function getTxnDetails() {
     return new Promise((resolve, reject) => {
         $.ajax({
@@ -552,6 +583,12 @@ function getTxnDetails() {
                     // $('#totalPagesForProgress').val(response.details.stepDetails.numberOfStepCount);
                     // $('#currentPageForProgress').val(response.details.stepDetails.currentStepCount);
                     prePopulate(response);
+
+                    // Auto-load logos after transaction details are fetched
+                    if ($('#rightlogo').length > 0) {
+                        getlogos();
+                    }
+
                     resolve();
                 } else {
                     showMsg($("#msgCommon"), $("#msgCommon"), response.message);
@@ -566,7 +603,6 @@ function getTxnDetails() {
         });
     });
 }
-
 
 function getDoc(imagePath, id) {
     return $.ajax({

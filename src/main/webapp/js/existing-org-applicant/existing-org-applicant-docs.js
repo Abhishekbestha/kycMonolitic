@@ -14,7 +14,6 @@ $(window).on("pageshow", function(event) {
 
 $(document).ready(function () {
     initProgressBar(5, 2);
-    getlogos();
     // Removed dropdown reset to allow pre-population to work correctly
     // Real-time validation for identity number based on document type
     $('#identityNumber').on('input', function () {

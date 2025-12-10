@@ -745,6 +745,7 @@ public class IndexImpl {
         response.getDetails().setAdditionalDetails(additionalResp);
         CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
         map.put("rawTxn", decryptedTxn);
+        map.put("mobileNumber", mobileNumber); // Add mobileNumber to token for track application
         additionalResp.put("txnToSendRedirect", txn);
         String verificationValue = gson.toJson(map);
         String encValue = CodecUtils.AesEncrypt(verificationValue, AppProperties.masProps().getAES_KEY());
@@ -851,6 +852,16 @@ public class IndexImpl {
                     additionalDetails.put("mobileNumber", mobileNumber);
                     additionalDetails.put("emailId", emailId);
                     additionalDetails.put("isdCode", isdNumber);
+
+                    // Fetch logo template IDs for index page
+                    String leftLogo = java.util.Objects.equals(fetchTxnConfig.get("left_logo_template_id"), "")
+                        ? "e4a1efd2760249b79b08d014cbcb8d9c"
+                        : (String) fetchTxnConfig.get("left_logo_template_id");
+                    String rightLogo = java.util.Objects.equals(fetchTxnConfig.get("right_logo_template_id"), "")
+                        ? "e4a1efd2760249b79b08d014cbcb8d9c"
+                        : (String) fetchTxnConfig.get("right_logo_template_id");
+                    additionalDetails.put("leftLogoTemplateID", leftLogo);
+                    additionalDetails.put("rightLogoTemplateID", rightLogo);
 
                     Map<String, Object> fetchWorkflowDetails = CommonSql.getWorkflowDetailsById(workflowId);
                     String workflowCode = (String) fetchWorkflowDetails.getOrDefault("code", "");

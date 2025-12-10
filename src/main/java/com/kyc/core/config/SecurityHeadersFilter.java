@@ -48,7 +48,7 @@ public class SecurityHeadersFilter implements Filter {
         httpResponse.setHeader("X-Frame-Options", "DENY");
         httpResponse.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
         httpResponse.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-        httpResponse.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=(), usb=()");
+        httpResponse.setHeader("Permissions-Policy", "geolocation=(), camera=(self), microphone=(self), payment=(), usb=()");
 
         // Cache-Control (removed 'private' per VAPT requirements - Issue 7)
         httpResponse.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");

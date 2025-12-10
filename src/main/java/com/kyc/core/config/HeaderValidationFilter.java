@@ -38,9 +38,31 @@ public class HeaderValidationFilter extends OncePerRequestFilter {
         WebResponse response = new WebResponse();
         try {
             String transactionNumber = httpServletRequest.getHeader("Authorization");
+
+            // Check if Authorization header is present
+            if (transactionNumber == null || transactionNumber.trim().isEmpty()) {
+                response.setStatus(false);
+                response.setErrorCode("API-998");
+                response.setMessage("Authorization header is missing.");
+                httpServletResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                httpServletResponse.setContentType("application/json");
+                httpServletResponse.getWriter().write(gson.toJson(response));
+                return;
+            }
+
             String encToken = transactionNumber.replaceFirst("(?i)^Bearer\\s+", "");
             String token = CodecUtils.AesDecrypt(encToken, AppProperties.masProps().getAES_KEY());
-            assert token != null;
+
+            if (token == null || token.trim().isEmpty()) {
+                response.setStatus(false);
+                response.setErrorCode("API-999");
+                response.setMessage("Failed to decrypt authorization token.");
+                httpServletResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                httpServletResponse.setContentType("application/json");
+                httpServletResponse.getWriter().write(gson.toJson(response));
+                return;
+            }
+
             JsonObject obj = JsonParser.parseString(token).getAsJsonObject();
             String txnValue = obj.has("rawTxn") && !obj.get("rawTxn").isJsonNull()
                     ? obj.get("rawTxn").getAsString()
@@ -53,7 +75,7 @@ public class HeaderValidationFilter extends OncePerRequestFilter {
         } catch (Exception ex) {
             response.setStatus(false);
             response.setErrorCode("API-997");
-            response.setMessage("Invalid header.");
+            response.setMessage("Invalid header: " + ex.getMessage());
 
             httpServletResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             httpServletResponse.setContentType("application/json");

@@ -19,7 +19,6 @@ let videoOtp = "";
 
 $(document).ready(function () {
     initProgressBar(10, 8);
-    getlogos();
     prePopulateData();
     initialize();
     // Disable Next button initially
@@ -52,37 +51,43 @@ $("#recordAgainBtn").on('click', function() {
 document.addEventListener('DOMContentLoaded', function () {
     const toggleLinkVideo = document.getElementById('5toggleLink');
     const instructionsList = document.getElementById('instructions-list-video');
-    let isExpanded = false;
 
-    // Place the toggle link in the second <li>
-    const secondItem = instructionsList.children[2];
-    secondItem.appendChild(toggleLinkVideo);
+    // Only initialize toggle functionality if the element exists
+    if (toggleLinkVideo && instructionsList) {
+        let isExpanded = false;
 
-    toggleLinkVideo.addEventListener('click', function (e) {
-        e.preventDefault();
-
-        const hiddenItems = instructionsList.querySelectorAll('li.hidden');
-
-        if (isExpanded) {
-            // Collapse: re-add .hidden class
-            instructionsList.querySelectorAll('li').forEach((item, index) => {
-                if (index > 2) item.classList.add('hidden');
-            });
-
-            // Move link back to second item
+        // Place the toggle link in the second <li>
+        const secondItem = instructionsList.children[2];
+        if (secondItem) {
             secondItem.appendChild(toggleLinkVideo);
-            toggleLinkVideo.textContent = '...more';
-        } else {
-            // Expand: remove .hidden class
-            hiddenItems.forEach(item => item.classList.remove('hidden'));
 
-            // Move link to last <li>
-            instructionsList.lastElementChild.appendChild(toggleLinkVideo);
-            toggleLinkVideo.textContent = '...less';
+            toggleLinkVideo.addEventListener('click', function (e) {
+                e.preventDefault();
+
+                const hiddenItems = instructionsList.querySelectorAll('li.hidden');
+
+                if (isExpanded) {
+                    // Collapse: re-add .hidden class
+                    instructionsList.querySelectorAll('li').forEach((item, index) => {
+                        if (index > 2) item.classList.add('hidden');
+                    });
+
+                    // Move link back to second item
+                    secondItem.appendChild(toggleLinkVideo);
+                    toggleLinkVideo.textContent = '...more';
+                } else {
+                    // Expand: remove .hidden class
+                    hiddenItems.forEach(item => item.classList.remove('hidden'));
+
+                    // Move link to last <li>
+                    instructionsList.lastElementChild.appendChild(toggleLinkVideo);
+                    toggleLinkVideo.textContent = '...less';
+                }
+
+                isExpanded = !isExpanded;
+            });
         }
-
-        isExpanded = !isExpanded;
-    });
+    }
 });
 
 

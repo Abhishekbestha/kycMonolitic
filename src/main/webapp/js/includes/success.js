@@ -8,7 +8,6 @@ function prePopulate(response) {
 }
 
 $(document).ready(function () {
-    getlogos();
     loadSuccessInit();
 });
 

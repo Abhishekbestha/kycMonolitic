@@ -31,7 +31,7 @@
         <nav class="navbar navbar-expand-lg bg-white border-bottom">
             <div class="container-fluid">
                 <a class="navbar-brand p-0 m-0" href="#">
-                    <img src="${pageContext.request.contextPath}/images/logo-templates/e4a1efd2760249b79b08d014cbcb8d9c.svg" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
+                    <img src="" id="rightlogo" class="logoImg object-fit-contain" width="40" height="40">
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>

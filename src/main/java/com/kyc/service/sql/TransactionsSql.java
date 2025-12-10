@@ -10,16 +10,12 @@ public class TransactionsSql {
 
     public static Map<String, Object> getTransactionNoWithTxnId(int txnId) {
         Map<String, Object> result = new HashMap<>();
-
         String query = """
                     SELECT * FROM transaction_details where id = ?;
                 """;
-
         try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
              PreparedStatement ps = conn.prepareStatement(query)) {
-
             ps.setInt(1, txnId);
-
             try (ResultSet rs = ps.executeQuery()) {
                 ResultSetMetaData rsmd = rs.getMetaData();
                 int colCount = rsmd.getColumnCount();
@@ -35,7 +31,6 @@ public class TransactionsSql {
         } catch (SQLException e) {
             CommonUtils.errorStackTrace("KYC", e);
         }
-
         return result;
     }
 
@@ -57,6 +52,22 @@ public class TransactionsSql {
             CommonUtils.errorStackTrace("KYC", e);
             return false;
         }
+    }
+
+    public static Long getIdByTransactionNumber(String txnNumber) {
+        String query = "SELECT id FROM transaction_details WHERE transaction_number = ?";
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setString(1, txnNumber);
+
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getLong("id");
+            }
+        } catch (SQLException e) {
+            CommonUtils.errorStackTrace("KYC", e);
+        }
+        return 0L;
     }
 
 }

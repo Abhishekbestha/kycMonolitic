@@ -522,6 +522,25 @@ function prePopulateData() {
                     }
                 }
             }
+
+            // Load logos from response (for index page only)
+            if (response?.details?.additionalDetails?.rightLogoTemplateID) {
+                const rightImg = $('#rightlogo');
+                rightImg.attr('src', 'images/logo-templates/' +
+                    response.details.additionalDetails.rightLogoTemplateID + '.svg');
+                rightImg.on('load', function() {
+                    $(this).css({'opacity': '1', 'visibility': 'visible'});
+                });
+            }
+
+            if (response?.details?.additionalDetails?.leftLogoTemplateID) {
+                const leftImg = $('#leftlogo');
+                leftImg.attr('src', 'images/logo-templates/' +
+                    response.details.additionalDetails.leftLogoTemplateID + '.svg');
+                leftImg.on('load', function() {
+                    $(this).css({'opacity': '1', 'visibility': 'visible'});
+                });
+            }
         },
         error: function (xhr, status, error) {
             console.error("Error:", error);
