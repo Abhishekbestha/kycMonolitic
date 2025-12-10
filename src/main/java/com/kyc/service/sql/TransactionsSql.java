@@ -39,4 +39,24 @@ public class TransactionsSql {
         return result;
     }
 
+    public static boolean updateTxnStatus(int txnId, int status) {
+        String query = """
+                    UPDATE transaction_details SET txn_status = ? WHERE id = ?;
+                """;
+
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+
+            ps.setInt(1, status);
+            ps.setInt(2, txnId);
+
+            int rowsAffected = ps.executeUpdate();
+            return rowsAffected > 0;
+
+        } catch (SQLException e) {
+            CommonUtils.errorStackTrace("KYC", e);
+            return false;
+        }
+    }
+
 }

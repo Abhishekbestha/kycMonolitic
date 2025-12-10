@@ -305,6 +305,11 @@ public class IndexImpl {
                 emailDetails.setToAddress(List.of(emailFromDb));
                 SmtpServer.sendEmail(emailDetails);
             }
+
+            // Update transaction status to 1 (completed) when everything is successful
+            if (response.isStatus()) {
+                TransactionsSql.updateTxnStatus(txnId, 1);
+            }
         } catch (ParseException e) {
             log.error("Error while parsing date.", "", e);
             response.setStatus(false);
