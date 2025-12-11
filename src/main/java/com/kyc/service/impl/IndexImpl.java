@@ -310,6 +310,8 @@ public class IndexImpl {
             if (response.isStatus()) {
                 TransactionsSql.updateTxnStatus(txnId, 1);
             }
+
+            CommonSql.setKycJson(CommonUtils.safeParseInt(kycId), gson.toJson(internalJson));
         } catch (ParseException e) {
             log.error("Error while parsing date.", "", e);
             response.setStatus(false);

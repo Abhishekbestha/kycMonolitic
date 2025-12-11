@@ -1,5 +1,6 @@
 let redirectURL;
 let txnToShare;
+let kycTxnToShare;
 
 // PrePopulate function required by common.js
 function prePopulate(response) {
@@ -29,7 +30,8 @@ function startCountdown() {
             // Validate redirectURL before posting form
             if (redirectURL && redirectURL.trim() !== '') {
                 const data = {
-                    txn : txnToShare
+                    txn : txnToShare,
+                    kycTxn : kycTxnToShare
                 }
                 postForm(redirectURL, data);
             } else {
@@ -65,6 +67,7 @@ function loadSuccessInit() {
                 $("#redirectPage").val(response.message);
                 redirectURL = response.message;
                 txnToShare = response?.details?.additionalDetails?.txnToShare;
+                kycTxnToShare = response?.details?.additionalDetails?.kycTxnToShare;
 
                 // Check if redirectURL is valid
                 if (redirectURL && redirectURL.trim() !== '') {

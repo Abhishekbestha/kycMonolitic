@@ -551,4 +551,30 @@ public class CommonSql {
         }
         return "";
     }
+
+    /**
+     * Get transaction_number from kyc_id
+     */
+    public static String getTransactionNumberByKycId(int kycId) {
+        String transactionNumber = "";
+        String query = """
+                SELECT td.transaction_number
+                FROM subscriber_kyc sk
+                LEFT JOIN subscriber_master sm ON sk.subscriber_id = sm.subscriber_id
+                LEFT JOIN transaction_details td ON sm.txn_id = td.id
+                WHERE sk.kyc_id = ?
+                """;
+        try (Connection conn = MySqlAccess.dataSourcePoolForKyc.getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setInt(1, kycId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    transactionNumber = rs.getString("transaction_number");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return transactionNumber != null ? transactionNumber : "";
+    }
 }

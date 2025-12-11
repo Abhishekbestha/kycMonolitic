@@ -36,11 +36,11 @@ public class SecurityHeadersFilter implements Filter {
             "font-src 'self' data:; " +
             "connect-src 'self'; " +
             "media-src 'self' blob: data:; " +
-            "frame-src 'self'; " +
+            "frame-src 'self' data: blob:; " +
             "frame-ancestors 'none'; " +
             "object-src 'none'; " +
             "base-uri 'self'; " +
-            "form-action 'self'"
+            "form-action 'self' http: https:"
         );
 
         httpResponse.setHeader("X-XSS-Protection", "1; mode=block");

@@ -1,5 +1,6 @@
 package com.kyc.service.impl;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -105,7 +106,15 @@ public class SuccessServiceImpl {
         String redirectionUrl = fetchTxnConfig.get("redirect_url") == null ? "" : (String) fetchTxnConfig.get("redirect_url");
         response.setStatus(true);
         response.setMessage(redirectionUrl);
+
+        // Fetch KYC transaction number from database using kycId
+        String kycTransactionNumber = CommonSql.getTransactionNumberByKycId(kycId);
+        Map<String, Object> shareKycTxn = Map.of("rawTxn", kycTransactionNumber);
+        ObjectMapper mapper = new ObjectMapper();
+        String shareJson = mapper.writeValueAsString(shareKycTxn);
+
         additionalDetails.put("txnToShare", CodecUtils.AesEncrypt(txn, AppProperties.masProps().getAES_KEY()));
+        additionalDetails.put("kycTxnToShare", CodecUtils.AesEncrypt(shareJson, AppProperties.masProps().getAES_KEY()));
         response.getDetails().setAdditionalDetails(additionalDetails);
 
         Map<String, Object> fetchSubscriberDetails = CommonSql.fetchSubscriberDetails(subscriberId);

@@ -10,12 +10,10 @@ import com.kyc.core.utils.TokenGenerator;
 import com.kyc.model.api.FetchKycDetailsReq;
 import com.kyc.model.api.FetchKycDetailsResp;
 import com.kyc.model.api.UserAuthenticateResp;
+import com.kyc.model.telcomm.SmsDetailsResponse;
 import com.kyc.service.impl.ApiVerifyClient;
 import com.kyc.service.integration.UnifiedSmsService;
-import com.kyc.service.sql.ApiAuthSessionSql;
-import com.kyc.service.sql.ApiSql;
-import com.kyc.service.sql.OtpServicesSql;
-import com.kyc.service.sql.SubscriberSql;
+import com.kyc.service.sql.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -191,11 +189,16 @@ public class UserAuthenticate {
                         OtpServicesSql.insertOtpDetailsByTxnNumber(transactionNumber, mobileNo, "API_AUTH", otp, 0, otpExpiry, ipAddress);
 
                         // Send OTP via SMS
-                        String smsMessage = "Your OTP for KYC authentication is: " + otp + ". Valid for 10 minutes. Do not share this OTP with anyone.";
-                        String isdCode = ""; // Default empty, will be handled by UnifiedSmsService
-                        String templateId = ""; // Can be configured in application.properties if needed
+                        StringBuilder smsBody = new StringBuilder();
+                        SmsDetailsResponse smsDetails;
+                        int smsID = 1;
+                        smsDetails = CommonSql.fetchSMSDetails(smsID);
+                        smsBody.append(smsDetails.getSmsContent());
+                        smsBody.replace(smsBody.indexOf("##MobileOtp##"), smsBody.indexOf("##MobileOtp##") + "##MobileOtp##".length(), otp);
+                        smsBody.replace(smsBody.indexOf("##Purpose##"), smsBody.indexOf("##Purpose##") + "##Purpose##".length(), "OTP Verification");
+                        smsBody.replace(smsBody.indexOf("##CurrentTime##"), smsBody.indexOf("##CurrentTime##") + "##CurrentTime##".length(), otpExpiry);
 
-                        String smsResult = UnifiedSmsService.sendSms(mobileNo, isdCode, smsMessage, templateId);
+                        String smsResult = UnifiedSmsService.sendSms(mobileNo, "", String.valueOf(smsBody), smsDetails.getTemplateID());
 
                         // Return simplified response
                         UserAuthenticateResp otpResponse = new UserAuthenticateResp();
