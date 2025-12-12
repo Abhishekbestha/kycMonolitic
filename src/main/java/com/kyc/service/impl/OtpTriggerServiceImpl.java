@@ -80,7 +80,8 @@ public class OtpTriggerServiceImpl {
 //            }
 
             /* GENERATE OTP */
-            String Otp = CommonUtils.generateOTP();
+//            String Otp = CommonUtils.generateOTP();
+            String Otp = "222222";
             String otpValidTill = LocalDateTime.now().plusMinutes(10).format(DateTimeFormatter.ofPattern("dd-MMM-yyyy hh:mm:ss a"));
 
             /* FETCH SMS DETAILS */

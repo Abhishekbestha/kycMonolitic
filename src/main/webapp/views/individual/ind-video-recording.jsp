@@ -109,11 +109,7 @@
                                                              style="gap: 6px;">
 
                                                             <!-- Pause Icon -->
-                                                            <span id="pauseRecordedVideo_5"
-                                                                  style="cursor:pointer; font-size:18px; line-height:1;">
-            ??
-        </span>
-
+                                                            <span id="pauseRecordedVideo_5" style="cursor:pointer; font-size:18px; line-height:1;"><i class="fa fa-pause"></i></span>
                                                             <!-- Text -->
                                                             <p class="fs-8 font-medium mb-0" style="line-height:1;">
                                                                 Playing your recorded video

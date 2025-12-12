@@ -141,6 +141,8 @@ public class eSignUserInfo {
                             if (!response.isStatus()) {
                                 return checkUserPlans;
                             }
+                        } else {
+                            response.setStatus(true);
                         }
                     } else {
                         ResponseEntity<?> checkUserPlans = subscriptionBasedPlan(requestData, response, kycId);

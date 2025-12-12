@@ -965,7 +965,6 @@ public class OrgEnrollImpl {
 
             Map<String, Object> data = gson.fromJson(json, Map.class);
             String applicantName = (String) data.getOrDefault("name", "");
-            String applicantNIC = (String) data.getOrDefault("nic", "");
             String applicantEmployeeId = (String) data.getOrDefault("emp", "");
             String applicantEmployeeIdDesignation = (String) data.getOrDefault("empDesignation", "");
             String applicantDOB = (String) data.getOrDefault("dob", "");
@@ -1001,14 +1000,6 @@ public class OrgEnrollImpl {
             if (!dobValidation.isValid()) {
                 response.setStatus(false);
                 response.setMessage(dobValidation.getMessage());
-                return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
-            }
-
-            // Validate NIC
-            ValidationResult nicValidation = InputValidator.validateNIC(applicantNIC);
-            if (!nicValidation.isValid()) {
-                response.setStatus(false);
-                response.setMessage(nicValidation.getMessage());
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
 
@@ -1062,7 +1053,6 @@ public class OrgEnrollImpl {
             String countryName = countryDetails != null ? countryDetails.getCountryName() : applicantCountry;
             String countryCode = countryDetails != null ? countryDetails.getCountryCode() : "";
 
-            internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setNic(applicantNIC);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setDateOfBirth(CommonUtils.formatDOB(applicantDOB));
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setGender(applicantGender);
             internalJson.getKycDetails().getOrganizationAuthSignatoryDetails().setAddressLine1(applicantAddressLine1);

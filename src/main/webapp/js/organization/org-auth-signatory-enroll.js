@@ -1,7 +1,6 @@
 // Removed unused regex patterns - validations are now in Validate_AppInfo() function
 
 allowNumericInput('#txtSerialNumber_1');
-allowNumericInput('#txtNationalID_1');
 allowNumericInput('#txtDateOfBirth_1');
 $(document).ready(function () {
     initProgressBar(10, 6);
@@ -53,16 +52,6 @@ $("#proceedInfo").off('click').on("click", function (e) {
 $('#fullname').on('input', function () {
     let value = $(this).val();
     value = value.replace(/[^a-zA-Z'. ]/g, '');
-    $(this).val(value);
-});
-
-// Real-time validation for NIC field
-$('#nic_number').on('input', function () {
-    let value = $(this).val().toUpperCase();
-    value = value.replace(/[^0-9A-Z]/g, '');
-    if (value.length > 12) {
-        value = value.slice(0, 12);
-    }
     $(this).val(value);
 });
 
@@ -161,19 +150,6 @@ function Validate_AppInfo() {
         return false;
     }
 
-    // NIC Validation
-    var nic = $.trim($('#nic_number').val());
-    if (!nic || nic === '') {
-        toastrmessg("error", "NIC cannot be empty");
-        return false;
-    }
-    // NIC pattern: either 9 digits + 1 letter OR 12 digits
-    var nicRegex = /^(?:\d{9}[A-Za-z]|\d{12})$/;
-    if (!nicRegex.test(nic)) {
-        toastrmessg("error", "NIC must be either 9 digits followed by a letter or 12 digits");
-        return false;
-    }
-
     // Employee ID Validation
     var empId = $.trim($('#emp_id').val());
     if (!empId || empId === '') {
@@ -244,7 +220,6 @@ function Assign_AppInfo() {
     let formattedDOB = dateOfBirth.replace(/-/g, '');
 
     appInfo.name = $('#fullname').val().trim();
-    appInfo.nic = $('#nic_number').val().trim();
     appInfo.emp = $('#emp_id').val().trim();
     appInfo.empDesignation = $('#emp_designation').val().trim();
     appInfo.dob = formattedDOB;
@@ -354,6 +329,16 @@ function prePopulate(response) {
             } else {
                 $('#txtDateOfBirth_1').val(dob);
             }
+        }
+
+        // Pre-populate Employee ID
+        if (OrganizationAuthSignatoryDetails.EmpID) {
+            $('#emp_id').val(OrganizationAuthSignatoryDetails.EmpID);
+        }
+
+        // Pre-populate Employee Designation
+        if (OrganizationAuthSignatoryDetails.EmpDesignation) {
+            $('#emp_designation').val(OrganizationAuthSignatoryDetails.EmpDesignation);
         }
 
         // Pre-populate Address Line 1

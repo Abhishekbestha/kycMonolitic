@@ -147,14 +147,6 @@
                      </div>
                 </div>
                 <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
-                    <label for="nic_number" class="elp-form-label">
-                        NIC Number
-                        <span class="text-danger">*</span>
-                    </label>
-                    <input class="form-control" type="text" name="" value="" id="nic_number"
-                           placeholder="Enter your NIC number" required>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4 px-6px mb-12px">
                     <label for="emp_id" class="elp-form-label">
                         Employee ID
                         <span class="text-danger">*</span>

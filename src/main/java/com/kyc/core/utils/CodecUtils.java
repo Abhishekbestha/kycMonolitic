@@ -218,7 +218,7 @@ public class CodecUtils {
             StringReader reader = new StringReader(xml);
             return (T) unmarshaller.unmarshal(reader);
         } catch (JAXBException e) {
-            throw new ApiErrorProperties("API-001", "Invalid XML format: " + e.getMessage());
+            throw new ApiErrorProperties("API-001", "Invalid XML format");
         }
     }
 
@@ -233,7 +233,7 @@ public class CodecUtils {
             marshaller.marshal(obj, writer);
             return writer.toString();
         } catch (JAXBException e) {
-            return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><BankKYCResponse status=\"0\" errorCode=\"API-999\" errorMessage=\"Error generating response\"/>";
+            return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><trustedOrgKycResp status=\"0\" errorCode=\"API-999\" errorMessage=\"Error generating response\"/>";
         }
     }
 

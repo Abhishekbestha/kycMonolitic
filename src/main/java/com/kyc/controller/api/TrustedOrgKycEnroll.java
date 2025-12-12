@@ -79,7 +79,7 @@ public class TrustedOrgKycEnroll {
                 log.debug("Signed XML Response: " + signedXML, "");
             } catch (Exception e) {
                 log.error("Error signing the XML response", "", e);
-                throw new ApiErrorProperties("API-027", "Failed to sign XML response: " + e.getMessage());
+                throw new ApiErrorProperties("API-027", "Failed to sign XML response");
             }
             return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body(signedXML);
 
@@ -334,7 +334,7 @@ public class TrustedOrgKycEnroll {
             }
         } catch (Exception e) {
             log.error("Error processing KYC enrollment", "", e);
-            throw new ApiErrorProperties("API-026", "Failed to process KYC enrollment: " + e.getMessage());
+            throw new ApiErrorProperties("API-026", "Failed to process KYC enrollment");
         }
     }
 

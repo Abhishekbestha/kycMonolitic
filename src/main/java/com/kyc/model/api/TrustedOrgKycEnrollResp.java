@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-@XmlRootElement(name = "bankKycResponse")
+@XmlRootElement(name = "trustedOrgKycResp")
 @XmlAccessorType(XmlAccessType.FIELD)
 public class TrustedOrgKycEnrollResp {
 
