@@ -89,7 +89,7 @@
                             </div>
                             <h5 class="ei-stepsTitle my-12px text-success">You’re All Set!</h5>
                             <p class="mb-0 text-muted d-none" id="successMessage">
-                                <span id="messageText">Your request has been processed. You will be redirected shortly to emSigner in</span>
+                                <span id="messageText">Your request has been processed. You will be redirected in</span>
                                 <strong id="timerDisplay">
                                     00:0<span id="timer">5</span>
                                     seconds

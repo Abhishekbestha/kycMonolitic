@@ -28,7 +28,7 @@ import java.util.Map;
 public class ProofOfDocsImpl {
 
     public static ResponseEntity<?> handleProofOfIdentity(int kycId, WebResponse response, String kycGetJson, List<MultipartFile> files, List<String> fileDetails, String documentType, String identityNumber, String expiryDate, HttpServletRequest httpServletRequest, Logger<Class<?>> log) throws Exception {
-        String fileStorageType, identifier = "";
+        String fileStorageType, identifier = "", displayName = "";
         Gson gson = new Gson();
         InternalJson internalJson = gson.fromJson(kycGetJson, InternalJson.class);
         if (documentType == null || documentType.trim().isEmpty()) {
@@ -64,8 +64,8 @@ public class ProofOfDocsImpl {
                 response.setMessage(expiryValidation.getMessage());
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
-
             identifier = "passport";
+            displayName = "Passport";
         } else if ("VotersIdentityCard".equals(documentType)) {
             if (identityNumber == null || identityNumber.isEmpty() || !CommonUtils.isValidVoterID(identityNumber)) {
                 response.setStatus(false);
@@ -73,6 +73,7 @@ public class ProofOfDocsImpl {
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
             identifier = "identity_card";
+            displayName = "Identity Card";
         } else if ("DrivingLicense".equals(documentType)) {
             if (identityNumber == null || identityNumber.isEmpty() || expiryDate == null || expiryDate.isEmpty()) {
                 response.setStatus(false);
@@ -84,6 +85,7 @@ public class ProofOfDocsImpl {
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
             identifier = "driving_license";
+            displayName = "Driving License";
         } else if ("nic_proof".equals(documentType)) {
             if (identityNumber == null || identityNumber.isEmpty()) {
                 response.setStatus(false);
@@ -98,8 +100,8 @@ public class ProofOfDocsImpl {
                 response.setMessage(nicValidation.getMessage());
                 return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(gson.toJson(response));
             }
-
             identifier = "nic_proof";
+            displayName = "NIC";
         }
         //Validation - end
         List<Map<String, String>> parsedFileDetails = new ArrayList<>();
@@ -134,8 +136,8 @@ public class ProofOfDocsImpl {
         if (hasExistingFrontImage && hasExistingBackImage) {
             for (InternalJson.FileObject fileObj : internalJson.getFileDetails()) {
                 if (identifier.equals(fileObj.getIdentifier()) &&
-                    "1".equals(fileObj.getIsActiveStatus()) &&
-                    fileObj.getValue() != null && !fileObj.getValue().isEmpty()) {
+                        "1".equals(fileObj.getIsActiveStatus()) &&
+                        fileObj.getValue() != null && !fileObj.getValue().isEmpty()) {
                     existingMergedPdfUrl = fileObj.getValue();
                     break;
                 }
@@ -229,7 +231,7 @@ public class ProofOfDocsImpl {
 
         // If user has existing documents and no new files were uploaded, reuse existing merged PDF
         if (hasExistingFrontImage && hasExistingBackImage && !existingMergedPdfUrl.isEmpty() &&
-            (files == null || files.isEmpty() || frontFileToPdf.isEmpty() || backFileToPdf.isEmpty())) {
+                (files == null || files.isEmpty() || frontFileToPdf.isEmpty() || backFileToPdf.isEmpty())) {
             // User already has documents and merged PDF, just update the metadata
             finalPdfUrl = existingMergedPdfUrl;
             fileStorageType = "FILE_SYSTEM"; // Assuming existing files are in file system
@@ -256,7 +258,7 @@ public class ProofOfDocsImpl {
             }
         }
 
-        FileHandler.addFileDetailToJson(internalJson, "pdf", identifier, CommonUtils.toTitleCase(identifier), finalPdfUrl, "", frontFileUrl, backFileUrl, "", identityNumber, expiryDate);
+        FileHandler.addFileDetailToJson(internalJson, "pdf", identifier, displayName, finalPdfUrl, "", frontFileUrl, backFileUrl, "", identityNumber, expiryDate);
         CommonSql.setKycJson(kycId, gson.toJson(internalJson));
         response.setStatus(true);
         response.setMessage("Document uploaded successfully.");

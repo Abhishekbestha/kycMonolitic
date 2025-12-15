@@ -11,7 +11,7 @@ function loadApplicationCounts() {
         url: 'web/getApplicationCounts',
         type: 'POST',
         dataType: 'json',
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         data: JSON.stringify(details),
         contentType: 'application/json',
         success: function (response) {
@@ -84,7 +84,7 @@ function initKycAccountsPagination() {
         prevText: '&laquo;',
         nextText: '&raquo;',
         ellipsePageSet: true,
-        onPageClick: function(pageNumber) {
+        onPageClick: function (pageNumber) {
             renderKycAccountsPage(pageNumber);
         }
     });
@@ -172,7 +172,7 @@ function viewApplicationDetails(encId) {
             // $('#applicant-list-div').hide();
             // $('#applicant-info-div').show();
 
-            if(response.status === false){
+            if (response.status === false) {
                 toastrmessg("error", response.message || "No data found.");
                 return;
             }
@@ -249,10 +249,23 @@ function viewApplicationDetails(encId) {
                 $('#orgDetailsDiv, #orgTypeDiv').hide();
             }
 
-            if(data.overallStatus === "Kyc Initiated"){
+            if (data.overallStatus === "Kyc Initiated") {
                 $('#continueKYCDiv').show();
             } else {
                 $('#continueKYCDiv').hide();
+            }
+
+            const $badge = $('#statusBadge');
+            if (data.overallStatus === "Approved By CA") {
+                $badge
+                    .removeClass('bg-warning text-dark')
+                    .addClass('bg-success text-white')
+                    .text('Success');
+            } else {
+                $badge
+                    .removeClass('bg-success text-white')
+                    .addClass('bg-warning text-dark')
+                    .text('Pending');
             }
 
             // Timeline
@@ -765,7 +778,7 @@ function handleReupload() {
 function handleMultipleDocumentReupload() {
     // Get all selected documents for upload
     const selectedDocs = [];
-    $('.form-check-input:checked').each(function() {
+    $('.form-check-input:checked').each(function () {
         const docId = $(this).data('doc-id');
         const fileInput = $(`input[data-doc-id="${docId}"]`)[0];
 
@@ -819,7 +832,7 @@ function handleMultipleDocumentReupload() {
         processData: false,
         contentType: false,
         headers: {"Authorization": $('#txn').val()},
-        beforeSend: function() {
+        beforeSend: function () {
             // Show loading state
             $('#reuploadModalSubmitBtn').prop('disabled', true).text('Uploading...');
         },
@@ -905,8 +918,8 @@ function handleVideoReupload() {
         data: formData,
         processData: false, // prevent jQuery from converting the data
         contentType: false, // let browser set Content-Type to multipart/form-data
-        headers: { "Authorization": $('#txn').val() },
-        beforeSend: function() {
+        headers: {"Authorization": $('#txn').val()},
+        beforeSend: function () {
             $('#reuploadModalSubmitBtn').prop('disabled', true).text('Uploading...');
         },
         success: function (response) {
@@ -1012,7 +1025,7 @@ async function startVideoRecording_Track() {
     $("#playButton_Track, #startButton_Track").hide();
 
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}, audio: true});
         video.srcObject = stream;
         track_mediaRecorder = new MediaRecorder(stream);
         track_recordedChunks = [];
@@ -1024,7 +1037,7 @@ async function startVideoRecording_Track() {
         };
 
         track_mediaRecorder.onstop = () => {
-            const blob = new Blob(track_recordedChunks, { type: 'video/mp4' });
+            const blob = new Blob(track_recordedChunks, {type: 'video/mp4'});
             track_videoblob = blob;
             recordedVideoBlob = blob; // Also store in global variable for upload
 
@@ -1111,9 +1124,9 @@ function loadVideoOtpData() {
     $.ajax({
         url: "web/loadUserDataRedoVideo",
         type: "POST",
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         contentType: "application/json",
-        data: JSON.stringify({ "encId": $('#currentEncId').val() }),
+        data: JSON.stringify({"encId": $('#currentEncId').val()}),
         dataType: "json",
         success: function (response) {
             if (response.status) {
@@ -1200,7 +1213,7 @@ function continueKYC() {
         url: 'web/continueKyc',
         type: 'POST',
         dataType: 'json',
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         data: JSON.stringify(details),
         contentType: 'application/json',
         success: function (response) {
@@ -1253,7 +1266,7 @@ function logout() {
         url: 'web/logout',
         type: 'POST',
         dataType: 'json',
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         data: JSON.stringify(details),
         contentType: 'application/json',
         success: function (response) {
@@ -1289,7 +1302,7 @@ function loadPlansList() {
         url: 'web/loadPlansList',
         type: 'POST',
         dataType: 'json',
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         data: JSON.stringify(details),
         contentType: 'application/json',
         success: function (response) {
@@ -1340,7 +1353,7 @@ function initActivePlansPagination() {
         prevText: '&laquo;',
         nextText: '&raquo;',
         ellipsePageSet: true,
-        onPageClick: function(pageNumber) {
+        onPageClick: function (pageNumber) {
             renderActivePlansPage(pageNumber);
         }
     });
@@ -1408,7 +1421,7 @@ function loadHistoricalPlansList() {
         url: 'web/loadHistoricalPlansList',
         type: 'POST',
         dataType: 'json',
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         data: JSON.stringify(details),
         contentType: 'application/json',
         success: function (response) {
@@ -1459,7 +1472,7 @@ function initHistoricalPlansPagination() {
         prevText: '&laquo;',
         nextText: '&raquo;',
         ellipsePageSet: true,
-        onPageClick: function(pageNumber) {
+        onPageClick: function (pageNumber) {
             renderHistoricalPlansPage(pageNumber);
         }
     });
@@ -1508,7 +1521,7 @@ function loadHistoricalKycAccountsList() {
         url: 'web/loadHistoricalKycAccountsList',
         type: 'POST',
         dataType: 'json',
-        headers: { "Authorization": $('#txn').val() },
+        headers: {"Authorization": $('#txn').val()},
         data: JSON.stringify(details),
         contentType: 'application/json',
         success: function (response) {
@@ -1559,7 +1572,7 @@ function initHistoricalKycAccountsPagination() {
         prevText: '&laquo;',
         nextText: '&raquo;',
         ellipsePageSet: true,
-        onPageClick: function(pageNumber) {
+        onPageClick: function (pageNumber) {
             renderHistoricalKycAccountsPage(pageNumber);
         }
     });

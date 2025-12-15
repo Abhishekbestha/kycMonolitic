@@ -72,7 +72,7 @@
                     <span class="fw-semibold elp-text-primary">Current Application</span>
                     <span class="d-block fs-8">
                     <strong class="me-1">Status:</strong>
-                    <span class="badge bg-warning py-6px px-12px rounded-3 fs-9 font-semibold text-dark elp-box-shadow">Pending</span>
+                    <span id="statusBadge" class="badge bg-warning py-6px px-12px rounded-3 fs-9 font-semibold text-dark elp-box-shadow">Pending</span>
                 </span>
                 </div>
 
