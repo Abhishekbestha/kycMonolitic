@@ -196,13 +196,11 @@ public class SubscriberSql {
         throw new SQLException("Failed to insert subscriber_master");
     }
 
-    public static long insertSubscriberKyc(long subscriberId,
-                                           int kycStatus, int createdBy) throws SQLException {
+    public static long insertSubscriberKyc(long subscriberId, int kycStatus, int createdBy) throws SQLException {
         return insertSubscriberKyc(subscriberId, kycStatus, createdBy, 1); // Default active status = 1
     }
 
-    public static long insertSubscriberKyc(long subscriberId,
-                                           int kycStatus, int createdBy, int isActiveStatus) throws SQLException {
+    public static long insertSubscriberKyc(long subscriberId, int kycStatus, int createdBy, int isActiveStatus) throws SQLException {
         String sql = """
                 INSERT INTO subscriber_kyc (subscriber_id, kyc_expiry_date, kyc_status, is_active_status, created_by, created_date)
                 VALUES (?, NOW() + INTERVAL 30 DAY, ?, ?, ?, NOW())
@@ -235,7 +233,7 @@ public class SubscriberSql {
     public static void insertSubscriberKycStatus(Connection conn, long kycId, long subscriberId, String remarks) throws SQLException {
         String sql = """
                 INSERT INTO subscriber_kyc_status (kyc_id, status, remarks, created_by, created_date, type)
-                VALUES (?, 1, ?, ?, NOW(), 'SU')
+                VALUES (?, 2, ?, ?, NOW(), 'SU')
                 """;
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, kycId);
@@ -273,9 +271,10 @@ public class SubscriberSql {
     /**
      * Activate renewal KYC and deactivate old KYC(s) atomically
      * This method is called when L2 approves the renewal (sets kyc_status to 8)
-     * @param newKycId The new renewal KYC ID to activate
+     *
+     * @param newKycId     The new renewal KYC ID to activate
      * @param subscriberId The subscriber ID
-     * @param conn Database connection (transaction managed by caller)
+     * @param conn         Database connection (transaction managed by caller)
      * @throws SQLException if database error occurs
      */
     public static void activateRenewalKyc(long newKycId, long subscriberId, Connection conn) throws SQLException {

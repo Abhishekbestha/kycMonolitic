@@ -240,8 +240,19 @@ public class CommonSql {
             conn.setAutoCommit(false);
             try {
                 // Step 1: Insert into subscriber_kyc_status if status is 3 or 12
-                if (kycStatus == 3 || kycStatus == 12) {
-                    String remarks = (kycStatus == 3) ? "KYC Submitted" : "Auto approved";
+                if (kycStatus == 3 || kycStatus == 12 || kycStatus==7 ||kycStatus==15) {
+                    //String remarks = (kycStatus == 3) ? "KYC Submitted" : "Auto approved";
+                    String remarks = "";
+
+                    if (kycStatus == 3) {
+                        remarks = "KYC Submitted";
+                    } else if (kycStatus == 7) {
+                        remarks = "Pending For CA Approval";
+                    } else if (kycStatus == 15) {
+                        remarks = "Pending For Legal Approval";
+                    } else {
+                        remarks = "Auto approved";
+                    }
                     String insertSql = """
                             INSERT INTO subscriber_kyc_status
                             (kyc_id, status, remarks, created_by, created_date, created_ip, type)

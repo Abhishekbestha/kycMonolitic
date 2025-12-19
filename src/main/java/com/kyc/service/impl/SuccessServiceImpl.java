@@ -74,7 +74,7 @@ public class SuccessServiceImpl {
         String workflowCode = (String) fetchWorkflowDetails.getOrDefault("code", "");
         if (workflowCode.equalsIgnoreCase("h38ah1o1")) {
             CommonSql.updateKycStatus(kycId, 7, ipAddress); // Update to "Pending for CA Approval" status
-//            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 7, "Pending for CA Approval", ipAddress);
+          //  SubscriberSql.updateSubscriberKycStatusHistory(kycId, 7, "Pending for CA Approval", ipAddress);
         } else if (workflowCode.equalsIgnoreCase("d90re4s1")) {
             CommonSql.updateKycStatus(kycId, 15, ipAddress); // Update to "Pending for Legal L1 Approval" status
 //            SubscriberSql.updateSubscriberKycStatusHistory(kycId, 15, "Pending for Legal L1 Approval", ipAddress);
