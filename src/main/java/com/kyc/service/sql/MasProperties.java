@@ -1,5 +1,6 @@
 package com.kyc.service.sql;
 
+import com.kyc.core.config.ApplicationContextProvider;
 import com.kyc.core.utils.CommonUtils;
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
@@ -22,7 +23,7 @@ import java.util.HashMap;
 public class MasProperties {
 
     static final String currentClassName = "MasProperties";
-    private static MasProperties inst;
+    private static MasProperties cachedInstance;
 
     private String COMMSERVER_SENDSMS_URL;
     private String COMMSERVER_SMS_ACCOUNT_ID;
@@ -78,14 +79,18 @@ public class MasProperties {
     private String RICH_COMMUNICATION_SMS_CAMPAIGN_NAME;
     private String GRACE_PERIOD_RENEWAL;
 
-    /**
-     * Reload configuration from database
-     * This method reloads all properties from the mas_properties table
-     */
-    public static MasProperties reloadConfig() {
-        inst = new MasProperties();
-        inst.loadProperties();
-        return inst;
+    public static synchronized MasProperties getInstance() {
+        if (cachedInstance == null) {
+            cachedInstance = ApplicationContextProvider.getBean(MasProperties.class);
+        }
+        return cachedInstance;
+    }
+
+    public static synchronized MasProperties reloadConfig() {
+        MasProperties springBean = ApplicationContextProvider.getBean(MasProperties.class);
+        springBean.loadProperties();
+        cachedInstance = springBean; // Update cached instance
+        return springBean;
     }
 
     @PostConstruct

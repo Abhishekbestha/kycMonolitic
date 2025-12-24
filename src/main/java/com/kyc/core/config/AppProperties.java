@@ -9,7 +9,7 @@ public class AppProperties {
     }
 
     public static MasProperties masProps() {
-        return ApplicationContextProvider.getBean(MasProperties.class);
+        return MasProperties.getInstance();
     }
 
 }
